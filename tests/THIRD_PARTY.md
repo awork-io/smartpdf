@@ -1,6 +1,7 @@
 # Third-Party Test Attribution
 
-SmartPdf tests may port test cases from permissively licensed projects. No third-party source code ships in `src/`.
+SmartPdf tests may port test cases from permissively licensed projects. No third-party source code ships in `src/`;
+the one bundled third-party data file, a CC0 sRGB ICC profile, is listed in [`NOTICE`](../NOTICE).
 
 ## typst/pdf-writer
 
@@ -13,7 +14,7 @@ where SmartPdf serializes differently (compact dictionaries, parentheses always 
 
 | pdf-writer test | SmartPdf test (`tests/SmartPdf.Tests/Cos/`) |
 |---|---|
-| `src/object.rs` `test_primitive_objects` | `CosSerializationTests`: `Scalars_UsePdfSyntaxWithoutExponents`, `Names_EscapeDelimitersWhitespaceAndNonAscii`, `Strings_UseLiteralForAsciiAndHexForBinary` |
+| `src/object.rs` `test_primitive_objects` | `CosSerializationTests`: `Scalars_UsePdfSyntaxWithoutExponents`, `Names_EscapeDelimitersWhitespaceAndNonAscii`, `Strings_UseLiteralForAsciiAndHexForBinary`, `TextStrings_UseUtf16OnlyBeyondPrintableAscii` |
 | `src/object.rs` `test_arrays`, `test_dicts` | `CosSerializationTests.Containers_Nest` |
 | `src/object.rs` `test_streams` | `CosFlateTests.RawStream_IsWrittenVerbatimWithItsLength` |
 | `src/lib.rs` `test_xref_free_list_short` | `CosWriterStructureTests.XRef_ListsConsecutiveObjects` |
@@ -30,5 +31,11 @@ at commit `8b288fdbc79a672290dbe133789a09bb86d6a87e`. Test-only; not shipped in 
 | `NotoSans-Regular.ttf` | 2022 The Noto Project Authors | SIL OFL 1.1 (`NotoSans-LICENSE.txt`) |
 | `DejaVuSansMono.ttf` | Bitstream, Inc.; Tavmjong Bah; DejaVu changes are public domain | Bitstream Vera and Arev font licenses (`DejaVuSansMono-LICENSE.txt`) |
 
-`typst/subsetter` and `LaurenzV/krilla` were read as behaviour references for subsetting and CID font embedding.
-No code or test cases were copied from them.
+`typst/subsetter` and `LaurenzV/krilla` were read as behaviour references for subsetting, CID font embedding,
+XMP metadata, and tagging. No code or test cases were copied from them.
+
+## sRGB ICC profile
+
+`src/SmartPdf.Core/Document/sRGB-v2-magic.icc` is an unmodified copy of krilla's `crates/krilla/icc/sRGB-v2-magic.icc`
+(same commit as above; SHA-256 `af4efe28f6d311799865f325ba39184a2e978b113ca74124d60af7de22b105f4`), which comes from
+[saucecontrol/Compact-ICC-Profiles](https://github.com/saucecontrol/Compact-ICC-Profiles) under CC0 1.0.

@@ -7,7 +7,8 @@ using SmartPdf.Core.Text;
 namespace SmartPdf.Core.Content;
 
 /// <summary>
-/// Builds page content streams. It currently shows positioned glyph runs.
+/// Builds page content streams from positioned glyph runs and filled rectangles, with marked content.
+/// It records what is painted so that tagging can be checked.
 /// </summary>
 internal sealed class ContentStreamBuilder
 {
@@ -17,12 +18,64 @@ internal sealed class ContentStreamBuilder
     private readonly List<byte> _codes = [];
     private CosArray _pending = [];
 
+    private readonly List<PaintedContent> _painted = [];
+
+    // Whether a tagged sequence or artifact is open. These never nest (ISO 14289-1 §7.1).
+    private bool _marked;
+
+    /// <summary>Gets everything painted so far, in order.</summary>
+    internal IReadOnlyList<PaintedContent> Painted => _painted;
+
+    /// <summary>Gets a value indicating whether something was painted outside a tag or artifact.</summary>
+    internal bool HasUnmarkedContent => _painted.Exists(static content => !content.IsMarked);
+
+    /// <summary>Opens a sequence that belongs to a structure element.</summary>
+    internal void BeginMarkedContent(CosName tag, int mcid)
+    {
+        Open();
+        Operands(tag, new CosDictionary { ["MCID"] = new CosInteger(mcid) });
+        _buffer.Write("BDC\n"u8);
+    }
+
+    /// <summary>Opens a sequence that is not part of the document's content, such as a rule or page footer.</summary>
+    internal void BeginArtifact()
+    {
+        Open();
+        Operands(new CosName("Artifact"));
+        _buffer.Write("BMC\n"u8);
+    }
+
+    /// <summary>Closes the open sequence.</summary>
+    internal void EndMarkedContent()
+    {
+        if (!_marked)
+        {
+            throw new InvalidOperationException("No marked content sequence is open.");
+        }
+
+        _marked = false;
+        _buffer.Write("EMC\n"u8);
+    }
+
+    /// <summary>Fills a rectangle with the current fill colour (black by default).</summary>
+    internal void FillRectangle(double x, double y, double width, double height)
+    {
+        _painted.Add(new PaintedContent(Run: null, _marked));
+        Operands(Number(x), Number(y), Number(width), Number(height));
+        _buffer.Write("re\nf\n"u8);
+    }
+
     /// <summary>Shows a run with its baseline origin at (<paramref name="x"/>, <paramref name="y"/>).</summary>
     internal void ShowGlyphRun(GlyphRun run, EmbeddedFont font, CosName resourceName, double fontSize, double x, double y)
     {
         if (!ReferenceEquals(run.Font, font.Font))
         {
             throw new ArgumentException("The run was shaped with a different font.", nameof(font));
+        }
+
+        if (run.Glyphs.Count > 0)
+        {
+            _painted.Add(new PaintedContent(run, _marked));
         }
 
         _buffer.Write("BT\n"u8);
@@ -81,7 +134,19 @@ internal sealed class ContentStreamBuilder
     }
 
     /// <summary>Returns the content as a compressed stream object.</summary>
-    internal CosStream ToStream() => new(_buffer.WrittenSpan.ToArray(), CosStreamCompression.Flate);
+    internal CosStream ToStream() => _marked
+        ? throw new InvalidOperationException("A marked content sequence is still open.")
+        : new CosStream(_buffer.WrittenSpan.ToArray(), CosStreamCompression.Flate);
+
+    private void Open()
+    {
+        if (_marked)
+        {
+            throw new InvalidOperationException("Marked content sequences cannot nest.");
+        }
+
+        _marked = true;
+    }
 
     private static CosReal Number(double value) => new(Math.Round(value, 4));
 

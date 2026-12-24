@@ -36,6 +36,10 @@ For every conformance rule our preflight engine enforces, we test both sides:
 - `tests/corpus/` — Input documents stored as canonical JSON AST files (also exercises C# <-> JSON parity).
 - `tests/golden/` — Expected `pdftotext` outputs, `LayoutReport` JSON snapshots, and approved visual PNGs.
 
+## Pinned Versions
+
+`tools/validators/Dockerfile` pins veraPDF by version (`VERAPDF_VERSION`, currently 1.30.4, greenfield parser) and by the SHA-256 of its installer (`VERAPDF_SHA256`). The image build fails when either does not match. Update both together. `qpdf`, Poppler, and MuPDF come from the Ubuntu 24.04 base image's packages.
+
 ## Running Validators Locally
 
 ```bash

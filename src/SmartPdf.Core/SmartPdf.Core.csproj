@@ -12,6 +12,10 @@
     <SupportedPlatform Include="browser" />
   </ItemGroup>
   <ItemGroup>
+    <!-- CC0 profile, see NOTICE. -->
+    <EmbeddedResource Include="Document\sRGB-v2-magic.icc" LogicalName="SmartPdf.Core.Document.sRGB.icc" />
+  </ItemGroup>
+  <ItemGroup>
     <InternalsVisibleTo Include="SmartPdf.Tests" />
     <InternalsVisibleTo Include="SmartPdf.Conformance" />
   </ItemGroup>

@@ -1,0 +1,9 @@
+SmartPdf
+Copyright SmartPdf Contributors
+Licensed under the Apache License, Version 2.0 (see LICENSE).
+
+This product bundles the following third-party data:
+
+sRGB ICC profile (src/SmartPdf.Core/Document/sRGB-v2-magic.icc)
+  From Compact-ICC-Profiles by saucecontrol, https://github.com/saucecontrol/Compact-ICC-Profiles
+  Dedicated to the public domain under CC0 1.0 Universal.

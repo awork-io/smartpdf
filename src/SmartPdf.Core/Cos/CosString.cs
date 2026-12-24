@@ -1,3 +1,5 @@
+using System.Text;
+
 namespace SmartPdf.Core.Cos;
 
 /// <summary>
@@ -12,4 +14,17 @@ public sealed class CosString(ReadOnlyMemory<byte> bytes, CosStringFormat format
 
     /// <summary>Gets the syntax to write.</summary>
     public CosStringFormat Format { get; } = format;
+
+    /// <summary>
+    /// Creates a PDF text string (ISO 32000 §7.9.2): printable ASCII as is, anything else as UTF-16BE
+    /// with a byte order mark. Unpaired surrogates become U+FFFD.
+    /// </summary>
+    /// <param name="text">The text.</param>
+    public static CosString FromText(string text)
+    {
+        ArgumentNullException.ThrowIfNull(text);
+        return text.AsSpan().ContainsAnyExceptInRange(' ', '~')
+            ? new CosString((byte[])[0xFE, 0xFF, .. Encoding.BigEndianUnicode.GetBytes(text)], CosStringFormat.Hex)
+            : new CosString(Encoding.ASCII.GetBytes(text));
+    }
 }

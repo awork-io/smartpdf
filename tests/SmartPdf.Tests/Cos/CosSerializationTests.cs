@@ -102,6 +102,15 @@ public sealed class CosSerializationTests
     public void Strings_UseLiteralForAsciiAndHexForBinary(string latin1, string expected) =>
         Assert.Equal(expected, CosText.Serialize(new CosString(CosText.Bytes(latin1))));
 
+    // Inputs ported from typst/pdf-writer src/object.rs `test_primitive_objects`.
+    [Theory]
+    [Spec("COS-001/R3")]
+    [InlineData("Hallo", "(Hallo)")]
+    [InlineData("\U0001F600!", "<FEFFD83DDE000021>")]
+    [InlineData("\u00DC", "<FEFF00DC>")]
+    public void TextStrings_UseUtf16OnlyBeyondPrintableAscii(string text, string expected) =>
+        Assert.Equal(expected, CosText.Serialize(CosString.FromText(text)));
+
     [Fact]
     [Spec("COS-001/R3")]
     public void Strings_HonorAnExplicitFormat()
