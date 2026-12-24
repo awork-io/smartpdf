@@ -13,7 +13,7 @@ internal static class LayoutReportBuilder
                 SectionIndex = page.SectionIndex,
                 Width = page.Width,
                 Height = page.Height,
-                Boxes = [.. page.Header.Concat(page.Body).Concat(page.Footer).SelectMany(Boxes)],
+                Boxes = [.. page.Background.Concat(page.Header).Concat(page.Body).Concat(page.Footer).Concat(page.Foreground).SelectMany(Boxes)],
             }),
         ],
     };

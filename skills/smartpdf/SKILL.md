@@ -1,6 +1,6 @@
 ---
 name: smartpdf
-description: Create standards-compliant PDFs in .NET using SmartPdf's declarative C# record AST or compact JSON schema — including PDF/A-2b/3b/4, PDF/UA-1/2 accessibility, Factur-X/ZUGFeRD/XRechnung e-invoices, AcroForms, AES-256 encryption, PAdES signatures, and SVG import. Use when generating, styling, or debugging PDFs with SmartPdf.
+description: Create standards-compliant PDFs in .NET using SmartPdf's declarative C# record AST or compact JSON schema — including PDF/A-2b/3b/4, PDF/UA-1/2 accessibility, letterheads, watermarks and overlays, Factur-X/ZUGFeRD/XRechnung e-invoices, AcroForms, AES-256 encryption, PAdES signatures, and SVG import. Use when generating, styling, or debugging PDFs with SmartPdf.
 ---
 
 # SmartPdf — Agent Usage Skill
@@ -93,7 +93,36 @@ JSON supports compact shorthand: plain strings in `"inlines"` and table `"cells"
 
 > **Security:** In JSON mode, external resources (`file` / `http`) are **denied by default** (`DenyAllResourceResolver`). Only pass an explicit allow-listed `IResourceResolver` when the host controls resource paths.
 
-## 4. Self-Correction Loop (Diagnostics & Layout Telemetry)
+## 4. Layers & Exact Positioning (letterheads, watermarks, badges)
+
+- `Section.Background` / `Section.Foreground`: one block painted on **every page** behind / on top of the content. It uses the physical page (ignores margins) and is an artifact (screen readers skip it). Use it for accent bars, fold marks, letterheads and watermarks. A `Box` without a height here fills the page.
+- `Positioned(child)`: `Anchor` (`TopLeft`, `TopRight`, `BottomLeft`, `BottomRight`, `Center`), `X`/`Y`, optional `Width`/`Height`, `Rotation` (degrees clockwise). `X`/`Y` go **inward** from the anchored edge (with `Center`: right/down); negative values go outward. It only works inside a section layer or a `Stack` layer (`SPDF-LAY-009` otherwise). Put several in a `Column`; they take no space.
+- `Stack(primary)`: `Primary` sets size and flow, `Background` / `Foreground` lists are drawn behind / on top and anchored to its bounds. Layer text is tagged and read. A `Stack` never splits across pages.
+
+```csharp
+new Section
+{
+    Background = new Positioned(new Box([]) { Style = new BoxStyle { Background = Color.Parse("#1D4ED8") } })
+    {
+        Width = Length.Mm(8), Height = Length.Mm(297),
+    },
+    Foreground = new Positioned(new Paragraph("CONFIDENTIAL") { Style = new TextStyle { FontSize = 72, Color = Color.Parse("#DC262640") } })
+    {
+        Anchor = Anchor.Center, Rotation = -35,
+    },
+    Content =
+    [
+        new Stack(new Box([new Paragraph("Total: 1,487.50 €")]) { Style = new BoxStyle { Padding = Edges.All(12) } })
+        {
+            Foreground = [new Positioned(new Paragraph("PAID")) { Anchor = Anchor.TopRight, X = 8, Y = 8 }],
+        },
+    ],
+}
+```
+
+JSON: `"background"` / `"foreground"` on a section; `{"type":"positioned","anchor":"Center","rotation":-35,"child":{...}}`; `{"type":"stack","primary":{...},"foreground":[...]}`.
+
+## 5. Self-Correction Loop (Diagnostics & Layout Telemetry)
 
 Never guess why a PDF failed or overflowed. Always inspect `result.Diagnostics` and `result.Layout`:
 
@@ -104,7 +133,7 @@ Never guess why a PDF failed or overflowed. Always inspect `result.Diagnostics` 
    - Inspect `result.Layout.Pages` → `Boxes` (`NodePath`, `Bounds`, `BreakReason`, `Overflow`, `ResolvedFont`).
    - Catch overflowing boxes or unexpected page splits programmatically without OCR/screenshots.
 
-## 5. Rules for Beautiful, Compliant PDFs
+## 6. Rules for Beautiful, Compliant PDFs
 
 - **Accessibility (PDF/UA-1 / PDF/UA-2):** Always set `Title`, valid BCP-47 `Language` (e.g. `"en-US"`, `"de-DE"`), `Image.Alt` (or `AltText.Decorative` for decorative graphics), and `Label` on form fields (`TextField`, `CheckBox`, `Dropdown`). Under PDF/UA-1, do not skip heading levels (`H1` → `H2`, never `H1` → `H3`).
 - **Pagination:** Use `BreakBefore = true`, `KeepTogether = true`, `KeepWithNext = true` on any block, `new PageBreak()` between blocks, or separate `Section`s to change page size/orientation/headers/footers. Set `HeaderRows = 1` on multi-page tables so headers repeat automatically.

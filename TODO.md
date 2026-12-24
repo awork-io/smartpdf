@@ -44,6 +44,9 @@
 - [x] **M7 — E-Invoicing (`SmartPdf.EInvoice` + Mustang Validator)** *(this commit)*
   - `EINV-001` (`verified`): typed `EInvoice` model, pure-C# CII D16B writer (Factur-X Minimum, Basic WL, Basic, EN 16931, XRechnung 3.0) with business-rule diagnostics, one-line `doc.WithEInvoice(invoice)` for hybrid PDF/A-3b, verified with Mustang 2.27.0 (pinned), `veraPDF 3b + ua1` and `qpdf`.
 
+- [x] **M9 — Layers and Positioning (`LAY-004`)** *(this commit)*
+  - `LAY-004` (`verified`): full-page `Section.Background`/`Foreground` (artifacts), `Positioned` (`Anchor`, offsets, size, clockwise `Rotation`) and `Stack` overlays, verified with `qpdf`, `veraPDF 2b + ua1` and `mutool` pixel checks on a DIN 5008 letterhead.
+
 ## Next Up (Active Queue)
 
 Nothing is scheduled. Pick from the backlog.
@@ -55,6 +58,7 @@ Nothing is scheduled. Pick from the backlog.
 - Fix empty compressed `CosStream` writing 0 bytes (so `mutool` accepts empty Flate streams).
 - Add a real `dotnet publish -p:PublishAot=true` smoke check job to `.github/workflows/ci.yml`.
 - Second showcase: a multi-page executive report in `tests/corpus/`.
+- Layers: split a `Stack` across pages (it moves as a whole today).
 - Tables: split a row taller than a page, footer rows (`TFoot`), captions, vertical alignment.
 - Links to headings inside the document, and underlines.
 - `SmartPdf.Fonts.Default`: the Bold face (2.000, 2015) is older than Regular (2.007); take both from one Noto release.

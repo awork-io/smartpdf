@@ -25,7 +25,7 @@ internal sealed class ContentWidths(BlockMeasurer measurer)
 
     private static double Horizontal(Edges? edges) => Points(edges?.Left) + Points(edges?.Right);
 
-    private (double Minimum, double Maximum) Of(BlockNode? node, string path, int depth)
+    internal (double Minimum, double Maximum) Of(BlockNode? node, string path, int depth)
     {
         if (node is null || depth > BlockMeasurer.MaximumDepth)
         {
@@ -42,6 +42,10 @@ internal sealed class ContentWidths(BlockMeasurer measurer)
                 return Of(column.Children, path + "/children", depth + 1);
             case Row row:
                 return Row(row, path, depth);
+            case Stack stack:
+                return Of(stack.Primary, path + "/primary", depth + 1);
+            case Positioned positioned when !measurer.TakesNoSpace(positioned):
+                return Of(positioned.Child, path + "/child", depth + 1);
             case Box { Style: { Width: { } width } style }:
                 var total = Points(width) + Horizontal(style.Margin);
                 return (total, total);
@@ -71,7 +75,7 @@ internal sealed class ContentWidths(BlockMeasurer measurer)
         for (var i = 0; i < children.Count; i++)
         {
             var childPath = FormattableString.Invariant($"{path}/children/{i}");
-            if (children[i] is PageBreak)
+            if (measurer.TakesNoSpace(children[i]))
             {
                 continue;
             }

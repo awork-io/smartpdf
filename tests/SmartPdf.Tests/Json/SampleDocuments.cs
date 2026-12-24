@@ -73,6 +73,16 @@ internal static class SampleDocuments
                     },
                     Header = new Paragraph("header"),
                     Footer = new Paragraph(["Page ", new PageNumber(), " of ", new PageCount()]),
+                    Background = new Positioned(new Spacer(Length.Pt(1)))
+                    {
+                        Anchor = Anchor.BottomRight,
+                        X = Length.Pt(1),
+                        Y = Length.Pt(2),
+                        Width = Length.Pt(3),
+                        Height = Length.Pt(4),
+                        Rotation = -35,
+                    },
+                    Foreground = new Paragraph("watermark"),
                     Content =
                     [
                         new Heading(1, "Title") { Style = style, KeepWithNext = true },
@@ -146,6 +156,11 @@ internal static class SampleDocuments
                             },
                         },
                         new PageBreak(),
+                        new Stack(new Paragraph("primary"))
+                        {
+                            Background = [new Divider()],
+                            Foreground = [new Positioned(new Paragraph("badge")) { Anchor = Anchor.TopRight }],
+                        },
                         new List([new ListItem("item")])
                         {
                             Ordered = true,

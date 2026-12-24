@@ -14,4 +14,10 @@ internal sealed record PageFragment
     internal required IReadOnlyList<Fragment> Body { get; init; }
 
     internal required IReadOnlyList<Fragment> Footer { get; init; }
+
+    /// <summary>The section's full-page layer behind everything else.</summary>
+    internal IReadOnlyList<Fragment> Background { get; init; } = [];
+
+    /// <summary>The section's full-page layer on top of everything else.</summary>
+    internal IReadOnlyList<Fragment> Foreground { get; init; } = [];
 }

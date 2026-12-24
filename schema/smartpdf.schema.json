@@ -68,6 +68,16 @@
         }
       ]
     },
+    "Anchor": {
+      "type": "string",
+      "enum": [
+        "TopLeft",
+        "TopRight",
+        "BottomLeft",
+        "BottomRight",
+        "Center"
+      ]
+    },
     "Attachment": {
       "type": "object",
       "properties": {
@@ -152,6 +162,12 @@
         },
         {
           "$ref": "#/$defs/PageBreak"
+        },
+        {
+          "$ref": "#/$defs/Positioned"
+        },
+        {
+          "$ref": "#/$defs/Stack"
         }
       ]
     },
@@ -1008,6 +1024,52 @@
       ],
       "additionalProperties": false
     },
+    "Positioned": {
+      "type": "object",
+      "properties": {
+        "type": {
+          "const": "positioned"
+        },
+        "child": {
+          "$ref": "#/$defs/BlockNode"
+        },
+        "anchor": {
+          "$ref": "#/$defs/Anchor"
+        },
+        "x": {
+          "$ref": "#/$defs/Length"
+        },
+        "y": {
+          "$ref": "#/$defs/Length"
+        },
+        "width": {
+          "$ref": "#/$defs/Length"
+        },
+        "height": {
+          "$ref": "#/$defs/Length"
+        },
+        "rotation": {
+          "type": "number"
+        },
+        "id": {
+          "type": "string"
+        },
+        "keepTogether": {
+          "type": "boolean"
+        },
+        "keepWithNext": {
+          "type": "boolean"
+        },
+        "breakBefore": {
+          "type": "boolean"
+        }
+      },
+      "required": [
+        "type",
+        "child"
+      ],
+      "additionalProperties": false
+    },
     "ResourceSource": {
       "anyOf": [
         {
@@ -1064,6 +1126,12 @@
         "footer": {
           "$ref": "#/$defs/BlockNode"
         },
+        "background": {
+          "$ref": "#/$defs/BlockNode"
+        },
+        "foreground": {
+          "$ref": "#/$defs/BlockNode"
+        },
         "content": {
           "type": "array",
           "items": {
@@ -1098,6 +1166,46 @@
       "required": [
         "type",
         "size"
+      ],
+      "additionalProperties": false
+    },
+    "Stack": {
+      "type": "object",
+      "properties": {
+        "type": {
+          "const": "stack"
+        },
+        "primary": {
+          "$ref": "#/$defs/BlockNode"
+        },
+        "background": {
+          "type": "array",
+          "items": {
+            "$ref": "#/$defs/BlockNode"
+          }
+        },
+        "foreground": {
+          "type": "array",
+          "items": {
+            "$ref": "#/$defs/BlockNode"
+          }
+        },
+        "id": {
+          "type": "string"
+        },
+        "keepTogether": {
+          "type": "boolean"
+        },
+        "keepWithNext": {
+          "type": "boolean"
+        },
+        "breakBefore": {
+          "type": "boolean"
+        }
+      },
+      "required": [
+        "type",
+        "primary"
       ],
       "additionalProperties": false
     },

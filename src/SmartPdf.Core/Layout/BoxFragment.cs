@@ -9,6 +9,9 @@ internal sealed record BoxFragment : Fragment
 
     internal StructureTag? Tag { get; init; }
 
+    /// <summary>Degrees the box and its content are turned clockwise around its centre.</summary>
+    internal double Rotation { get; init; }
+
     /// <summary>Whether this repeats content of an earlier page, which is then not tagged again.</summary>
     internal bool Repeated { get; init; }
 

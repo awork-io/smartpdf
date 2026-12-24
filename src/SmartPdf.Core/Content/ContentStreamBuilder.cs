@@ -108,6 +108,16 @@ internal sealed class ContentStreamBuilder
         _buffer.Write("Q\n"u8);
     }
 
+    /// <summary>
+    /// Maps the coordinates of everything painted next with the matrix [a b c d e f], until the graphics state
+    /// saved before is restored.
+    /// </summary>
+    internal void Transform(double a, double b, double c, double d, double e, double f)
+    {
+        Operands(Number(a), Number(b), Number(c), Number(d), Number(e), Number(f));
+        _buffer.Write("cm\n"u8);
+    }
+
     /// <summary>Sets the thickness of stroked lines.</summary>
     /// <param name="width">The width in points; 0 is the thinnest line the device can show.</param>
     internal void SetLineWidth(double width)

@@ -121,11 +121,18 @@ internal static class Paginator
                     ? [body.Children[0] with { BreakReason = BreakReason.Section }, .. body.Children.Skip(1)]
                     : body.Children,
                 Footer = footer is null ? [] : [footer.Place(margin.Left, height - margin.Bottom - footerHeight)],
+                Background = Layer(section.Background, path + "/background"),
+                Foreground = Layer(section.Foreground, path + "/foreground"),
             });
             rest = split.Rest;
         }
 
         measurer.RepeatedPage = null;
+
+        // A layer covers the whole page. Like the header it is measured for each page.
+        List<Fragment> Layer(BlockNode? node, string layerPath) => node is null
+            ? []
+            : [.. measurer.Layer(node, layerPath, width, height, depth: 0).Select(static block => block.Place(0, 0))];
     }
 
     private static (double Width, double Height, Spacing Margin) Geometry(
@@ -202,12 +209,20 @@ internal static class Paginator
             {
                 if (fragment.Overflow || fragment.Bounds.Y + fragment.Bounds.Height > bottom + MeasuredBlock.Tolerance)
                 {
-                    diagnostics.Warning(
-                        "SPDF-LAY-001", fragment.NodePath, "The content does not fit its area.",
-                        "Make the content smaller or give it more room.");
+                    Report(fragment);
                 }
             }
+
+            // Layers may bleed off the page on purpose.
+            foreach (var fragment in page.Background.Concat(page.Foreground).SelectMany(Flatten).Where(static f => f.Overflow))
+            {
+                Report(fragment);
+            }
         }
+
+        void Report(Fragment fragment) => diagnostics.Warning(
+            "SPDF-LAY-001", fragment.NodePath, "The content does not fit its area.",
+            "Make the content smaller or give it more room.");
     }
 
     private static IEnumerable<Fragment> Tagged(Fragment fragment) => fragment switch

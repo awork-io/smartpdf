@@ -23,6 +23,9 @@ internal sealed class PdfEmitter
     // Links of content that a later page tags, added when the tags exist.
     private readonly List<(DocumentPage Page, LinkTarget Target, LayoutRect Bounds)> _laterLinks = [];
 
+    // How the content being painted is turned; null if it is upright.
+    private TransformMatrix? _turn;
+
     private PdfEmitter(DocumentBuilder document) => Document = document;
 
     internal DocumentBuilder Document { get; }
@@ -48,6 +51,11 @@ internal sealed class PdfEmitter
         foreach (var page in layout.Pages)
         {
             var target = emitter.Document.AddPage(page.Width, page.Height);
+            foreach (var fragment in page.Background)
+            {
+                emitter.Paint(target, fragment, artifact: true, emitter.Document.Structure);
+            }
+
             foreach (var fragment in page.Header)
             {
                 emitter.Paint(target, fragment, artifact: true, emitter.Document.Structure);
@@ -59,6 +67,11 @@ internal sealed class PdfEmitter
             }
 
             foreach (var fragment in page.Footer)
+            {
+                emitter.Paint(target, fragment, artifact: true, emitter.Document.Structure);
+            }
+
+            foreach (var fragment in page.Foreground)
             {
                 emitter.Paint(target, fragment, artifact: true, emitter.Document.Structure);
             }
@@ -202,6 +215,18 @@ internal sealed class PdfEmitter
         var before = page.Painted.Count;
         switch (fragment)
         {
+            case BoxFragment { Rotation: not 0 } turned:
+                var outer = _turn;
+                var bounds = turned.Bounds;
+                var matrix = TransformMatrix.Clockwise(
+                    turned.Rotation, bounds.X + (bounds.Width / 2), page.Height - bounds.Y - (bounds.Height / 2));
+                _turn = outer is { } around ? matrix.Then(around) : matrix;
+                page.Content.SaveState();
+                page.Content.Transform(matrix.A, matrix.B, matrix.C, matrix.D, matrix.E, matrix.F);
+                Paint(page, turned with { Rotation = 0 }, artifact, parent, taggedLater);
+                page.Content.RestoreState();
+                _turn = outer;
+                break;
             case BoxFragment box:
                 var repeated = artifact || box.Repeated;
                 var element = !repeated && box.Tag is { } tag ? Element(tag, parent) : parent;
@@ -311,6 +336,15 @@ internal sealed class PdfEmitter
             _problems.Error(
                 "SPDF-FRM-005", field.NodePath, "A form field cannot be in content that repeats on pages, so it is left out.",
                 "Move the field into the content of a section.", "DOC-003/R1");
+            return;
+        }
+
+        // The rectangle of a form field is always upright.
+        if (_turn is not null)
+        {
+            _problems.Error(
+                "SPDF-LAY-009", field.NodePath, "A form field cannot be turned, so it is left out.",
+                "Remove the rotation around the field.", "LAY-004/R2");
             return;
         }
 
@@ -473,6 +507,7 @@ internal sealed class PdfEmitter
         foreach (var (target, left, right, bottom, height) in links.Where(static l => l.Right > l.Left))
         {
             var bounds = new LayoutRect { X = left, Y = bottom, Width = right - left, Height = height };
+            bounds = _turn?.Around(bounds) ?? bounds;
             if (taggedLater)
             {
                 _laterLinks.Add((page, target, bounds));

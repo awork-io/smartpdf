@@ -20,10 +20,10 @@ internal sealed class MuPdf
     }
 
     /// <summary>
-    /// Renders the first page at 72 dpi, one pixel per point. Any warning fails the test. <c>-N</c> turns colour
+    /// Renders a page, the first one by default, at 72 dpi, one pixel per point. Any warning fails the test. <c>-N</c> turns colour
     /// management off, because Ubuntu builds MuPDF without it and warns about every ICC profile.
     /// </summary>
-    internal static MuPdf Render(CosRevision revision)
+    internal static MuPdf Render(CosRevision revision, int number = 1)
     {
         MuPdf? page = null;
         PdfValidators.WithFile(revision, path =>
@@ -32,7 +32,7 @@ internal sealed class MuPdf
             try
             {
                 var (exitCode, output, error) = ValidatorToolchain.Run(
-                    PdfValidators.Tool("mutool"), "draw", "-q", "-N", "-o", image, "-r", "72", "-c", "rgb", path, "1");
+                    PdfValidators.Tool("mutool"), "draw", "-q", "-N", "-o", image, "-r", "72", "-c", "rgb", path, number.ToString(CultureInfo.InvariantCulture));
                 Assert.True(exitCode == 0 && error.Length == 0, output + error);
                 page = Read(File.ReadAllBytes(image));
             }

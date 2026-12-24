@@ -58,6 +58,14 @@ internal sealed class DocumentIds
             case Row row:
                 Visit(row.Children, path + "/children", depth + 1);
                 break;
+            case Stack stack:
+                Visit(stack.Background, path + "/background", depth + 1);
+                Visit(stack.Primary, path + "/primary", depth + 1);
+                Visit(stack.Foreground, path + "/foreground", depth + 1);
+                break;
+            case Positioned positioned:
+                Visit(positioned.Child, path + "/child", depth + 1);
+                break;
             case List list:
                 for (var i = 0; i < (list.Items?.Count ?? 0); i++)
                 {

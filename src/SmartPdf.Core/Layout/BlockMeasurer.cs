@@ -2,6 +2,7 @@ using System.Globalization;
 using SmartPdf.Core.Document;
 using SmartPdf.Core.Fonts;
 using SmartPdf.Core.Model;
+using Anchor = SmartPdf.Core.Model.Anchor;
 
 namespace SmartPdf.Core.Layout;
 
@@ -39,6 +40,9 @@ internal sealed class BlockMeasurer(PdfDocument document, RenderOptions options,
     internal int ListDepth { get; set; }
 
     internal DiagnosticBag Diagnostics => diagnostics;
+
+    /// <summary>The frame of the layer being measured; <see langword="null"/> in the flow of a section.</summary>
+    internal LayerFrame? Frame { get; private set; }
 
     /// <summary>Measures sibling blocks; missing and unusable ones are left out.</summary>
     internal List<MeasuredBlock> Blocks(NodeList<BlockNode>? nodes, string path, double width, double maxHeight, int depth) =>
@@ -106,6 +110,8 @@ internal sealed class BlockMeasurer(PdfDocument document, RenderOptions options,
             Image image => Image(image, path, width, maxHeight),
             Table table => new TableMeasurer(this, diagnostics).Table(table, path, width, maxHeight, depth),
             List list => new ListMeasurer(this, diagnostics).List(list, path, width, maxHeight, depth),
+            Stack stack => Stack(stack, path, width, maxHeight, depth),
+            Positioned positioned => Positioned(positioned, path, width, maxHeight, depth),
             TextField or CheckBox or Dropdown => new FieldMeasurer(this, diagnostics).Field(node, path, width),
 
             // Blocks() handles page breaks. As a header, a footer or a row column there is nothing to break, so
@@ -113,10 +119,44 @@ internal sealed class BlockMeasurer(PdfDocument document, RenderOptions options,
             _ => null,
         };
 
+        // A block may already have these from a node inside it.
         return block is null
             ? null
-            : block with { KeepTogether = node.KeepTogether, KeepWithNext = node.KeepWithNext, BreakBefore = node.BreakBefore };
+            : block with
+            {
+                KeepTogether = node.KeepTogether || block.KeepTogether,
+                KeepWithNext = node.KeepWithNext || block.KeepWithNext,
+                BreakBefore = node.BreakBefore || block.BreakBefore,
+            };
     }
+
+    /// <summary>
+    /// The blocks of one layer, in paint order, all to be placed at the top left corner of the frame: the layer
+    /// itself, which fills the frame, and then what it positions.
+    /// </summary>
+    internal List<MeasuredBlock> Layer(BlockNode? node, string path, double width, double height, int depth)
+    {
+        var (outer, frame) = (Frame, new LayerFrame(width, height));
+        Frame = frame;
+        var block = Block(node, path, width, height, depth);
+        Frame = outer;
+
+        if (block is null)
+        {
+            return [.. frame.Positioned];
+        }
+
+        block = Stretch(block, height);
+        if (block.Height > height + MeasuredBlock.Tolerance)
+        {
+            block = block with { Overflow = true };
+        }
+
+        return [block, .. frame.Positioned];
+    }
+
+    /// <summary>Whether a node is left out of the flow, so that it is not a column of a row.</summary>
+    internal bool TakesNoSpace(BlockNode? node) => node is PageBreak || (node is Positioned && Frame is not null);
 
     /// <summary>A length that must not be negative; an unusable one is reported and becomes zero.</summary>
     internal double Size(Length length, string path)
@@ -535,13 +575,13 @@ internal sealed class BlockMeasurer(PdfDocument document, RenderOptions options,
                 TextField { Width: { } fieldWidth } => Math.Min(Size(fieldWidth, childPath + "/width"), width),
                 Dropdown { Width: { } fieldWidth } => Math.Min(Size(fieldWidth, childPath + "/width"), width),
                 Spacer spacer => Size(spacer.Size, childPath + "/size"),
-                PageBreak => 0,
+                _ when TakesNoSpace(children[i]) => 0,
                 _ => null,
             };
         }
 
-        // A page break is not a column.
-        var columns = children.Count(static c => c is not PageBreak);
+        // A page break is not a column, and neither is a block that is placed in the frame.
+        var columns = children.Count(c => !TakesNoSpace(c));
         var shared = width - (gap * Math.Max(0, columns - 1)) - fixedWidths.Sum(static w => w ?? 0);
         var flexible = fixedWidths.Count(static w => w is null);
         var share = flexible == 0 ? 0 : Math.Max(0, shared / flexible);
@@ -569,6 +609,130 @@ internal sealed class BlockMeasurer(PdfDocument document, RenderOptions options,
             Overflow = shared < -MeasuredBlock.Tolerance || (flexible > 0 && share <= 0),
             Children = blocks,
         };
+    }
+
+    // A box without a height of its own takes the given one.
+    private static MeasuredBlock Stretch(MeasuredBlock block, double height) =>
+        block is MeasuredStack { Kind: "box", FixedHeight: null } box
+            ? box with { FixedHeight = Math.Max(0, height - box.Margin.Vertical) }
+            : block;
+
+    private MeasuredLayers Stack(Stack stack, string path, double width, double maxHeight, int depth)
+    {
+        var primary = Block(stack.Primary, path + "/primary", width, maxHeight, depth + 1);
+        var margin = primary switch
+        {
+            MeasuredStack box => box.Margin,
+            MeasuredLayers layers => layers.Margin,
+            _ => default,
+        };
+        var (outerWidth, outerHeight) = (primary?.Width ?? width, primary?.Height ?? 0);
+        var (frameWidth, frameHeight) = (Math.Max(0, outerWidth - margin.Horizontal), Math.Max(0, outerHeight - margin.Vertical));
+
+        return new MeasuredLayers
+        {
+            Path = path,
+            Kind = "stack",
+            Width = outerWidth,
+            Margin = margin,
+            Primary = primary,
+            Background = StackLayers(stack.Background, path + "/background"),
+            Foreground = StackLayers(stack.Foreground, path + "/foreground"),
+
+            // A heading stays with what follows it, also with layers around it.
+            KeepWithNext = primary is { KeepWithNext: true } or { Kind: "heading" },
+        };
+
+        List<MeasuredBlock> StackLayers(NodeList<BlockNode> nodes, string layersPath) =>
+        [
+            .. nodes.SelectMany((node, i) => Layer(
+                node, string.Create(CultureInfo.InvariantCulture, $"{layersPath}/{i}"), frameWidth, frameHeight, depth + 1)),
+        ];
+    }
+
+    // Takes the block out of the flow and adds it to the frame. Without a frame it stays in the flow.
+    private MeasuredBlock? Positioned(Positioned node, string path, double width, double maxHeight, int depth)
+    {
+        var childPath = path + "/child";
+        if (Frame is not { } frame)
+        {
+            diagnostics.Error(
+                "SPDF-LAY-009", path, "There is no page or stack to place this block in, so it is placed in the flow.",
+                "Move it into the background or foreground of a section or of a stack.", "LAY-004/R2");
+            return Block(node.Child, childPath, width, maxHeight, depth + 1);
+        }
+
+        var x = Coordinate(node.X, path + "/x");
+        var y = Coordinate(node.Y, path + "/y");
+        var requestedWidth = node.Width is { } w ? Size(w, path + "/width") : (double?)null;
+        var requestedHeight = node.Height is { } h ? Size(h, path + "/height") : (double?)null;
+        var rotation = node.Rotation;
+        if (!double.IsFinite(rotation))
+        {
+            diagnostics.Error("SPDF-LAY-003", path + "/rotation", "The value cannot be used.", "Use a number of degrees.", "LAY-004/R2");
+            rotation = 0;
+        }
+
+        // Positioned blocks inside this one are painted after it.
+        var index = frame.Positioned.Count;
+        var available = requestedWidth ?? NaturalWidth(node.Child, childPath, frame.Width, depth + 1);
+        var child = Block(node.Child, childPath, available, requestedHeight ?? frame.Height, depth + 1);
+        if (child is null)
+        {
+            return null;
+        }
+
+        if (requestedHeight is { } fill)
+        {
+            child = Stretch(child, fill);
+        }
+
+        var (boxWidth, boxHeight) = (requestedWidth ?? child.Width, requestedHeight ?? child.Height);
+        var left = node.Anchor switch
+        {
+            Anchor.TopRight or Anchor.BottomRight => frame.Width - boxWidth - x,
+            Anchor.Center => ((frame.Width - boxWidth) / 2) + x,
+            _ => x,
+        };
+        var top = node.Anchor switch
+        {
+            Anchor.BottomLeft or Anchor.BottomRight => frame.Height - boxHeight - y,
+            Anchor.Center => ((frame.Height - boxHeight) / 2) + y,
+            _ => y,
+        };
+
+        frame.Positioned.Insert(index, new MeasuredPositioned
+        {
+            Path = path,
+            Kind = "positioned",
+            Width = boxWidth,
+            BoxHeight = boxHeight,
+            Left = left,
+            Top = top,
+            Rotation = rotation % 360,
+            Child = child,
+            Overflow = child.Width > boxWidth + MeasuredBlock.Tolerance || child.Height > boxHeight + MeasuredBlock.Tolerance,
+        });
+        return null;
+    }
+
+    // As wide as the content needs without wrapping. Content without a width of its own takes that of the frame.
+    private double NaturalWidth(BlockNode? node, string path, double frameWidth, int depth)
+    {
+        var natural = new ContentWidths(this).Of(node, path, depth).Maximum;
+        return natural > 0 ? Math.Min(natural + MeasuredBlock.Tolerance, frameWidth) : frameWidth;
+    }
+
+    // An offset, which may be negative; an unusable one is reported and becomes zero.
+    private double Coordinate(Length length, string path)
+    {
+        if (length.Points is >= -Limit and <= Limit)
+        {
+            return length.Points;
+        }
+
+        diagnostics.Error("SPDF-LAY-003", path, "The value cannot be used.", "Use a length from -14400 to 14400 pt.", "LAY-004/R2");
+        return 0;
     }
 
     private MeasuredImage? Image(Image node, string path, double width, double maxHeight)

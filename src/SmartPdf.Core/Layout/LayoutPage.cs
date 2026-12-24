@@ -17,6 +17,6 @@ public sealed record LayoutPage
     /// <summary>Page height in points.</summary>
     public required double Height { get; init; }
 
-    /// <summary>Header, body and footer boxes; containers come before their children.</summary>
+    /// <summary>Background, header, body, footer and foreground boxes; containers come before their children.</summary>
     public NodeList<LayoutBox> Boxes { get; init; } = [];
 }
