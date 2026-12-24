@@ -5,7 +5,7 @@ using System.Xml.Linq;
 
 namespace SmartPdf.EInvoice;
 
-/// <summary>Writes an <see cref="EInvoice"/> as UN/CEFACT Cross Industry Invoice (D16B) XML.</summary>
+/// <summary>Writes an <see cref="Invoice"/> as UN/CEFACT Cross Industry Invoice (D16B) XML.</summary>
 public static class CiiXmlWriter
 {
     private static readonly XNamespace Rsm = "urn:un:unece:uncefact:data:standard:CrossIndustryInvoice:100";
@@ -18,7 +18,7 @@ public static class CiiXmlWriter
     /// </summary>
     /// <param name="invoice">The invoice.</param>
     /// <returns>The XML and the diagnostics.</returns>
-    public static CiiXmlResult Write(EInvoice invoice)
+    public static CiiXmlResult Write(Invoice invoice)
     {
         ArgumentNullException.ThrowIfNull(invoice);
         var diagnostics = EInvoiceRules.Check(invoice);
@@ -45,7 +45,7 @@ public static class CiiXmlWriter
     }
 
     // The profiles are ordered by how much they carry. Element order follows the XSD of each.
-    private static XElement Document(EInvoice invoice)
+    private static XElement Document(Invoice invoice)
     {
         var totals = EInvoiceTotals.Calculate(invoice);
         return new XElement(
@@ -90,7 +90,7 @@ public static class CiiXmlWriter
             TaxCategory("ApplicableTradeTax", line.VatCategory, line.VatRate),
             Wrap("SpecifiedTradeSettlementLineMonetarySummation", "LineTotalAmount", Amount(EInvoiceAmounts.LineNet(line)))));
 
-    private static XElement Agreement(EInvoice invoice) => new(
+    private static XElement Agreement(Invoice invoice) => new(
         Ram + "ApplicableHeaderTradeAgreement",
         Optional("BuyerReference", invoice.BuyerReference),
         Party("SellerTradeParty", invoice.Seller, invoice.Profile, isSeller: true),
@@ -134,13 +134,13 @@ public static class CiiXmlWriter
                     new XElement(Ram + "ID", new XAttribute("schemeID", "VA"), Compact(party.VatId))));
     }
 
-    private static XElement Delivery(EInvoice invoice) => new(
+    private static XElement Delivery(Invoice invoice) => new(
         Ram + "ApplicableHeaderTradeDelivery",
         invoice.Profile > EInvoiceProfile.FacturXMinimum && invoice.DeliveryDate is { } date
             ? new XElement(Ram + "ActualDeliverySupplyChainEvent", Date("OccurrenceDateTime", date))
             : null);
 
-    private static XElement Settlement(EInvoice invoice, EInvoiceTotals totals)
+    private static XElement Settlement(Invoice invoice, EInvoiceTotals totals)
     {
         var minimum = invoice.Profile == EInvoiceProfile.FacturXMinimum;
         var payment = minimum ? null : invoice.PaymentMeans;
@@ -156,7 +156,7 @@ public static class CiiXmlWriter
             Summation(invoice, totals));
     }
 
-    private static XElement? PaymentMeans(EInvoice invoice, EInvoicePaymentMeans? payment)
+    private static XElement? PaymentMeans(Invoice invoice, EInvoicePaymentMeans? payment)
     {
         if (string.IsNullOrWhiteSpace(payment?.Iban))
         {
@@ -188,7 +188,7 @@ public static class CiiXmlWriter
             Element("RateApplicablePercent", Number(entry.Rate)));
     }
 
-    private static XElement AllowanceCharge(EInvoice invoice, EInvoiceAllowanceCharge item, bool isCharge) => new(
+    private static XElement AllowanceCharge(Invoice invoice, EInvoiceAllowanceCharge item, bool isCharge) => new(
         Ram + "SpecifiedTradeAllowanceCharge",
         new XElement(Ram + "ChargeIndicator", new XElement(Udt + "Indicator", isCharge ? "true" : "false")),
         item.Percent is { } percent
@@ -202,7 +202,7 @@ public static class CiiXmlWriter
         Element("Reason", item.Reason),
         TaxCategory("CategoryTradeTax", item.VatCategory, item.VatRate));
 
-    private static XElement? PaymentTerms(EInvoice invoice)
+    private static XElement? PaymentTerms(Invoice invoice)
     {
         var terms = invoice.PaymentMeans?.PaymentTerms;
         return string.IsNullOrWhiteSpace(terms) && invoice.DueDate is null
@@ -213,7 +213,7 @@ public static class CiiXmlWriter
                 invoice.DueDate is { } due ? Date("DueDateDateTime", due) : null);
     }
 
-    private static XElement Summation(EInvoice invoice, EInvoiceTotals totals)
+    private static XElement Summation(Invoice invoice, EInvoiceTotals totals)
     {
         var minimum = invoice.Profile == EInvoiceProfile.FacturXMinimum;
         return new XElement(

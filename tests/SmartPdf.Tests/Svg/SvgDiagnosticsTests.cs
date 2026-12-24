@@ -157,6 +157,35 @@ public sealed class SvgDiagnosticsTests
         Assert.Equal("SPDF-SVG-015", Assert.Single(graphic.Diagnostics).Code);
     }
 
+    // Each input ends in broken XML. SPDF-SVG-015 instead of SPDF-SVG-001 shows that reading stopped at the limit,
+    // before the whole document was turned into a tree.
+    [Theory]
+    [Spec("SVG-001/R2")]
+    [InlineData("<g/>", 100_001)]
+    [InlineData("<g>", 65)]
+    [InlineData("<title>", 65)]
+    [InlineData(" ", (16 * 1024 * 1024) + 1)]
+    public void InputOverALimit_IsRefusedBeforeItIsReadCompletely(string unit, int count)
+    {
+        var markup = "<svg xmlns=\"http://www.w3.org/2000/svg\" viewBox=\"0 0 1 1\">" + string.Concat(Enumerable.Repeat(unit, count)) + "<broken";
+
+        Assert.False(SvgDocument.TryParse(markup, out var graphic));
+        Assert.Empty(graphic.Commands);
+        Assert.Equal("SPDF-SVG-015", Assert.Single(graphic.Diagnostics).Code);
+    }
+
+    [Fact]
+    [Spec("SVG-001/R2")]
+    public void InputAtTheLimits_IsRead()
+    {
+        // 100,000 elements with the root, and a path 64 levels below it.
+        var nested = string.Concat(Enumerable.Repeat("<g>", 63)) + Square + string.Concat(Enumerable.Repeat("</g>", 63));
+        var body = nested + string.Concat(Enumerable.Repeat("<title/>", 100_000 - 65));
+
+        Assert.True(SvgDocument.TryParse(Wrap(body), out var graphic));
+        Assert.Single(graphic.Commands);
+    }
+
     [Fact]
     [Spec("SVG-001/R2")]
     public void MissingSize_IsAWarningWithADefault()

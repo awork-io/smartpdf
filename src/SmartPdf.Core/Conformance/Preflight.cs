@@ -7,6 +7,7 @@ using SmartPdf.Core.Diagnostics;
 using SmartPdf.Core.Document;
 using SmartPdf.Core.Fonts;
 using SmartPdf.Core.Imaging;
+using SmartPdf.Core.Text;
 
 namespace SmartPdf.Core.Conformance;
 
@@ -152,7 +153,7 @@ internal static partial class Preflight
 
     private static void CheckPages(DocumentBuilder document, ConformanceProfile pdfA, ConformanceProfile pdfUA, List<Diagnostic> diagnostics)
     {
-        var restricted = new HashSet<TrueTypeFont>();
+        var refused = new HashSet<TrueTypeFont>();
         var images = new HashSet<RasterImage>();
         foreach (var page in document.Pages)
         {
@@ -172,15 +173,14 @@ internal static partial class Preflight
                     CheckImage(image, path, pdfA, diagnostics);
                 }
 
-                if ((pdfA | pdfUA) != ConformanceProfile.None)
+                if (content.Run is { } run)
                 {
-                    CheckText(content, path, pdfUA, restricted, diagnostics);
+                    CheckLicense(run.Font, path, refused, diagnostics);
+                    if ((pdfA | pdfUA) != ConformanceProfile.None)
+                    {
+                        CheckText(run, path, pdfUA, diagnostics);
+                    }
                 }
-            }
-
-            if ((pdfA | pdfUA) == ConformanceProfile.None)
-            {
-                continue;
             }
 
             // The text of a field's appearance, which is not part of the page's content.
@@ -189,12 +189,19 @@ internal static partial class Preflight
                 // An empty field embeds its font too, for what a reader types.
                 if (widget is VariableTextWidget field)
                 {
-                    CheckLicense(field.Font, widget.Path, restricted, diagnostics);
+                    CheckLicense(field.Font, widget.Path, refused, diagnostics);
                 }
 
                 foreach (var content in widget.Appearance!.Normal.Painted)
                 {
-                    CheckText(content, widget.Path, pdfUA, restricted, diagnostics);
+                    if (content.Run is { } run)
+                    {
+                        CheckLicense(run.Font, widget.Path, refused, diagnostics);
+                        if ((pdfA | pdfUA) != ConformanceProfile.None)
+                        {
+                            CheckText(run, widget.Path, pdfUA, diagnostics);
+                        }
+                    }
                 }
             }
         }
@@ -226,20 +233,8 @@ internal static partial class Preflight
         }
     }
 
-    private static void CheckText(
-        PaintedContent content,
-        string path,
-        ConformanceProfile pdfUA,
-        HashSet<TrueTypeFont> restricted,
-        List<Diagnostic> diagnostics)
+    private static void CheckText(GlyphRun run, string path, ConformanceProfile pdfUA, List<Diagnostic> diagnostics)
     {
-        if (content.Run is not { } run)
-        {
-            return;
-        }
-
-        CheckLicense(run.Font, path, restricted, diagnostics);
-
         // /ToUnicode must not contain these (ISO 14289-1 §7.21.7, ISO 14289-2 §8.4.5.8).
         var unmappable = run.Text.AsSpan().IndexOfAny('\0', '\uFEFF', '\uFFFE');
         if (pdfUA != ConformanceProfile.None && unmappable >= 0)
@@ -266,14 +261,22 @@ internal static partial class Preflight
         }
     }
 
-    // Reported once per font, at its first use.
-    private static void CheckLicense(TrueTypeFont font, string path, HashSet<TrueTypeFont> restricted, List<Diagnostic> diagnostics)
+    // Holds for every file, with or without a profile. Reported once per font, at its first use.
+    private static void CheckLicense(TrueTypeFont font, string path, HashSet<TrueTypeFont> refused, List<Diagnostic> diagnostics)
     {
-        if (font.IsRestrictedLicense && restricted.Add(font))
+        if (font.CanEmbedSubset || !refused.Add(font))
         {
-            diagnostics.Add(Error(
-                "SPDF-FNT-002", path, $"The licence of font '{font.PostScriptName}' forbids embedding.", "Use a font that may be embedded."));
+            return;
         }
+
+        var reason = font switch
+        {
+            { IsRestrictedLicense: true } => "forbids embedding",
+            { ForbidsSubsetting: true } => "forbids subsetting, and SmartPdf only embeds subsets",
+            _ => "only allows embedding bitmaps, and SmartPdf embeds outlines",
+        };
+        diagnostics.Add(Error(
+            "SPDF-FNT-002", path, $"The licence of font '{font.PostScriptName}' {reason}.", "Use a font whose licence allows embedding a subset."));
     }
 
     // Characters without a public meaning cannot be read aloud (ISO 14289-2 §8.4.3).

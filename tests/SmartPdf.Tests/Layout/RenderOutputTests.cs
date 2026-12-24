@@ -1,5 +1,6 @@
 using SmartPdf;
 using SmartPdf.Core.Conformance;
+using SmartPdf.Core.Diagnostics;
 using SmartPdf.Core.Layout;
 using SmartPdf.Core.Model;
 using Xunit;
@@ -56,4 +57,43 @@ public sealed class RenderOutputTests
         Assert.Throws<PdfRenderException>(() => invalid.Save(path));
         Assert.False(File.Exists(path));
     }
+
+    [Fact]
+    public void SaveAndWriteTo_ThrowPdfRenderException_WhenAnImageIsMissing()
+    {
+        var incomplete = new PdfDocument
+        {
+            Title = "Letter",
+            Language = "en",
+            Sections = [new() { Content = [new Paragraph("Kind regards"), new Image("signature") { Alt = "Signature" }] }],
+        };
+        var result = incomplete.Render();
+
+        // The partial file stays readable for previews and debugging.
+        Assert.False(result.Succeeded);
+        Assert.False(result.Pdf.IsEmpty);
+
+        using var memory = new MemoryStream();
+        Assert.Throws<PdfRenderException>(() => result.WriteTo(memory));
+        Assert.Throws<PdfRenderException>(() => incomplete.WriteTo(memory));
+        Assert.Equal(0, memory.Length);
+
+        var path = Path.Combine(Path.GetTempPath(), Path.GetRandomFileName() + ".pdf");
+        try
+        {
+            File.WriteAllText(path, "previous");
+            var exception = Assert.Throws<PdfRenderException>(() => result.Save(path));
+            Assert.Throws<PdfRenderException>(() => incomplete.Save(path));
+            Assert.Equal("previous", File.ReadAllText(path));
+            Assert.Contains(result.Diagnostics, static d => d.Severity == DiagnosticSeverity.Error);
+            Assert.Equal(result.Diagnostics, exception.Diagnostics);
+        }
+        finally
+        {
+            File.Delete(path);
+        }
+    }
+
+    [Fact]
+    public void RenderResult_CannotBeConstructedByCallers() => Assert.Empty(typeof(RenderResult).GetConstructors());
 }

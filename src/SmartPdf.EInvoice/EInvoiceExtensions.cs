@@ -22,7 +22,7 @@ public static class EInvoiceExtensions
     /// <param name="document">The pages of the invoice.</param>
     /// <param name="invoice">The data of the invoice.</param>
     /// <returns>A new document.</returns>
-    public static PdfDocument WithEInvoice(this PdfDocument document, EInvoice invoice)
+    public static PdfDocument WithEInvoice(this PdfDocument document, Invoice invoice)
     {
         ArgumentNullException.ThrowIfNull(document);
         ArgumentNullException.ThrowIfNull(invoice);

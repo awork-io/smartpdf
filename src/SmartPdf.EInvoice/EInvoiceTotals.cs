@@ -30,12 +30,13 @@ public sealed record EInvoiceTotals
     public decimal DuePayable => GrandTotal;
 
     /// <summary>
-    /// Calculates the totals. Every amount is rounded to two decimals, halves away from zero. Numbers beyond any real
-    /// invoice count as zero; <see cref="CiiXmlWriter.Write"/> reports them.
+    /// Calculates the totals. Every amount is rounded to two decimals, halves away from zero. Inputs beyond any real
+    /// invoice (quantities, prices, amounts and line amounts over one trillion; rates and percents over 100) count as
+    /// zero. Sums of valid inputs are kept, however large. <see cref="CiiXmlWriter.Write"/> reports both.
     /// </summary>
     /// <param name="invoice">The invoice.</param>
     /// <returns>The totals.</returns>
-    public static EInvoiceTotals Calculate(EInvoice invoice)
+    public static EInvoiceTotals Calculate(Invoice invoice)
     {
         ArgumentNullException.ThrowIfNull(invoice);
         var basis = new List<(EInvoiceVatCategory Category, decimal Rate, decimal Amount)>();
@@ -81,7 +82,7 @@ public sealed record EInvoiceTotals
                 entry.Category,
                 entry.Rate,
                 entry.Amount,
-                EInvoiceAmounts.InRange(entry.Rate) && EInvoiceAmounts.InRange(entry.Amount)
+                EInvoiceAmounts.InPercentRange(entry.Rate)
                     ? EInvoiceAmounts.Round(entry.Amount / 100 * entry.Rate)
                     : 0)),
         ];

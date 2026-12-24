@@ -88,12 +88,28 @@ internal sealed partial class TableTrackJsonConverter : JsonConverter<TableTrack
                 writer.WriteNumberValue(track.Value);
                 break;
             case TableTrackKind.Fraction:
-                writer.WriteStringValue(track.Value.ToString(CultureInfo.InvariantCulture) + "fr");
+                writer.WriteStringValue(WithoutExponent(track.Value) + "fr");
                 break;
             default:
                 writer.WriteStringValue("auto");
                 break;
         }
+    }
+
+    // .NET writes very small and very large numbers with an exponent, which the schema and the reader do not accept.
+    // The digits stay the same, so the weight round-trips exactly.
+    private static string WithoutExponent(double value)
+    {
+        var text = value.ToString(CultureInfo.InvariantCulture);
+        var e = text.IndexOf('E', StringComparison.Ordinal);
+        if (e < 0)
+        {
+            return text;
+        }
+
+        var digits = text[..e].Replace(".", string.Empty, StringComparison.Ordinal);
+        var point = 1 + int.Parse(text.AsSpan(e + 1), NumberStyles.AllowLeadingSign, CultureInfo.InvariantCulture);
+        return point <= 0 ? "0." + new string('0', -point) + digits : digits.PadRight(point, '0').Insert(point, ".").TrimEnd('.');
     }
 
     private static JsonException Invalid() =>

@@ -10,14 +10,14 @@ namespace SmartPdf.EInvoice;
 /// <summary>Finds what would make the XML of an invoice invalid. Paths are JSON Pointers into the invoice.</summary>
 internal sealed partial class EInvoiceRules
 {
-    private readonly EInvoice _invoice;
+    private readonly Invoice _invoice;
     private readonly List<Diagnostic> _diagnostics = [];
 
-    private EInvoiceRules(EInvoice invoice) => _invoice = invoice;
+    private EInvoiceRules(Invoice invoice) => _invoice = invoice;
 
     private bool IsXRechnung => _invoice.Profile == EInvoiceProfile.XRechnung30;
 
-    internal static IReadOnlyList<Diagnostic> Check(EInvoice invoice)
+    internal static IReadOnlyList<Diagnostic> Check(Invoice invoice)
     {
         var rules = new EInvoiceRules(invoice);
         rules.Header();
@@ -28,6 +28,7 @@ internal sealed partial class EInvoiceRules
         rules.AllowancesAndCharges(invoice.Allowances, "/allowances");
         rules.AllowancesAndCharges(invoice.Charges, "/charges");
         rules.Vat();
+        rules.Totals();
         rules.Payment();
         return rules._diagnostics;
     }
@@ -160,11 +161,6 @@ internal sealed partial class EInvoiceRules
 
             VatRate(line.VatCategory, line.VatRate, path);
         }
-
-        if (!EInvoiceAmounts.InRange(_invoice.Lines.Sum(EInvoiceAmounts.LineNet)))
-        {
-            Report("SPDF-EINV-006", "/lines", "The invoice total is out of range.", "Use amounts up to one trillion.");
-        }
     }
 
     private void AllowancesAndCharges(NodeList<EInvoiceAllowanceCharge> items, string collection)
@@ -198,6 +194,11 @@ internal sealed partial class EInvoiceRules
                 }
             }
 
+            if (item.Amount is null && !EInvoiceAmounts.InRange(EInvoiceAmounts.Of(_invoice, item)))
+            {
+                Report("SPDF-EINV-006", path, "The computed amount is out of range.", "Use amounts up to one trillion.");
+            }
+
             if (!_invoice.Lines.Any(line => line.VatCategory == item.VatCategory && line.VatRate == item.VatRate))
             {
                 Report("SPDF-EINV-007", path + "/vatRate", "No line has this VAT category and rate.", "Use the category and rate of the lines it applies to.");
@@ -213,7 +214,11 @@ internal sealed partial class EInvoiceRules
             return;
         }
 
-        Range(rate, path + "/vatRate");
+        if (!EInvoiceAmounts.InPercentRange(rate))
+        {
+            Report("SPDF-EINV-006", path + "/vatRate", "A VAT rate is at most 100 percent.", "Give the rate in percent, for example 19.");
+        }
+
         if (category == EInvoiceVatCategory.Standard && rate <= 0)
         {
             Report("SPDF-EINV-005", path + "/vatRate", "The standard category needs a rate above zero (BR-S-05).", "Set the rate, or use ZeroRated, Exempt or ReverseCharge.");
@@ -234,6 +239,26 @@ internal sealed partial class EInvoiceRules
         if (_invoice.Lines.Any(static line => line.VatCategory == EInvoiceVatCategory.ReverseCharge) && IsBlank(_invoice.Buyer.VatId))
         {
             Report("SPDF-EINV-005", "/buyer/vatId", "Reverse charge needs the buyer's VAT ID (BR-AE-02).", "Set the buyer's VatId.");
+        }
+    }
+
+    // Numbers that are each in range can still add up to more.
+    private void Totals()
+    {
+        var totals = EInvoiceTotals.Calculate(_invoice);
+        IEnumerable<decimal> amounts =
+        [
+            totals.LineNetTotal,
+            totals.AllowanceTotal,
+            totals.ChargeTotal,
+            totals.TaxBasisTotal,
+            totals.TaxTotal,
+            totals.GrandTotal,
+            .. totals.VatBreakdown.SelectMany(static entry => new[] { entry.BasisAmount, entry.TaxAmount }),
+        ];
+        if (!amounts.All(EInvoiceAmounts.InRange))
+        {
+            Report("SPDF-EINV-006", "/lines", "The invoice total is out of range.", "Use amounts up to one trillion.");
         }
     }
 

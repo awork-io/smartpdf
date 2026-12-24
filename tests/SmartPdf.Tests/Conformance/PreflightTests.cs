@@ -184,7 +184,7 @@ public sealed class PreflightTests
         page.End();
 
         AssertSingle(document, Both, "SPDF-FNT-002", "/pages/0/content/0");
-        Assert.Empty(ConformanceRenderer.Render(document, ConformanceProfile.None).Diagnostics);
+        AssertSingle(document, ConformanceProfile.None, "SPDF-FNT-002", "/pages/0/content/0");
     }
 
     [Fact]

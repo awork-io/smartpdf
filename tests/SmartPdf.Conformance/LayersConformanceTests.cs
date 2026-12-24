@@ -60,7 +60,7 @@ public sealed class LayersConformanceTests
                 {
                     Content =
                     [
-                        new Stack(new Paragraph("Purchase order 17"))
+                        new LayerStack(new Paragraph("Purchase order 17"))
                         {
                             Background = [new Box([]) { Style = new BoxStyle { Background = CardBackground } }],
                             Foreground = [new Positioned(stamp) { Anchor = Anchor.TopRight, Rotation = -20 }],
@@ -308,7 +308,7 @@ public sealed class LayersConformanceTests
         Width = Length.Mm(5),
     };
 
-    private static Stack Card() => new(new Box(
+    private static LayerStack Card() => new(new Box(
     [
         new Paragraph("Rechnungsbetrag"),
         new Paragraph("1.487,50 €") { Style = new TextStyle { FontSize = 20 } },

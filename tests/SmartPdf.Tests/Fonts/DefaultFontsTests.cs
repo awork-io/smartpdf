@@ -1,4 +1,6 @@
 using System.Reflection;
+using System.Runtime.Loader;
+using SmartPdf.Core.Fonts;
 using SmartPdf.Core.Json;
 using SmartPdf.Core.Layout;
 using SmartPdf.Core.Model;
@@ -108,6 +110,32 @@ public sealed class DefaultFontsTests
             var glyph = italic.GetGlyphId(rune.Value);
             Assert.NotEqual(0, glyph);
             Assert.True(italic.GetAdvanceWidth(glyph) > 0, rune.ToString());
+        }
+    }
+
+    [Fact]
+    [Spec("API-002/R5")]
+    public void EachFont_IsParsedOnlyWhenItIsUsed()
+    {
+        // A second load of the assembly has its own statics, so no other test has used these fonts.
+        var context = new AssemblyLoadContext(nameof(EachFont_IsParsedOnlyWhenItIsUsed), isCollectible: true);
+        try
+        {
+            var type = context.LoadFromAssemblyPath(typeof(DefaultFonts).Assembly.Location)
+                .GetType(typeof(DefaultFonts).FullName!, throwOnError: true)!;
+
+            var regular = type.GetProperty(nameof(DefaultFonts.Regular))!.GetValue(null);
+
+            var fonts = type.GetFields(BindingFlags.NonPublic | BindingFlags.Static)
+                .Select(static f => f.GetValue(null))
+                .OfType<Lazy<TrueTypeFont>>()
+                .ToArray();
+            Assert.Equal(3, fonts.Length);
+            Assert.Same(regular, Assert.Single(fonts, static f => f.IsValueCreated).Value);
+        }
+        finally
+        {
+            context.Unload();
         }
     }
 

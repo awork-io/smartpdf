@@ -180,7 +180,7 @@ public sealed class PositionedTests
     public void TurnedFormField_IsReportedAndLeftOut()
     {
         var result = SmartPdfRenderer.Render(
-            Doc(new Stack(Lines("a", 3))
+            Doc(new LayerStack(Lines("a", 3))
             {
                 Foreground = [new Positioned(new CheckBox("agree") { Label = "Agree" }) { Rotation = 10 }],
             }),

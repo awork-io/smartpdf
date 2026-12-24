@@ -28,7 +28,7 @@ public sealed class StackTests
     public void Primary_GivesTheStackItsSizeAndTheLayersItsBounds()
     {
         var result = Clean(
-            new Stack(Card())
+            new LayerStack(Card())
             {
                 Background = [new Box([]) { Style = new BoxStyle { Background = Gray } }],
                 Foreground = [Badge(), new Positioned(Lines("outside", 4)) { Y = Length.Pt(-20) }],
@@ -47,7 +47,7 @@ public sealed class StackTests
     [Spec("LAY-004/R3")]
     public void Layers_ArePaintedAndReadAroundThePrimaryBlock()
     {
-        var result = Clean(new Stack(Lines("middle", 1))
+        var result = Clean(new LayerStack(Lines("middle", 1))
         {
             Background = [Lines("back", 1)],
             Foreground = [Lines("front", 1), new Positioned(Lines("corner", 1)) { Anchor = Anchor.TopRight }],
@@ -61,7 +61,7 @@ public sealed class StackTests
     [Spec("LAY-004/R3")]
     public void LayerThatDoesNotFit_IsReported()
     {
-        var result = SmartPdfRenderer.Render(Doc(new Stack(Lines("a", 1)) { Background = [Lines("back", 3)] }), Options);
+        var result = SmartPdfRenderer.Render(Doc(new LayerStack(Lines("a", 1)) { Background = [Lines("back", 3)] }), Options);
 
         Assert.Equal([("SPDF-LAY-001", Body(0) + "/background/0")], result.Problems());
     }
@@ -70,7 +70,7 @@ public sealed class StackTests
     [Spec("LAY-004/R3")]
     public void Stack_IsNotSplitAcrossPages()
     {
-        var result = Clean(Lines("a", 6), new Stack(Lines("s", 3)));
+        var result = Clean(Lines("a", 6), new LayerStack(Lines("s", 3)));
 
         Assert.Equal(2, result.Layout.Pages.Count);
         Assert.Equal(Margin, result.Box(1, Body(1)).Bounds.Y);
@@ -82,7 +82,7 @@ public sealed class StackTests
     [InlineData(true)]
     public void StackHigherThanThePage_IsPlacedAndReported(bool inATable)
     {
-        var stack = new Stack(Lines("s", 9));
+        var stack = new LayerStack(Lines("s", 9));
         var result = SmartPdfRenderer.Render(
             Doc(inATable ? new Table([new TableRow([new TableCell([stack])])]) : stack, Lines("after", 1)), Options);
 
@@ -96,7 +96,7 @@ public sealed class StackTests
     public void IdsInLayers_AreUnique()
     {
         var result = SmartPdfRenderer.Render(
-            Doc(new Stack(Lines("a", 1) with { Id = "x" }) { Foreground = [new Positioned(Lines("b", 1) with { Id = "x" })] }),
+            Doc(new LayerStack(Lines("a", 1) with { Id = "x" }) { Foreground = [new Positioned(Lines("b", 1) with { Id = "x" })] }),
             Options);
 
         Assert.Equal([("SPDF-LNK-002", Body(0) + "/foreground/0/child/id")], result.Problems());
@@ -106,7 +106,7 @@ public sealed class StackTests
     [Spec("LAY-004/R3")]
     public void StackWithAHeading_StaysWithTheNextBlock()
     {
-        var result = Clean(Lines("a", 6), new Stack(new Heading(2, "Title") { Style = new TextStyle { FontSize = Length.Pt(10) } }), Lines("b", 3));
+        var result = Clean(Lines("a", 6), new LayerStack(new Heading(2, "Title") { Style = new TextStyle { FontSize = Length.Pt(10) } }), Lines("b", 3));
 
         Assert.Equal(Margin, result.Box(1, Body(1)).Bounds.Y);
     }
@@ -115,7 +115,7 @@ public sealed class StackTests
     [Spec("LAY-004/R3")]
     public void PageBreakBeforeThePrimaryBlock_MovesTheStack()
     {
-        var result = Clean(Lines("a", 1), new Stack(Lines("s", 1) with { BreakBefore = true }));
+        var result = Clean(Lines("a", 1), new LayerStack(Lines("s", 1) with { BreakBefore = true }));
 
         Assert.Equal(2, result.Layout.Pages.Count);
     }
@@ -126,7 +126,7 @@ public sealed class StackTests
     {
         var result = Clean(
             new Paragraph([new Link("go") { TargetId = "seal" }]),
-            new Stack(Lines("a", 1)) { Foreground = [new Positioned(Lines("seal", 1) with { Id = "seal" }) { X = Length.Pt(50) }] });
+            new LayerStack(Lines("a", 1)) { Foreground = [new Positioned(Lines("seal", 1) with { Id = "seal" }) { X = Length.Pt(50) }] });
 
         Assert.Contains("/S /GoTo", Assert.Single(PdfStructure.Annotations(result)), StringComparison.Ordinal);
     }
@@ -138,7 +138,7 @@ public sealed class StackTests
         var result = Clean(Sections(new Section
         {
             Page = Page,
-            Background = new Positioned(new Stack(new Box([]) { Style = new BoxStyle { Height = Length.Pt(40) } }) { Foreground = [Badge()] })
+            Background = new Positioned(new LayerStack(new Box([]) { Style = new BoxStyle { Height = Length.Pt(40) } }) { Foreground = [Badge()] })
             {
                 Anchor = Anchor.Center,
                 Width = Length.Pt(100),
@@ -154,7 +154,7 @@ public sealed class StackTests
     [Spec("LAY-004/R3")]
     public void PositionedPrimary_BelongsToTheOuterFrameOrIsReported()
     {
-        var positioned = new Stack(new Positioned(Lines("p", 1)) { Y = Length.Pt(100) });
+        var positioned = new LayerStack(new Positioned(Lines("p", 1)) { Y = Length.Pt(100) });
 
         var inLayer = Clean(Sections(new Section { Page = Page, Background = positioned, Content = [Lines("a", 1)] }));
         var inContent = SmartPdfRenderer.Render(Doc(positioned), Options);
@@ -167,7 +167,7 @@ public sealed class StackTests
     [Spec("LAY-004/R3")]
     public void StackInAnAutoColumn_IsAsWideAsItsPrimaryBlock()
     {
-        var result = Clean(new Table([new TableRow([new TableCell([new Stack(new Paragraph("Hi")) { Foreground = [Badge()] }]), new TableCell("rest")])])
+        var result = Clean(new Table([new TableRow([new TableCell([new LayerStack(new Paragraph("Hi")) { Foreground = [Badge()] }]), new TableCell("rest")])])
         {
             Columns = [TableTrack.Auto, TableTrack.Fr()],
         });

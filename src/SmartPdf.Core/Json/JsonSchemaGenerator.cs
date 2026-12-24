@@ -149,7 +149,7 @@ internal sealed class JsonSchemaGenerator(JsonSerializerOptions options)
 
         if (type == typeof(ConformanceProfile))
         {
-            return Define(type.Name, static () => Enumeration(Enum.GetNames<ConformanceProfile>().Where(static n => n != nameof(ConformanceProfile.None))));
+            return Define(type.Name, static () => Enumeration(ConformanceProfileJsonConverter.Names));
         }
 
         var info = options.GetTypeInfo(type);

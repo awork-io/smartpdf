@@ -167,7 +167,7 @@
           "$ref": "#/$defs/Positioned"
         },
         {
-          "$ref": "#/$defs/Stack"
+          "$ref": "#/$defs/LayerStack"
         }
       ]
     },
@@ -736,6 +736,46 @@
       ],
       "additionalProperties": false
     },
+    "LayerStack": {
+      "type": "object",
+      "properties": {
+        "type": {
+          "const": "stack"
+        },
+        "primary": {
+          "$ref": "#/$defs/BlockNode"
+        },
+        "background": {
+          "type": "array",
+          "items": {
+            "$ref": "#/$defs/BlockNode"
+          }
+        },
+        "foreground": {
+          "type": "array",
+          "items": {
+            "$ref": "#/$defs/BlockNode"
+          }
+        },
+        "id": {
+          "type": "string"
+        },
+        "keepTogether": {
+          "type": "boolean"
+        },
+        "keepWithNext": {
+          "type": "boolean"
+        },
+        "breakBefore": {
+          "type": "boolean"
+        }
+      },
+      "required": [
+        "type",
+        "primary"
+      ],
+      "additionalProperties": false
+    },
     "Length": {
       "anyOf": [
         {
@@ -1166,46 +1206,6 @@
       "required": [
         "type",
         "size"
-      ],
-      "additionalProperties": false
-    },
-    "Stack": {
-      "type": "object",
-      "properties": {
-        "type": {
-          "const": "stack"
-        },
-        "primary": {
-          "$ref": "#/$defs/BlockNode"
-        },
-        "background": {
-          "type": "array",
-          "items": {
-            "$ref": "#/$defs/BlockNode"
-          }
-        },
-        "foreground": {
-          "type": "array",
-          "items": {
-            "$ref": "#/$defs/BlockNode"
-          }
-        },
-        "id": {
-          "type": "string"
-        },
-        "keepTogether": {
-          "type": "boolean"
-        },
-        "keepWithNext": {
-          "type": "boolean"
-        },
-        "breakBefore": {
-          "type": "boolean"
-        }
-      },
-      "required": [
-        "type",
-        "primary"
       ],
       "additionalProperties": false
     },

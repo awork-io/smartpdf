@@ -156,7 +156,7 @@ internal static class SampleDocuments
                             },
                         },
                         new PageBreak(),
-                        new Stack(new Paragraph("primary"))
+                        new LayerStack(new Paragraph("primary"))
                         {
                             Background = [new Divider()],
                             Foreground = [new Positioned(new Paragraph("badge")) { Anchor = Anchor.TopRight }],

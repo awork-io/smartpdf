@@ -8,25 +8,29 @@ internal static class EInvoiceAmounts
 
     internal static bool InRange(decimal value) => value is >= -Limit and <= Limit;
 
+    // The bound of a VAT rate or percent. It keeps a computed share at or below the amount it is taken from.
+    internal static bool InPercentRange(decimal value) => value is >= -100 and <= 100;
+
     internal static decimal Round(decimal value) => Math.Round(value, 2, MidpointRounding.AwayFromZero);
 
-    // Numbers out of range count as zero. The writer reports them.
+    // Input numbers out of range count as zero; the writer reports them. A computed sum or share is never
+    // replaced by zero, so that the writer can see it leave the range.
     internal static decimal LineNet(EInvoiceLine line) =>
         InRange(line.Quantity) && InRange(line.NetUnitPrice) ? Clamp(Round(line.Quantity * line.NetUnitPrice)) : 0;
 
-    internal static decimal SameVatLineTotal(EInvoice invoice, EInvoiceAllowanceCharge item) => invoice.Lines
+    internal static decimal SameVatLineTotal(Invoice invoice, EInvoiceAllowanceCharge item) => invoice.Lines
         .Where(line => line.VatCategory == item.VatCategory && line.VatRate == item.VatRate)
         .Sum(LineNet);
 
-    internal static decimal Of(EInvoice invoice, EInvoiceAllowanceCharge item)
+    internal static decimal Of(Invoice invoice, EInvoiceAllowanceCharge item)
     {
         if (item.Amount is { } amount)
         {
             return InRange(amount) ? Round(amount) : 0;
         }
 
-        return item.Percent is { } percent && InRange(percent)
-            ? Clamp(Round(SameVatLineTotal(invoice, item) / 100 * percent))
+        return item.Percent is { } percent && InPercentRange(percent)
+            ? Round(SameVatLineTotal(invoice, item) / 100 * percent)
             : 0;
     }
 

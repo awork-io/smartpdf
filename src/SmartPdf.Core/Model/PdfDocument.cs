@@ -19,8 +19,11 @@ public sealed record PdfDocument
 
     // The JSON source generator passes null for absent init properties, so each non-null default is restored here.
 
-    /// <summary>Standards the output must meet.</summary>
-    public NodeList<ConformanceProfile> Conformance { get; init => field = value ?? []; } = [];
+    /// <summary>
+    /// Standards the output must meet. A combined value is stored as one entry per standard, and
+    /// <see cref="ConformanceProfile.None"/> is left out, so that the list has the same form as in JSON.
+    /// </summary>
+    public NodeList<ConformanceProfile> Conformance { get; init => field = OnePerStandard(value); } = [];
 
     /// <summary>Default text styles.</summary>
     public Theme? Theme { get; init; }
@@ -40,4 +43,12 @@ public sealed record PdfDocument
     // Problems found while a package built a part of the document, such as the e-invoice XML. The renderer reports them
     // with its own. Not part of the JSON form.
     internal NodeList<Diagnostic> AttachedDiagnostics { get; init => field = value ?? []; } = [];
+
+    private static NodeList<ConformanceProfile> OnePerStandard(NodeList<ConformanceProfile>? declared) =>
+    [
+        .. from value in declared ?? []
+           from standard in Enum.GetValues<ConformanceProfile>()
+           where standard != ConformanceProfile.None && value.HasFlag(standard)
+           select standard,
+    ];
 }

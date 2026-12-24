@@ -5,11 +5,11 @@ namespace SmartPdf.Core.Layout;
 
 /// <summary>
 /// Thrown by convenience output methods (<see cref="RenderResult.Save"/> and <see cref="RenderResult.WriteTo"/>)
-/// when rendering did not produce a PDF.
+/// when rendering reported an error or produced no PDF.
 /// </summary>
 public sealed class PdfRenderException : InvalidOperationException
 {
-    /// <summary>Creates an exception describing why no PDF was produced.</summary>
+    /// <summary>Creates an exception describing why rendering did not succeed.</summary>
     /// <param name="diagnostics">Diagnostics reported during rendering.</param>
     public PdfRenderException(NodeList<Diagnostic> diagnostics)
         : base(FormatMessage(diagnostics))

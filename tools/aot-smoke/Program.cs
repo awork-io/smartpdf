@@ -19,7 +19,7 @@ var graphic = SvgDocument.Parse(
     </svg>
     """);
 
-var invoice = new EInvoice
+var invoice = new Invoice
 {
     Profile = EInvoiceProfile.FacturXEN16931,
     InvoiceNumber = "AOT-2026-0001",

@@ -10,8 +10,6 @@ using Xunit;
 
 namespace SmartPdf.Conformance;
 
-// Inside the namespace, so that the name wins over the namespace SmartPdf.EInvoice.
-using EInvoice = SmartPdf.EInvoice.EInvoice;
 
 /// <summary>E-invoices against Mustang (XSD, Schematron, PDF/A, XMP), veraPDF and qpdf.</summary>
 public sealed class EInvoiceConformanceTests
@@ -64,7 +62,7 @@ public sealed class EInvoiceConformanceTests
         foreach (var profile in Enum.GetValues<EInvoiceProfile>())
         {
             var sample = EInvoiceSamples.Create(profile);
-            EInvoice[] variants =
+            Invoice[] variants =
             [
                 sample,
                 sample with { TypeCode = EInvoiceTypeCode.CreditNote },
@@ -100,12 +98,12 @@ public sealed class EInvoiceConformanceTests
         Assert.Contains(errors, static e => e.Contains("BR-DE-15", StringComparison.Ordinal));
     }
 
-    private static EInvoice Untaxed(EInvoice invoice, EInvoiceVatCategory category) => invoice with
+    private static Invoice Untaxed(Invoice invoice, EInvoiceVatCategory category) => invoice with
     {
         Lines = [.. invoice.Lines.Select(line => line with { VatCategory = category, VatRate = 0 })],
     };
 
-    private static ReadOnlyMemory<byte> Xml(EInvoice invoice)
+    private static ReadOnlyMemory<byte> Xml(Invoice invoice)
     {
         var result = CiiXmlWriter.Write(invoice);
         Assert.Empty(result.Diagnostics);

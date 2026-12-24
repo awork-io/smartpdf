@@ -28,11 +28,21 @@ public sealed class LayerJsonTests
         Assert.Equal((Anchor.TopLeft, Length.Mm(6), Length.Mm(297), 0.0), (background.Anchor, background.Width, background.Height, background.Rotation));
         var foreground = Assert.IsType<Positioned>(section.Foreground);
         Assert.Equal((Anchor.Center, -35.0, null), (foreground.Anchor, foreground.Rotation, foreground.Width));
-        var stack = Assert.IsType<Stack>(section.Content[0]);
+        var stack = Assert.IsType<LayerStack>(section.Content[0]);
         Assert.Equal(new Paragraph("Card"), stack.Primary);
         Assert.IsType<Box>(Assert.Single(stack.Background));
         var badge = Assert.IsType<Positioned>(Assert.Single(stack.Foreground));
         Assert.Equal((Anchor.TopRight, Length.Pt(4), Length.Mm(1)), (badge.Anchor, badge.X, badge.Y));
+    }
+
+    [Fact]
+    [Spec("LAY-004/R4")]
+    public void LayerStack_IsWrittenAsStack()
+    {
+        var json = SmartPdfJson.ToJson(SmartPdfJson.FromJson(Json));
+
+        Assert.Contains("\"type\":\"stack\"", json, StringComparison.Ordinal);
+        Assert.Equal("SmartPdf.Core.Model.LayerStack", typeof(LayerStack).FullName);
     }
 
     [Fact]

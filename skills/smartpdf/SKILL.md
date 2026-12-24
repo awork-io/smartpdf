@@ -33,11 +33,11 @@ var doc = new PdfDocument
     Conformance = [ConformanceProfile.PdfA2b, ConformanceProfile.PdfUA1],
     Theme = new Theme
     {
-        Styles = new StyleMap
-        {
-            ["muted"] = new TextStyle { FontSize = 8.5, Color = Color.Parse("#64748B") },
-            ["label"] = new TextStyle { FontSize = 8, Weight = FontWeight.Bold, Color = Color.Parse("#64748B") },
-        },
+        Styles =
+        [
+            new("muted", new TextStyle { FontSize = 8.5, Color = Color.Parse("#64748B") }),
+            new("label", new TextStyle { FontSize = 8, Weight = FontWeight.Bold, Color = Color.Parse("#64748B") }),
+        ],
     },
     Sections =
     [
@@ -96,11 +96,13 @@ JSON supports compact shorthand: plain strings in `"inlines"` and table `"cells"
 ## 4. Layers & Exact Positioning (letterheads, watermarks, badges)
 
 - `Section.Background` / `Section.Foreground`: one block painted on **every page** behind / on top of the content. It uses the physical page (ignores margins) and is an artifact (screen readers skip it). Use it for accent bars, fold marks, letterheads and watermarks. A `Box` without a height here fills the page.
-- `Positioned(child)`: `Anchor` (`TopLeft`, `TopRight`, `BottomLeft`, `BottomRight`, `Center`), `X`/`Y`, optional `Width`/`Height`, `Rotation` (degrees clockwise). `X`/`Y` go **inward** from the anchored edge (with `Center`: right/down); negative values go outward. It only works inside a section layer or a `Stack` layer (`SPDF-LAY-009` otherwise). Put several in a `Column`; they take no space.
-- `Stack(primary)`: `Primary` sets size and flow, `Background` / `Foreground` lists are drawn behind / on top and anchored to its bounds. Layer text is tagged and read. A `Stack` never splits across pages.
+- `Positioned(child)`: `Anchor` (`TopLeft`, `TopRight`, `BottomLeft`, `BottomRight`, `Center`), `X`/`Y`, optional `Width`/`Height`, `Rotation` (degrees clockwise). `X`/`Y` go **inward** from the anchored edge (with `Center`: right/down); negative values go outward. It only works inside a section layer or a `LayerStack` layer (`SPDF-LAY-009` otherwise). Put several in a `Column`; they take no space.
+- `LayerStack(primary)`: `Primary` sets size and flow, `Background` / `Foreground` lists are drawn behind / on top and anchored to its bounds. Layer text is tagged and read. A `LayerStack` never splits across pages.
 
 ```csharp
-new Section
+using SmartPdf.Core.Model;
+
+var section = new Section
 {
     Background = new Positioned(new Box([]) { Style = new BoxStyle { Background = Color.Parse("#1D4ED8") } })
     {
@@ -112,12 +114,12 @@ new Section
     },
     Content =
     [
-        new Stack(new Box([new Paragraph("Total: 1,487.50 €")]) { Style = new BoxStyle { Padding = Edges.All(12) } })
+        new LayerStack(new Box([new Paragraph("Total: 1,487.50 €")]) { Style = new BoxStyle { Padding = Edges.All(12) } })
         {
             Foreground = [new Positioned(new Paragraph("PAID")) { Anchor = Anchor.TopRight, X = 8, Y = 8 }],
         },
     ],
-}
+};
 ```
 
 JSON: `"background"` / `"foreground"` on a section; `{"type":"positioned","anchor":"Center","rotation":-35,"child":{...}}`; `{"type":"stack","primary":{...},"foreground":[...]}`.

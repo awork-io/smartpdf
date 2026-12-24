@@ -21,7 +21,7 @@ namespace SmartPdf.Core.Model;
 [JsonDerivedType(typeof(Dropdown), "dropdown")]
 [JsonDerivedType(typeof(PageBreak), "pageBreak")]
 [JsonDerivedType(typeof(Positioned), "positioned")]
-[JsonDerivedType(typeof(Stack), "stack")]
+[JsonDerivedType(typeof(LayerStack), "stack")]
 public abstract record BlockNode
 {
     private protected BlockNode()

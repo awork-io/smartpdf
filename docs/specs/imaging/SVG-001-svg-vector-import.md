@@ -63,7 +63,7 @@ listed once.
 | `SPDF-SVG-012` | Warning | Invalid or out-of-range value |
 | `SPDF-SVG-013` | Warning | Error in path data |
 | `SPDF-SVG-014` | Warning | `use` reference missing, external or cyclic |
-| `SPDF-SVG-015` | Error | Over a limit: 100,000 elements, 1,000,000 path segments, 64 M attribute characters or 64 levels of nesting |
+| `SPDF-SVG-015` | Error | Over a limit: 16 M characters of markup, 100,000 elements, 1,000,000 path segments, 64 M attribute characters or 64 levels of nesting. Markup size, element count and nesting are checked before the XML tree is built |
 
 `TryParse` returns `false` when there is an Error.
 

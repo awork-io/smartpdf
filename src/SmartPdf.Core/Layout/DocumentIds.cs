@@ -58,7 +58,7 @@ internal sealed class DocumentIds
             case Row row:
                 Visit(row.Children, path + "/children", depth + 1);
                 break;
-            case Stack stack:
+            case LayerStack stack:
                 Visit(stack.Background, path + "/background", depth + 1);
                 Visit(stack.Primary, path + "/primary", depth + 1);
                 Visit(stack.Foreground, path + "/foreground", depth + 1);

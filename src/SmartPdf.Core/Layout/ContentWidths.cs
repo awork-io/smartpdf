@@ -42,7 +42,7 @@ internal sealed class ContentWidths(BlockMeasurer measurer)
                 return Of(column.Children, path + "/children", depth + 1);
             case Row row:
                 return Row(row, path, depth);
-            case Stack stack:
+            case LayerStack stack:
                 return Of(stack.Primary, path + "/primary", depth + 1);
             case Positioned positioned when !measurer.TakesNoSpace(positioned):
                 return Of(positioned.Child, path + "/child", depth + 1);

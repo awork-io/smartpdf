@@ -8,7 +8,7 @@ namespace SmartPdf.Core.Model;
 /// </summary>
 /// <param name="Primary">The block that the others are layered around.</param>
 [SuppressMessage("Naming", "CA1711", Justification = "It is a stack of layers, not a collection.")]
-public sealed record Stack(BlockNode Primary) : BlockNode
+public sealed record LayerStack(BlockNode Primary) : BlockNode
 {
     /// <summary>Layers behind <see cref="Primary"/>, the first one at the back.</summary>
     public NodeList<BlockNode> Background { get; init => field = value ?? []; } = [];

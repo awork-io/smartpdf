@@ -19,7 +19,7 @@ public static class PdfDocumentExtensions
     /// <param name="document">The document to render.</param>
     /// <param name="destination">The writable stream to receive the PDF bytes.</param>
     /// <param name="options">Optional host settings.</param>
-    /// <exception cref="PdfRenderException">Rendering failed to produce a PDF.</exception>
+    /// <exception cref="PdfRenderException">Rendering reported an error, such as a missing image.</exception>
     public static void WriteTo(this PdfDocument document, Stream destination, RenderOptions? options = null) =>
         Pdf.Render(document, options).WriteTo(destination);
 
@@ -27,7 +27,7 @@ public static class PdfDocumentExtensions
     /// <param name="document">The document to render.</param>
     /// <param name="path">The file path to create or overwrite.</param>
     /// <param name="options">Optional host settings.</param>
-    /// <exception cref="PdfRenderException">Rendering failed to produce a PDF.</exception>
+    /// <exception cref="PdfRenderException">Rendering reported an error, such as a missing image.</exception>
     public static void Save(this PdfDocument document, string path, RenderOptions? options = null) =>
         Pdf.Render(document, options).Save(path);
 }

@@ -110,7 +110,7 @@ internal sealed class BlockMeasurer(PdfDocument document, RenderOptions options,
             Image image => Image(image, path, width, maxHeight),
             Table table => new TableMeasurer(this, diagnostics).Table(table, path, width, maxHeight, depth),
             List list => new ListMeasurer(this, diagnostics).List(list, path, width, maxHeight, depth),
-            Stack stack => Stack(stack, path, width, maxHeight, depth),
+            LayerStack stack => LayerStack(stack, path, width, maxHeight, depth),
             Positioned positioned => Positioned(positioned, path, width, maxHeight, depth),
             TextField or CheckBox or Dropdown => new FieldMeasurer(this, diagnostics).Field(node, path, width),
 
@@ -617,7 +617,7 @@ internal sealed class BlockMeasurer(PdfDocument document, RenderOptions options,
             ? box with { FixedHeight = Math.Max(0, height - box.Margin.Vertical) }
             : block;
 
-    private MeasuredLayers Stack(Stack stack, string path, double width, double maxHeight, int depth)
+    private MeasuredLayers LayerStack(LayerStack stack, string path, double width, double maxHeight, int depth)
     {
         var primary = Block(stack.Primary, path + "/primary", width, maxHeight, depth + 1);
         var margin = primary switch

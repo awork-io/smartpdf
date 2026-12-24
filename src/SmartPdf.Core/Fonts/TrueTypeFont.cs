@@ -148,7 +148,19 @@ public sealed class TrueTypeFont
     public int EmbeddingFlags { get; }
 
     /// <summary>Gets a value indicating whether the licence flags forbid embedding.</summary>
-    public bool IsRestrictedLicense => (EmbeddingFlags & 0xF) == 2;
+    public bool IsRestrictedLicense => (EmbeddingFlags & 0x000F) == 0x0002;
+
+    /// <summary>Gets a value indicating whether the licence flags only allow embedding the complete font.</summary>
+    public bool ForbidsSubsetting => (EmbeddingFlags & 0x0100) != 0;
+
+    /// <summary>Gets a value indicating whether the licence flags only allow embedding bitmaps, not outlines.</summary>
+    public bool IsBitmapOnly => (EmbeddingFlags & 0x0200) != 0;
+
+    /// <summary>
+    /// Gets a value indicating whether the licence flags allow embedding a subset of the outlines, the only way
+    /// SmartPdf embeds a font. A document that uses another font is not written.
+    /// </summary>
+    public bool CanEmbedSubset => !IsRestrictedLicense && !ForbidsSubsetting && !IsBitmapOnly;
 
     /// <summary>Gets the PostScript name, or an empty string.</summary>
     public string PostScriptName { get; }

@@ -9,14 +9,19 @@ namespace SmartPdf.Fonts;
 /// </summary>
 public static class DefaultFonts
 {
+    // One per font, so that a host that only needs one does not parse the others.
+    private static readonly Lazy<TrueTypeFont> LazyRegular = new(static () => Load("NotoSans-Regular.ttf"));
+    private static readonly Lazy<TrueTypeFont> LazyBold = new(static () => Load("NotoSans-Bold.ttf"));
+    private static readonly Lazy<TrueTypeFont> LazyItalic = new(static () => Load("NotoSans-Italic.ttf"));
+
     /// <summary>Noto Sans Regular.</summary>
-    public static TrueTypeFont Regular { get; } = Load("NotoSans-Regular.ttf");
+    public static TrueTypeFont Regular => LazyRegular.Value;
 
     /// <summary>Noto Sans Bold.</summary>
-    public static TrueTypeFont Bold { get; } = Load("NotoSans-Bold.ttf");
+    public static TrueTypeFont Bold => LazyBold.Value;
 
     /// <summary>Noto Sans Italic.</summary>
-    public static TrueTypeFont Italic { get; } = Load("NotoSans-Italic.ttf");
+    public static TrueTypeFont Italic => LazyItalic.Value;
 
     /// <summary>
     /// Render options that paint text without a font family in Noto Sans, headings and strong text in bold, and emphasis in italic.

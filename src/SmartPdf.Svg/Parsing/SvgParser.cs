@@ -18,6 +18,7 @@ internal sealed class SvgParser
     private const int MaximumDepth = 64;
     private const int MaximumDashes = 64;
     private const long MaximumCharacters = 64 * 1024 * 1024;
+    private const int MaximumDocumentCharacters = 16 * 1024 * 1024;
     private const double MaximumSize = 1_000_000;
 
     // Properties that change the picture but are not supported.
@@ -45,12 +46,23 @@ internal sealed class SvgParser
 
     private SvgGraphic Run(string svg)
     {
+        if (svg.Length > MaximumDocumentCharacters)
+        {
+            return Refuse();
+        }
+
         XDocument document;
         try
         {
-            // A DOCTYPE is common in exported files. It is skipped: nothing external is loaded or expanded.
-            var settings = new XmlReaderSettings { DtdProcessing = DtdProcessing.Ignore, XmlResolver = null };
-            using var reader = XmlReader.Create(new StringReader(svg.TrimStart('\uFEFF', ' ', '\t', '\r', '\n')), settings);
+            var markup = svg.TrimStart('\uFEFF', ' ', '\t', '\r', '\n');
+
+            // The tree is only built once the markup is known to be of bounded size and depth.
+            if (!IsWithinLimits(markup))
+            {
+                return Refuse();
+            }
+
+            using var reader = Reader(markup);
             document = XDocument.Load(reader);
         }
         catch (XmlException exception)
@@ -99,6 +111,32 @@ internal sealed class SvgParser
     }
 
     private SvgGraphic Empty() => new(0, 0, [], _diagnostics.ToList());
+
+    private SvgGraphic Refuse()
+    {
+        _diagnostics.Error(SvgDiagnosticCollector.LimitExceeded, string.Empty, "The SVG is too large or too deeply nested and was not read.", "Simplify the drawing.");
+        return Empty();
+    }
+
+    // A DOCTYPE is common in exported files. It is skipped: nothing external is loaded or expanded.
+    private static XmlReader Reader(string markup) =>
+        XmlReader.Create(new StringReader(markup), new XmlReaderSettings { DtdProcessing = DtdProcessing.Ignore, XmlResolver = null });
+
+    // Reads node by node and stops at the first element over a limit.
+    private static bool IsWithinLimits(string markup)
+    {
+        using var reader = Reader(markup);
+        var elements = 0;
+        while (reader.Read())
+        {
+            if (reader.NodeType == XmlNodeType.Element && (++elements > MaximumElements || reader.Depth > MaximumDepth))
+            {
+                return false;
+            }
+        }
+
+        return true;
+    }
 
     private static bool IsSvg(XElement element) => element.Name.NamespaceName is SvgNamespace or "";
 

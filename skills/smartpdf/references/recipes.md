@@ -7,7 +7,7 @@ using SmartPdf;
 using SmartPdf.Core.Model;
 using SmartPdf.EInvoice;
 
-var invoice = new SmartPdf.EInvoice.EInvoice
+var invoice = new Invoice
 {
     Profile = EInvoiceProfile.FacturXEN16931, // or EInvoiceProfile.XRechnung30
     InvoiceNumber = "INV-2026-0042",
@@ -38,6 +38,14 @@ var invoice = new SmartPdf.EInvoice.EInvoice
     ],
 };
 
+// The pages of the invoice. They must show the same data as the XML.
+var visualDoc = new PdfDocument
+{
+    Title = "Invoice INV-2026-0042",
+    Language = "en-GB",
+    Sections = [new Section { Content = [new Heading(1, "Invoice INV-2026-0042")] }],
+};
+
 // Attaches factur-x.xml, sets PdfA3b + FacturXMetadata automatically:
 var hybridDoc = visualDoc.WithEInvoice(invoice);
 hybridDoc.Save("invoice-facturx.pdf");
@@ -49,18 +57,24 @@ var xmlResult = CiiXmlWriter.Write(invoice with { Profile = EInvoiceProfile.XRec
 ## 2. Accessible AcroForms (PDF/A-2b + PDF/UA-1)
 
 ```csharp
-Content =
-[
-    new TextField("customer_name") { Label = "Full name", Placeholder = "Jane Doe", Required = true, Width = 240 },
-    new CheckBox("accept_terms") { Label = "I accept the terms", Checked = true },
-    new Dropdown("country") { Label = "Country", Options = ["Germany", "Austria", "Switzerland"], Selected = "Germany", Width = 200 },
-]
+using SmartPdf.Core.Model;
+
+var form = new Section
+{
+    Content =
+    [
+        new TextField("customer_name") { Label = "Full name", Placeholder = "Jane Doe", Required = true, Width = 240 },
+        new CheckBox("accept_terms") { Label = "I accept the terms", Checked = true },
+        new Dropdown("country") { Label = "Country", Options = ["Germany", "Austria", "Switzerland"], Selected = "Germany", Width = 200 },
+    ],
+};
 ```
 
 ## 3. AES-256 PDF 2.0 Encryption (Pure Managed, Blazor WASM Safe)
 
 ```csharp
 using System.Security.Cryptography;
+using SmartPdf;
 using SmartPdf.Core.Cos;
 using SmartPdf.Core.Layout;
 
@@ -81,8 +95,10 @@ doc.Save("encrypted.pdf", options);
 
 ```csharp
 using System.Security.Cryptography.X509Certificates;
+using SmartPdf;
 using SmartPdf.Signatures;
 
+using var certificate = X509CertificateLoader.LoadPkcs12FromFile("signer.pfx", "password");
 var rendered = doc.Render();
 var signed = PdfSigner.Sign(
     rendered.Revision!,
@@ -99,8 +115,13 @@ File.WriteAllBytes("signed.pdf", signed.Bytes.ToArray());
 ## 5. Pure C# SVG Vector Import (`SmartPdf.Svg`)
 
 ```csharp
+using SmartPdf.Core.Cos;
 using SmartPdf.Svg;
 
 var parsed = SvgDocument.Parse(svgXml); // inspect parsed.Diagnostics for any dropped features
-// Emit crisp vector Form XObject via SvgPdfWriter.Write(writer, parsed.Graphic)
+
+// A low-level writer: the layout engine does not place forms yet. Reference `form` in the /XObject
+// resources of a page you write and paint it with `Do`.
+var writer = new CosWriter();
+var form = SvgPdfWriter.Write(writer, parsed);
 ```

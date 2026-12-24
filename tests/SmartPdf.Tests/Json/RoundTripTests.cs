@@ -1,5 +1,6 @@
 using System.Text.Json;
 using System.Text.Json.Serialization;
+using SmartPdf.Core.Conformance;
 using SmartPdf.Core.Json;
 using SmartPdf.Core.Model;
 using Xunit;
@@ -69,6 +70,72 @@ public sealed class RoundTripTests
         Assert.Equal(PageSize.A5, page.Size);
         Assert.Equal(new Edges { Top = Length.Pt(12), Left = Length.In(1), Right = Length.Mm(20), Bottom = Length.Cm(2) }, page.Margin);
         Assert.Equal(Edges.All(Length.Mm(10)), uniform.Margin);
+    }
+
+    [Theory]
+    [Spec("API-001/R4")]
+    [Spec("API-001/R5")]
+    [InlineData(0.00001, "0.00001fr")]
+    [InlineData(0.000000125, "0.000000125fr")]
+    [InlineData(1e21, "1000000000000000000000fr")]
+    [InlineData(2.5, "2.5fr")]
+    public void FractionWeights_AreWrittenWithoutAnExponent(double weight, string expected)
+    {
+        var table = new Table([new TableRow(["a"])]) { Columns = [TableTrack.Fr(weight)] };
+        var document = new PdfDocument { Title = "t", Language = "en", Sections = [new Section { Content = [table] }] };
+
+        var json = SmartPdfJson.ToJson(document);
+
+        Assert.Contains($"\"{expected}\"", json, StringComparison.Ordinal);
+        Assert.Equal(document, SmartPdfJson.FromJson(json));
+        Assert.Empty(SchemaErrors(json));
+    }
+
+    [Theory]
+    [Spec("API-001/R4")]
+    [Spec("API-001/R5")]
+    [InlineData("\"None\"")]
+    [InlineData("\"PdfA2b, PdfUA1\"")]
+    [InlineData("\"PdfA2b,PdfUA1\"")]
+    [InlineData("\" PdfA2b\"")]
+    [InlineData("\"1\"")]
+    [InlineData("1")]
+    [InlineData("null")]
+    public void Conformance_AcceptsOnlyTheNamesOfTheSchema(string item)
+    {
+        var json = $$"""{"title":"t","language":"en","conformance":[{{item}}]}""";
+
+        Assert.False(SmartPdfJson.TryFromJson(json, out _, out var diagnostic));
+        Assert.Equal(("SPDF-JSON-001", "/conformance/0"), (diagnostic.Code, diagnostic.Path));
+        Assert.NotEmpty(SchemaErrors(json));
+    }
+
+    [Fact]
+    [Spec("API-001/R4")]
+    public void CombinedConformanceFlags_AreListedOneByOne()
+    {
+        var document = new PdfDocument
+        {
+            Title = "t",
+            Language = "en",
+            Conformance = [ConformanceProfile.PdfA2b | ConformanceProfile.PdfUA1, ConformanceProfile.None],
+        };
+
+        var json = SmartPdfJson.ToJson(document);
+
+        Assert.Equal([ConformanceProfile.PdfA2b, ConformanceProfile.PdfUA1], document.Conformance);
+        Assert.Contains("\"conformance\":[\"PdfA2b\",\"PdfUA1\"]", json, StringComparison.Ordinal);
+        Assert.Equal(document, SmartPdfJson.FromJson(json));
+        Assert.Empty(SchemaErrors(json));
+    }
+
+    private static List<string> SchemaErrors(string json)
+    {
+        using var schema = JsonDocument.Parse(SmartPdfJson.CreateSchema());
+        using var instance = JsonDocument.Parse(json);
+        var errors = new List<string>();
+        SchemaChecker.Check(schema.RootElement, schema.RootElement, instance.RootElement, "", errors);
+        return errors;
     }
 
     [Fact]

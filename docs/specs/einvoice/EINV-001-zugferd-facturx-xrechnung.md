@@ -7,11 +7,11 @@
 
 ## Summary
 
-`SmartPdf.EInvoice` turns a typed `EInvoice` into Cross Industry Invoice (CII) XML and, with one call, into a hybrid PDF/A-3b invoice. It is pure managed code on `System.Xml.Linq`, so it is AOT, trim and browser-wasm safe.
+`SmartPdf.EInvoice` turns a typed `Invoice` into Cross Industry Invoice (CII) XML and, with one call, into a hybrid PDF/A-3b invoice. It is pure managed code on `System.Xml.Linq`, so it is AOT, trim and browser-wasm safe.
 
 ## Requirements
 
-- **EINV-001/R1** *(unit)*: `EInvoice` shall be an immutable record with value equality. `EInvoiceTotals.Calculate` shall derive line totals, allowance and charge totals, the VAT breakdown by category and rate, the tax basis, the grand total and the amount due from it, rounding every amount to two decimals, halves away from zero.
+- **EINV-001/R1** *(unit)*: `Invoice` shall be an immutable record with value equality. `EInvoiceTotals.Calculate` shall derive line totals, allowance and charge totals, the VAT breakdown by category and rate, the tax basis, the grand total and the amount due from it, rounding every amount to two decimals, halves away from zero.
 - **EINV-001/R2** *(unit, validator:mustang)*: `CiiXmlWriter.Write` shall produce deterministic UTF-8 CII XML with the guideline URN, the elements and the element order of the chosen profile (Factur-X Minimum, Basic WL, Basic, EN 16931, or XRechnung 3.0). Data that breaks a business rule shall be reported as an `SPDF-EINV-*` diagnostic with a path into the invoice; no XML is returned then. It shall not throw for invoice data.
 - **EINV-001/R3** *(unit, validator:qpdf, validator:verapdf)*: `PdfDocument.WithEInvoice` shall attach the XML, set `PdfA3b` (replacing `PdfA2b`) and set matching `FacturXMetadata`. When the invoice has errors, no XML shall be attached, no PDF shall be produced and the render diagnostics shall name the errors.
 - **EINV-001/R4** *(validator:mustang, validator:verapdf, validator:qpdf)*: The showcase invoice with a Factur-X EN 16931 invoice shall be valid for Mustang, pass veraPDF `3b` and `ua1` with no failed rule and pass `qpdf --check`.
@@ -50,7 +50,7 @@ All are errors. In render diagnostics the paths start with `/eInvoice`.
 | `SPDF-EINV-003` | The seller has no VAT ID |
 | `SPDF-EINV-004` | XRechnung misses the buyer reference, the seller contact, an electronic address, a city or post code, or the payment account |
 | `SPDF-EINV-005` | VAT category, rate, exemption reason and buyer VAT ID do not fit together |
-| `SPDF-EINV-006` | No lines, a negative price, a percent above 100 or a number beyond one trillion |
+| `SPDF-EINV-006` | No lines, a negative price, a percent or VAT rate above 100, or a given or computed amount beyond one trillion |
 | `SPDF-EINV-007` | An allowance or charge without a reason, without exactly one of amount and percent, or with no line of its VAT category and rate |
 | `SPDF-EINV-008` | A text has characters that XML cannot hold |
 | `SPDF-EINV-009` | An amount is due but there is neither a due date nor payment terms |

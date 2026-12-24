@@ -7,8 +7,6 @@ using SmartPdf.Tests.Fonts;
 
 namespace SmartPdf.Tests.Showcase;
 
-// Inside the namespace, so that the name wins over the namespace SmartPdf.EInvoice.
-using EInvoice = SmartPdf.EInvoice.EInvoice;
 
 /// <summary>
 /// The showcase invoice: the C# form of <c>tests/corpus/invoice.json</c>. Fonts are external resources, so the JSON
@@ -60,7 +58,7 @@ internal static class InvoiceShowcase
     internal static RenderOptions Options { get; } = new() { ResourceResolver = new FontResolver() };
 
     /// <summary>The structured form of the same invoice, built from the same items.</summary>
-    internal static EInvoice CreateEInvoice() => new()
+    internal static Invoice CreateEInvoice() => new()
     {
         Profile = EInvoiceProfile.FacturXEN16931,
         InvoiceNumber = "INV-2026-0042",

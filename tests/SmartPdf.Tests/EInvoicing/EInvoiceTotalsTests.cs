@@ -97,4 +97,36 @@ public sealed class EInvoiceTotalsTests
 
         Assert.Equal(0m, EInvoiceTotals.Calculate(invoice).GrandTotal);
     }
+
+    [Fact]
+    [Spec("EINV-001/R1")]
+    public void VatOfAVeryLargeBasis_IsNeverSilentlyZero()
+    {
+        var totals = EInvoiceTotals.Calculate(EInvoiceSamples.BeyondTheRange());
+
+        var breakdown = Assert.Single(totals.VatBreakdown);
+        Assert.Equal(1_100_000_000_000m, breakdown.BasisAmount);
+        Assert.Equal(209_000_000_000m, breakdown.TaxAmount);
+        Assert.Equal(1_309_000_000_000m, totals.GrandTotal);
+    }
+
+    [Theory]
+    [Spec("EINV-001/R1")]
+    [InlineData("1000000000000")]
+    [InlineData("79228162514264337593543950335")]
+    public void AbsurdRatesAndPercents_DoNotOverflow(string value)
+    {
+        var absurd = decimal.Parse(value, System.Globalization.CultureInfo.InvariantCulture);
+        var line = new EInvoiceLine { Id = "1", Name = "Item", Quantity = 1, NetUnitPrice = 1_000_000_000_000m, VatRate = absurd };
+        var invoice = EInvoiceSamples.Create() with
+        {
+            Lines = [.. Enumerable.Repeat(line, 8_000)],
+            Charges = [new EInvoiceAllowanceCharge { Reason = "Surcharge", Percent = absurd, VatRate = absurd }],
+        };
+
+        var result = CiiXmlWriter.Write(invoice);
+
+        Assert.False(result.Succeeded);
+        Assert.True(result.Xml.IsEmpty);
+    }
 }

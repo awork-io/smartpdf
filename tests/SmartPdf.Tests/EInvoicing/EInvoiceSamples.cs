@@ -2,13 +2,11 @@ using SmartPdf.EInvoice;
 
 namespace SmartPdf.Tests.EInvoicing;
 
-// Inside the namespace, so that the name wins over the namespace SmartPdf.EInvoice.
-using EInvoice = SmartPdf.EInvoice.EInvoice;
 
 /// <summary>Small invoices shared by the unit and conformance tests.</summary>
 internal static class EInvoiceSamples
 {
-    internal static EInvoice Create(EInvoiceProfile profile = EInvoiceProfile.FacturXEN16931) => new()
+    internal static Invoice Create(EInvoiceProfile profile = EInvoiceProfile.FacturXEN16931) => new()
     {
         Profile = profile,
         InvoiceNumber = "RE-2026-7",
@@ -38,5 +36,12 @@ internal static class EInvoiceSamples
             new EInvoiceLine { Id = "1", Name = "Consulting", Description = "On site", Quantity = 3, UnitCode = "HUR", NetUnitPrice = 120m, VatRate = 19 },
             new EInvoiceLine { Id = "2", Name = "Handbook", Quantity = 2, NetUnitPrice = 24.95m, VatRate = 7 },
         ],
+    };
+
+    // Every input is in range on its own; the VAT basis of the two together is not.
+    internal static Invoice BeyondTheRange() => Create() with
+    {
+        Lines = [new EInvoiceLine { Id = "1", Name = "Plant", Quantity = 1, NetUnitPrice = 900_000_000_000m, VatRate = 19 }],
+        Charges = [new EInvoiceAllowanceCharge { Reason = "Installation", Amount = 200_000_000_000m, VatRate = 19 }],
     };
 }

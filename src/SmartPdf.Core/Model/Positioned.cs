@@ -4,7 +4,7 @@ namespace SmartPdf.Core.Model;
 
 /// <summary>
 /// A block at exact coordinates in its frame: the page in <see cref="Section.Background"/> and
-/// <see cref="Section.Foreground"/>, or the <see cref="Stack"/> whose layer holds it. It takes no space in the
+/// <see cref="Section.Foreground"/>, or the <see cref="LayerStack"/> whose layer holds it. It takes no space in the
 /// flow. Outside a frame it is reported and placed like its child.
 /// </summary>
 /// <param name="Child">The block to place.</param>

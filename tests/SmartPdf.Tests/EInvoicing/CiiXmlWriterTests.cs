@@ -5,8 +5,6 @@ using Xunit;
 
 namespace SmartPdf.Tests.EInvoicing;
 
-// Inside the namespace, so that the name wins over the namespace SmartPdf.EInvoice.
-using EInvoice = SmartPdf.EInvoice.EInvoice;
 
 public sealed class CiiXmlWriterTests
 {
@@ -107,6 +105,26 @@ public sealed class CiiXmlWriterTests
         Assert.False(string.IsNullOrWhiteSpace(diagnostic.FixHint));
     }
 
+    [Fact]
+    [Spec("EINV-001/R2")]
+    public void AComputedDiscountBeyondTheRange_IsReportedAndWritesNoXml()
+    {
+        var plant = new EInvoiceLine { Id = "1", Name = "Plant", Quantity = 1, NetUnitPrice = 900_000_000_000m, VatRate = 19 };
+        var invoice = EInvoiceSamples.Create() with
+        {
+            // The lines add up to a total in range, but those at 19 % do not.
+            Lines = [plant, plant with { Id = "2" }, plant with { Id = "3", Quantity = -1, VatRate = 7 }],
+            Allowances = [new EInvoiceAllowanceCharge { Reason = "Discount", Percent = 60, VatRate = 19 }],
+        };
+
+        var result = CiiXmlWriter.Write(invoice);
+
+        Assert.False(result.Succeeded);
+        Assert.True(result.Xml.IsEmpty);
+        Assert.Contains(result.Diagnostics, static d => d is { Code: "SPDF-EINV-006", Path: "/allowances/0" });
+        Assert.Equal(1_080_000_000_000m, EInvoiceTotals.Calculate(invoice).AllowanceTotal);
+    }
+
     public static TheoryData<string, string, string> BrokenInvoices => new()
     {
         { "no number", "SPDF-EINV-001", "/invoiceNumber" },
@@ -135,6 +153,8 @@ public sealed class CiiXmlWriterTests
         { "huge line amount", "SPDF-EINV-006", "/lines/0" },
         { "huge total", "SPDF-EINV-006", "/lines" },
         { "percent above 100", "SPDF-EINV-006", "/allowances/0/percent" },
+        { "vat rate above 100", "SPDF-EINV-006", "/lines/0/vatRate" },
+        { "huge basis", "SPDF-EINV-006", "/lines" },
         { "allowance without reason", "SPDF-EINV-007", "/allowances/0/reason" },
         { "allowance with amount and percent", "SPDF-EINV-007", "/allowances/0" },
         { "charge for unknown rate", "SPDF-EINV-007", "/charges/0/vatRate" },
@@ -143,11 +163,11 @@ public sealed class CiiXmlWriterTests
         { "no due date or terms", "SPDF-EINV-009", "/dueDate" },
     };
 
-    private static EInvoice Broken(string name)
+    private static Invoice Broken(string name)
     {
         var valid = EInvoiceSamples.Create();
         var xr = EInvoiceSamples.Create(EInvoiceProfile.XRechnung30);
-        EInvoice WithLine(Func<EInvoiceLine, EInvoiceLine> change) => valid with { Lines = [change(valid.Lines[0]), valid.Lines[1]] };
+        Invoice WithLine(Func<EInvoiceLine, EInvoiceLine> change) => valid with { Lines = [change(valid.Lines[0]), valid.Lines[1]] };
         var discount = new EInvoiceAllowanceCharge { Reason = "Discount", Amount = 1, VatRate = 19 };
 
         return name switch
@@ -184,6 +204,8 @@ public sealed class CiiXmlWriterTests
                 Lines = [.. valid.Lines.Select(static l => l with { Quantity = 1_000_000, NetUnitPrice = 600_000 })],
             },
             "percent above 100" => valid with { Allowances = [discount with { Amount = null, Percent = 101 }] },
+            "vat rate above 100" => WithLine(static l => l with { VatRate = 101 }),
+            "huge basis" => EInvoiceSamples.BeyondTheRange(),
             "allowance without reason" => valid with { Allowances = [discount with { Reason = "" }] },
             "allowance with amount and percent" => valid with { Allowances = [discount with { Percent = 3 }] },
             "charge for unknown rate" => valid with { Charges = [discount with { VatRate = 16 }] },
@@ -194,7 +216,7 @@ public sealed class CiiXmlWriterTests
         };
     }
 
-    private static XDocument Parse(EInvoice invoice)
+    private static XDocument Parse(Invoice invoice)
     {
         var result = CiiXmlWriter.Write(invoice);
         Assert.Empty(result.Diagnostics);

@@ -6,7 +6,7 @@ namespace SmartPdf.EInvoice;
 /// The data of an invoice. <see cref="CiiXmlWriter"/> writes it as XML and
 /// <see cref="EInvoiceExtensions.WithEInvoice"/> puts it into a PDF.
 /// </summary>
-public sealed record EInvoice
+public sealed record Invoice
 {
     /// <summary>Specification and level of detail of the XML.</summary>
     public required EInvoiceProfile Profile { get; init; }
