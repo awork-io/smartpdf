@@ -12,7 +12,7 @@ using SmartPdf.Core.Model;
 
 var doc = new PdfDocument { Title = "Hello", Language = "en", Sections = [new() { Content =
     [new Heading(1, "Hello"), new Paragraph(["Made with ", new Strong("SmartPdf"), "."])] }] };
-File.WriteAllBytes("hello.pdf", Pdf.Render(doc).Pdf.ToArray());
+doc.Save("hello.pdf"); // or: var result = doc.Render(); result.WriteTo(stream);
 ```
 
 The same document as JSON, for `Pdf.RenderJson(json)`:
