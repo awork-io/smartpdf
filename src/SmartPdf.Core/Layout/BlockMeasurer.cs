@@ -260,17 +260,22 @@ internal sealed class BlockMeasurer(PdfDocument document, RenderOptions options,
             switch (node)
             {
                 case TextRun run:
-                    var runStyle = StyleResolver.Apply(style, run.Style, nodePath + "/style", diagnostics);
+                    var named = StyleResolver.Named(style, document.Theme, run.StyleName, nodePath, diagnostics);
+                    var runStyle = StyleResolver.Apply(named, run.Style, nodePath + "/style", diagnostics);
                     Add(run.Text, runStyle, nodePath, owners, spans, isPageNumber: false);
                     break;
                 case Strong strong:
+                    var strongStyle = StyleResolver.Strong(style, document.Theme, diagnostics);
                     Flatten(
-                        strong.Inlines, nodePath + "/inlines", StyleResolver.Apply(style, document.Theme?.Strong, "/theme/strong", diagnostics),
+                        strong.Inlines, nodePath + "/inlines",
+                        StyleResolver.Named(strongStyle, document.Theme, strong.StyleName, nodePath, diagnostics),
                         [.. owners, new InlineOwner(nodePath, StructureRole.Span)], spans, depth + 1, inLink);
                     break;
                 case Emphasis emphasis:
+                    var emphasisStyle = StyleResolver.Apply(style, document.Theme?.Emphasis, "/theme/emphasis", diagnostics);
                     Flatten(
-                        emphasis.Inlines, nodePath + "/inlines", StyleResolver.Apply(style, document.Theme?.Emphasis, "/theme/emphasis", diagnostics),
+                        emphasis.Inlines, nodePath + "/inlines",
+                        StyleResolver.Named(emphasisStyle, document.Theme, emphasis.StyleName, nodePath, diagnostics),
                         [.. owners, new InlineOwner(nodePath, StructureRole.Span)], spans, depth + 1, inLink);
                     break;
                 case Link link:
@@ -307,11 +312,13 @@ internal sealed class BlockMeasurer(PdfDocument document, RenderOptions options,
                 "SPDF-LNK-001", inLink ? path : path + "/uri",
                 inLink ? "A link cannot contain a link." : $"'{link.Uri}' is not a supported link target.",
                 inLink ? "Put the links next to each other." : "Use an http, https, mailto or tel URI.", "LAY-002/R3");
-            Flatten(link.Inlines, path + "/inlines", style, owners, spans, depth + 1, inLink);
+            var plainStyle = StyleResolver.Named(style, document.Theme, link.StyleName, path, diagnostics);
+            Flatten(link.Inlines, path + "/inlines", plainStyle, owners, spans, depth + 1, inLink);
             return;
         }
 
-        var linkStyle = StyleResolver.Link(style, document.Theme, diagnostics);
+        var linkStyle = StyleResolver.Named(
+            StyleResolver.Link(style, document.Theme, diagnostics), document.Theme, link.StyleName, path, diagnostics);
         IReadOnlyList<InlineOwner> inner = [.. owners, new InlineOwner(path, StructureRole.Link)];
         var first = spans.Count;
         if (link.Inlines is { Count: > 0 })
@@ -340,7 +347,7 @@ internal sealed class BlockMeasurer(PdfDocument document, RenderOptions options,
             return;
         }
 
-        var font = options.DefaultFont;
+        var font = style.Bold ? options.DefaultBoldFont ?? options.DefaultFont : options.DefaultFont;
         if (style.FontFamily is { } family)
         {
             var named = resources.Font(family, out var error);

@@ -28,6 +28,12 @@ public readonly partial record struct Length(double Points)
     public static Length Pt(double points) => new(points);
 
     /// <summary>
+    /// Converts a number of points to a length, so that <c>FontSize = 9.5</c> works.
+    /// </summary>
+    /// <param name="points">The value in points.</param>
+    public static implicit operator Length(double points) => Pt(points);
+
+    /// <summary>
     /// Creates a length from millimeters.
     /// </summary>
     /// <param name="millimeters">The value in millimeters.</param>

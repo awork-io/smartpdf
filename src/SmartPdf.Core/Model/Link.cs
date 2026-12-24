@@ -31,4 +31,7 @@ public sealed record Link : InlineNode
 
     /// <summary>Description for screen readers; the visible text if not set.</summary>
     public string? Alt { get; init; }
+
+    /// <summary>Name of a style in <see cref="Theme.Styles"/>. It wins over the theme and inherited styles.</summary>
+    public string? StyleName { get; init; }
 }

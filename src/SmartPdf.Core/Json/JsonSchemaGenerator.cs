@@ -130,13 +130,18 @@ internal sealed class JsonSchemaGenerator(JsonSerializerOptions options)
         var info = options.GetTypeInfo(type);
         return info.Kind switch
         {
-            JsonTypeInfoKind.Enumerable => new JsonObject { ["type"] = "array", ["items"] = SchemaFor(info.ElementType!) },
+            JsonTypeInfoKind.Enumerable => new JsonObject { ["type"] = "array", ["items"] = ItemSchema(info.ElementType!) },
             JsonTypeInfoKind.Dictionary => new JsonObject { ["type"] = "object", ["additionalProperties"] = SchemaFor(info.ElementType!) },
             JsonTypeInfoKind.Object when info.PolymorphismOptions is { } polymorphism => Define(type.Name, () => UnionSchema(polymorphism)),
             JsonTypeInfoKind.Object => Define(type.Name, () => ObjectSchema(info, discriminator: null)),
             _ => throw new InvalidOperationException($"No JSON Schema mapping for {type}."),
         };
     }
+
+    // Inlines and cells may be plain strings.
+    private JsonObject ItemSchema(Type type) => type == typeof(InlineNode) || type == typeof(TableCell)
+        ? new JsonObject { ["anyOf"] = new JsonArray(Primitive("string"), SchemaFor(type)) }
+        : SchemaFor(type);
 
     private JsonObject Define(string name, Func<JsonObject> create)
     {
@@ -172,6 +177,7 @@ internal sealed class JsonSchemaGenerator(JsonSerializerOptions options)
             required.Add((JsonNode)"type");
         }
 
+        var content = ShorthandText.ContentOf(info.Type);
         foreach (var property in info.Properties)
         {
             var propertySchema = SchemaFor(property.PropertyType);
@@ -182,7 +188,8 @@ internal sealed class JsonSchemaGenerator(JsonSerializerOptions options)
             }
 
             properties[property.Name] = propertySchema;
-            if (property.IsRequired || property.AssociatedParameter is { IsMemberInitializer: false, HasDefaultValue: false })
+            if (property.Name != content
+                && (property.IsRequired || property.AssociatedParameter is { IsMemberInitializer: false, HasDefaultValue: false }))
             {
                 required.Add((JsonNode)property.Name);
             }
@@ -194,8 +201,15 @@ internal sealed class JsonSchemaGenerator(JsonSerializerOptions options)
             schema["required"] = required;
         }
 
+        if (content is not null)
+        {
+            schema["oneOf"] = new JsonArray(Require(content), Require(ShorthandText.Name));
+        }
+
         schema["additionalProperties"] = false;
         return schema;
+
+        static JsonObject Require(string name) => new() { ["required"] = new JsonArray((JsonNode)name) };
     }
 
     private JsonObject TableTrackSchema()

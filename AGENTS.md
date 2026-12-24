@@ -5,7 +5,7 @@ Read this file and [TODO.md](TODO.md) before changing code or specifications.
 ## Core Invariants
 
 1. **Zero native runtime dependencies.** `src/SmartPdf.Core` must depend **only** on the .NET BCL. Never add SkiaSharp, HarfBuzz, SixLabors, QPDF, or any P/Invoke / native runtime asset to `src/SmartPdf.Core`.
-2. **Permissive licenses only.** Apache-2.0 / MIT only. Never add AGPL or commercial/dual-licensed packages (including SixLabors).
+2. **Permissive licenses only.** Apache-2.0 / MIT only. Never add AGPL or commercial/dual-licensed packages (including SixLabors). The one exception is font data: `SmartPdf.Fonts.Default` ships Noto Sans under SIL OFL 1.1.
 3. **Strict downward namespace dependencies.** Inside `SmartPdf.Core`, dependencies point downward only:
    `Model / Json / Diagnostics -> Layout -> Conformance -> Document -> Content -> {Cos, Text -> Fonts, Imaging}`.
    `Fonts`, `Text`, and `Imaging` must not reference `Cos`, `Content`, or `Document`. Enforced by `ArchitectureTests`.

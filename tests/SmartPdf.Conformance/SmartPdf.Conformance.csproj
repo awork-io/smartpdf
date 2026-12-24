@@ -5,6 +5,7 @@
   </PropertyGroup>
   <ItemGroup>
     <ProjectReference Include="..\..\src\SmartPdf.Core\SmartPdf.Core.csproj" />
+    <ProjectReference Include="..\..\src\SmartPdf\SmartPdf.csproj" />
   </ItemGroup>
   <ItemGroup>
     <!-- Linked, not referenced: SmartPdf.Tests references this assembly for spec traceability. -->

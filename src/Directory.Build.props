@@ -1,0 +1,16 @@
+<Project>
+  <Import Project="../Directory.Build.props" />
+
+  <!-- Shared by everything we ship: AOT, trim, single-file and browser-wasm safe, with documented public API. -->
+  <PropertyGroup>
+    <IsAotCompatible>true</IsAotCompatible>
+    <EnableTrimAnalyzer>true</EnableTrimAnalyzer>
+    <EnableAotAnalyzer>true</EnableAotAnalyzer>
+    <EnableSingleFileAnalyzer>true</EnableSingleFileAnalyzer>
+    <GenerateDocumentationFile>true</GenerateDocumentationFile>
+  </PropertyGroup>
+  <ItemGroup>
+    <!-- Makes the platform analyzer (CA1416) fail the build on APIs that browser-wasm does not support. -->
+    <SupportedPlatform Include="browser" />
+  </ItemGroup>
+</Project>

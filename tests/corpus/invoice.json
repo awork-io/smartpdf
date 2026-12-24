@@ -28,6 +28,45 @@
     },
     "link": {
       "color": "#1D4ED8"
+    },
+    "styles": {
+      "brand": {
+        "fontFamily": "bold",
+        "fontSize": 19,
+        "color": "#FFFFFF"
+      },
+      "detail": {
+        "fontSize": 8,
+        "color": "#64748B"
+      },
+      "footer": {
+        "fontSize": 7.5,
+        "color": "#64748B"
+      },
+      "label": {
+        "fontFamily": "bold",
+        "fontSize": 8,
+        "color": "#64748B"
+      },
+      "number": {
+        "fontFamily": "bold",
+        "fontSize": 11,
+        "color": "#5EEAD4",
+        "align": "End"
+      },
+      "party": {
+        "fontFamily": "bold",
+        "fontSize": 10.5,
+        "color": "#10294A"
+      },
+      "sender": {
+        "fontSize": 8.5,
+        "color": "#B9CBE4"
+      },
+      "tagline": {
+        "fontSize": 9,
+        "color": "#B9CBE4"
+      }
     }
   },
   "resources": {
@@ -40,6 +79,7 @@
       "location": "fonts/NotoSans-Regular.ttf"
     }
   },
+  "attachments": [],
   "sections": [
     {
       "page": {
@@ -69,39 +109,26 @@
               {
                 "type": "paragraph",
                 "inlines": [
-                  {
-                    "type": "text",
-                    "text": "Nordlicht Studio GmbH · Amtsgericht Hamburg HRB 000000"
-                  }
+                  "Nordlicht Studio GmbH · Amtsgericht Hamburg HRB 000000"
                 ],
-                "style": {
-                  "fontSize": 7.5,
-                  "color": "#64748B"
-                }
+                "styleName": "footer"
               },
               {
                 "type": "paragraph",
                 "inlines": [
-                  {
-                    "type": "text",
-                    "text": "Page "
-                  },
+                  "Page ",
                   {
                     "type": "pageNumber"
                   },
-                  {
-                    "type": "text",
-                    "text": " of "
-                  },
+                  " of ",
                   {
                     "type": "pageCount"
                   }
                 ],
                 "style": {
-                  "fontSize": 7.5,
-                  "color": "#64748B",
                   "align": "End"
-                }
+                },
+                "styleName": "footer"
               }
             ]
           }
@@ -120,29 +147,16 @@
                     {
                       "type": "paragraph",
                       "inlines": [
-                        {
-                          "type": "text",
-                          "text": "Nordlicht Studio"
-                        }
+                        "Nordlicht Studio"
                       ],
-                      "style": {
-                        "fontFamily": "bold",
-                        "fontSize": 19,
-                        "color": "#FFFFFF"
-                      }
+                      "styleName": "brand"
                     },
                     {
                       "type": "paragraph",
                       "inlines": [
-                        {
-                          "type": "text",
-                          "text": "Design and engineering for digital products"
-                        }
+                        "Design and engineering for digital products"
                       ],
-                      "style": {
-                        "fontSize": 9,
-                        "color": "#B9CBE4"
-                      }
+                      "styleName": "tagline"
                     },
                     {
                       "type": "spacer",
@@ -151,28 +165,16 @@
                     {
                       "type": "paragraph",
                       "inlines": [
-                        {
-                          "type": "text",
-                          "text": "Speicherstadt 12 · 20457 Hamburg · Germany"
-                        }
+                        "Speicherstadt 12 · 20457 Hamburg · Germany"
                       ],
-                      "style": {
-                        "fontSize": 8.5,
-                        "color": "#B9CBE4"
-                      }
+                      "styleName": "sender"
                     },
                     {
                       "type": "paragraph",
                       "inlines": [
-                        {
-                          "type": "text",
-                          "text": "VAT ID DE 318 442 907"
-                        }
+                        "VAT ID DE 318 442 907"
                       ],
-                      "style": {
-                        "fontSize": 8.5,
-                        "color": "#B9CBE4"
-                      }
+                      "styleName": "sender"
                     }
                   ]
                 },
@@ -183,10 +185,7 @@
                       "type": "heading",
                       "level": 1,
                       "inlines": [
-                        {
-                          "type": "text",
-                          "text": "Invoice"
-                        }
+                        "Invoice"
                       ],
                       "style": {
                         "color": "#FFFFFF",
@@ -196,17 +195,9 @@
                     {
                       "type": "paragraph",
                       "inlines": [
-                        {
-                          "type": "text",
-                          "text": "INV-2026-0042"
-                        }
+                        "INV-2026-0042"
                       ],
-                      "style": {
-                        "fontFamily": "bold",
-                        "fontSize": 11,
-                        "color": "#5EEAD4",
-                        "align": "End"
-                      }
+                      "styleName": "number"
                     },
                     {
                       "type": "spacer",
@@ -215,16 +206,12 @@
                     {
                       "type": "paragraph",
                       "inlines": [
-                        {
-                          "type": "text",
-                          "text": "Amount due by 15 January 2027"
-                        }
+                        "Amount due by 15 January 2027"
                       ],
                       "style": {
-                        "fontSize": 8.5,
-                        "color": "#B9CBE4",
                         "align": "End"
-                      }
+                      },
+                      "styleName": "sender"
                     }
                   ]
                 }
@@ -256,16 +243,9 @@
                 {
                   "type": "paragraph",
                   "inlines": [
-                    {
-                      "type": "text",
-                      "text": "BILLED TO"
-                    }
+                    "BILLED TO"
                   ],
-                  "style": {
-                    "fontFamily": "bold",
-                    "fontSize": 8,
-                    "color": "#64748B"
-                  }
+                  "styleName": "label"
                 },
                 {
                   "type": "spacer",
@@ -274,24 +254,14 @@
                 {
                   "type": "paragraph",
                   "inlines": [
-                    {
-                      "type": "text",
-                      "text": "Aurora Logistics AG"
-                    }
+                    "Aurora Logistics AG"
                   ],
-                  "style": {
-                    "fontFamily": "bold",
-                    "fontSize": 10.5,
-                    "color": "#10294A"
-                  }
+                  "styleName": "party"
                 },
                 {
                   "type": "paragraph",
                   "inlines": [
-                    {
-                      "type": "text",
-                      "text": "Accounts Payable\nHafenstraße 48\n28217 Bremen\nGermany"
-                    }
+                    "Accounts Payable\nHafenstraße 48\n28217 Bremen\nGermany"
                   ]
                 }
               ]
@@ -302,16 +272,9 @@
                 {
                   "type": "paragraph",
                   "inlines": [
-                    {
-                      "type": "text",
-                      "text": "PROJECT"
-                    }
+                    "PROJECT"
                   ],
-                  "style": {
-                    "fontFamily": "bold",
-                    "fontSize": 8,
-                    "color": "#64748B"
-                  }
+                  "styleName": "label"
                 },
                 {
                   "type": "spacer",
@@ -320,24 +283,14 @@
                 {
                   "type": "paragraph",
                   "inlines": [
-                    {
-                      "type": "text",
-                      "text": "Customer portal 2.0"
-                    }
+                    "Customer portal 2.0"
                   ],
-                  "style": {
-                    "fontFamily": "bold",
-                    "fontSize": 10.5,
-                    "color": "#10294A"
-                  }
+                  "styleName": "party"
                 },
                 {
                   "type": "paragraph",
                   "inlines": [
-                    {
-                      "type": "text",
-                      "text": "Purchase order AL-88213\nContact: Jana Petersen\nSeptember to December 2026"
-                    }
+                    "Purchase order AL-88213\nContact: Jana Petersen\nSeptember to December 2026"
                   ]
                 }
               ]
@@ -347,122 +300,26 @@
               "rows": [
                 {
                   "cells": [
-                    {
-                      "content": [
-                        {
-                          "type": "paragraph",
-                          "inlines": [
-                            {
-                              "type": "text",
-                              "text": "Issue date"
-                            }
-                          ]
-                        }
-                      ]
-                    },
-                    {
-                      "content": [
-                        {
-                          "type": "paragraph",
-                          "inlines": [
-                            {
-                              "type": "text",
-                              "text": "18 Dec 2026"
-                            }
-                          ]
-                        }
-                      ]
-                    }
+                    "Issue date",
+                    "18 Dec 2026"
                   ]
                 },
                 {
                   "cells": [
-                    {
-                      "content": [
-                        {
-                          "type": "paragraph",
-                          "inlines": [
-                            {
-                              "type": "text",
-                              "text": "Due date"
-                            }
-                          ]
-                        }
-                      ]
-                    },
-                    {
-                      "content": [
-                        {
-                          "type": "paragraph",
-                          "inlines": [
-                            {
-                              "type": "text",
-                              "text": "15 Jan 2027"
-                            }
-                          ]
-                        }
-                      ]
-                    }
+                    "Due date",
+                    "15 Jan 2027"
                   ]
                 },
                 {
                   "cells": [
-                    {
-                      "content": [
-                        {
-                          "type": "paragraph",
-                          "inlines": [
-                            {
-                              "type": "text",
-                              "text": "Customer"
-                            }
-                          ]
-                        }
-                      ]
-                    },
-                    {
-                      "content": [
-                        {
-                          "type": "paragraph",
-                          "inlines": [
-                            {
-                              "type": "text",
-                              "text": "C-10482"
-                            }
-                          ]
-                        }
-                      ]
-                    }
+                    "Customer",
+                    "C-10482"
                   ]
                 },
                 {
                   "cells": [
-                    {
-                      "content": [
-                        {
-                          "type": "paragraph",
-                          "inlines": [
-                            {
-                              "type": "text",
-                              "text": "Currency"
-                            }
-                          ]
-                        }
-                      ]
-                    },
-                    {
-                      "content": [
-                        {
-                          "type": "paragraph",
-                          "inlines": [
-                            {
-                              "type": "text",
-                              "text": "EUR"
-                            }
-                          ]
-                        }
-                      ]
-                    }
+                    "Currency",
+                    "EUR"
                   ]
                 }
               ],
@@ -501,10 +358,7 @@
           "type": "heading",
           "level": 2,
           "inlines": [
-            {
-              "type": "text",
-              "text": "Services"
-            }
+            "Services"
           ]
         },
         {
@@ -516,2198 +370,503 @@
           "rows": [
             {
               "cells": [
-                {
-                  "content": [
-                    {
-                      "type": "paragraph",
-                      "inlines": [
-                        {
-                          "type": "text",
-                          "text": "#"
-                        }
-                      ]
-                    }
-                  ]
-                },
-                {
-                  "content": [
-                    {
-                      "type": "paragraph",
-                      "inlines": [
-                        {
-                          "type": "text",
-                          "text": "Description"
-                        }
-                      ]
-                    }
-                  ]
-                },
-                {
-                  "content": [
-                    {
-                      "type": "paragraph",
-                      "inlines": [
-                        {
-                          "type": "text",
-                          "text": "Qty"
-                        }
-                      ]
-                    }
-                  ]
-                },
-                {
-                  "content": [
-                    {
-                      "type": "paragraph",
-                      "inlines": [
-                        {
-                          "type": "text",
-                          "text": "Unit price"
-                        }
-                      ]
-                    }
-                  ]
-                },
-                {
-                  "content": [
-                    {
-                      "type": "paragraph",
-                      "inlines": [
-                        {
-                          "type": "text",
-                          "text": "Amount"
-                        }
-                      ]
-                    }
-                  ]
-                }
+                "#",
+                "Description",
+                "Qty",
+                "Unit price",
+                "Amount"
               ]
             },
             {
               "cells": [
+                "1",
                 {
                   "content": [
                     {
                       "type": "paragraph",
                       "inlines": [
-                        {
-                          "type": "text",
-                          "text": "1"
-                        }
-                      ]
-                    }
-                  ]
-                },
-                {
-                  "content": [
-                    {
-                      "type": "paragraph",
-                      "inlines": [
-                        {
-                          "type": "text",
-                          "text": "Discovery workshop"
-                        }
+                        "Discovery workshop"
                       ]
                     },
                     {
                       "type": "paragraph",
                       "inlines": [
-                        {
-                          "type": "text",
-                          "text": "Two days on site with operations and dispatch"
-                        }
+                        "Two days on site with operations and dispatch"
                       ],
-                      "style": {
-                        "fontSize": 8,
-                        "color": "#64748B"
-                      }
+                      "styleName": "detail"
                     }
                   ]
                 },
-                {
-                  "content": [
-                    {
-                      "type": "paragraph",
-                      "inlines": [
-                        {
-                          "type": "text",
-                          "text": "2"
-                        }
-                      ]
-                    }
-                  ]
-                },
-                {
-                  "content": [
-                    {
-                      "type": "paragraph",
-                      "inlines": [
-                        {
-                          "type": "text",
-                          "text": "1,450.00 €"
-                        }
-                      ]
-                    }
-                  ]
-                },
-                {
-                  "content": [
-                    {
-                      "type": "paragraph",
-                      "inlines": [
-                        {
-                          "type": "text",
-                          "text": "2,900.00 €"
-                        }
-                      ]
-                    }
-                  ]
-                }
+                "2",
+                "1,450.00 €",
+                "2,900.00 €"
               ]
             },
             {
               "cells": [
+                "2",
                 {
                   "content": [
                     {
                       "type": "paragraph",
                       "inlines": [
-                        {
-                          "type": "text",
-                          "text": "2"
-                        }
-                      ]
-                    }
-                  ]
-                },
-                {
-                  "content": [
-                    {
-                      "type": "paragraph",
-                      "inlines": [
-                        {
-                          "type": "text",
-                          "text": "Stakeholder interviews"
-                        }
+                        "Stakeholder interviews"
                       ]
                     },
                     {
                       "type": "paragraph",
                       "inlines": [
-                        {
-                          "type": "text",
-                          "text": "Eight interviews with written summary"
-                        }
+                        "Eight interviews with written summary"
                       ],
-                      "style": {
-                        "fontSize": 8,
-                        "color": "#64748B"
-                      }
+                      "styleName": "detail"
                     }
                   ]
                 },
-                {
-                  "content": [
-                    {
-                      "type": "paragraph",
-                      "inlines": [
-                        {
-                          "type": "text",
-                          "text": "8"
-                        }
-                      ]
-                    }
-                  ]
-                },
-                {
-                  "content": [
-                    {
-                      "type": "paragraph",
-                      "inlines": [
-                        {
-                          "type": "text",
-                          "text": "180.00 €"
-                        }
-                      ]
-                    }
-                  ]
-                },
-                {
-                  "content": [
-                    {
-                      "type": "paragraph",
-                      "inlines": [
-                        {
-                          "type": "text",
-                          "text": "1,440.00 €"
-                        }
-                      ]
-                    }
-                  ]
-                }
+                "8",
+                "180.00 €",
+                "1,440.00 €"
               ]
             },
             {
               "cells": [
-                {
-                  "content": [
-                    {
-                      "type": "paragraph",
-                      "inlines": [
-                        {
-                          "type": "text",
-                          "text": "3"
-                        }
-                      ]
-                    }
-                  ]
-                },
-                {
-                  "content": [
-                    {
-                      "type": "paragraph",
-                      "inlines": [
-                        {
-                          "type": "text",
-                          "text": "User journey mapping"
-                        }
-                      ]
-                    }
-                  ]
-                },
-                {
-                  "content": [
-                    {
-                      "type": "paragraph",
-                      "inlines": [
-                        {
-                          "type": "text",
-                          "text": "1"
-                        }
-                      ]
-                    }
-                  ]
-                },
-                {
-                  "content": [
-                    {
-                      "type": "paragraph",
-                      "inlines": [
-                        {
-                          "type": "text",
-                          "text": "1,200.00 €"
-                        }
-                      ]
-                    }
-                  ]
-                },
-                {
-                  "content": [
-                    {
-                      "type": "paragraph",
-                      "inlines": [
-                        {
-                          "type": "text",
-                          "text": "1,200.00 €"
-                        }
-                      ]
-                    }
-                  ]
-                }
+                "3",
+                "User journey mapping",
+                "1",
+                "1,200.00 €",
+                "1,200.00 €"
               ]
             },
             {
               "cells": [
-                {
-                  "content": [
-                    {
-                      "type": "paragraph",
-                      "inlines": [
-                        {
-                          "type": "text",
-                          "text": "4"
-                        }
-                      ]
-                    }
-                  ]
-                },
-                {
-                  "content": [
-                    {
-                      "type": "paragraph",
-                      "inlines": [
-                        {
-                          "type": "text",
-                          "text": "Information architecture"
-                        }
-                      ]
-                    }
-                  ]
-                },
-                {
-                  "content": [
-                    {
-                      "type": "paragraph",
-                      "inlines": [
-                        {
-                          "type": "text",
-                          "text": "1"
-                        }
-                      ]
-                    }
-                  ]
-                },
-                {
-                  "content": [
-                    {
-                      "type": "paragraph",
-                      "inlines": [
-                        {
-                          "type": "text",
-                          "text": "980.00 €"
-                        }
-                      ]
-                    }
-                  ]
-                },
-                {
-                  "content": [
-                    {
-                      "type": "paragraph",
-                      "inlines": [
-                        {
-                          "type": "text",
-                          "text": "980.00 €"
-                        }
-                      ]
-                    }
-                  ]
-                }
+                "4",
+                "Information architecture",
+                "1",
+                "980.00 €",
+                "980.00 €"
               ]
             },
             {
               "cells": [
+                "5",
                 {
                   "content": [
                     {
                       "type": "paragraph",
                       "inlines": [
-                        {
-                          "type": "text",
-                          "text": "5"
-                        }
-                      ]
-                    }
-                  ]
-                },
-                {
-                  "content": [
-                    {
-                      "type": "paragraph",
-                      "inlines": [
-                        {
-                          "type": "text",
-                          "text": "Wireframes"
-                        }
+                        "Wireframes"
                       ]
                     },
                     {
                       "type": "paragraph",
                       "inlines": [
-                        {
-                          "type": "text",
-                          "text": "Desktop and mobile, 24 screens"
-                        }
+                        "Desktop and mobile, 24 screens"
                       ],
-                      "style": {
-                        "fontSize": 8,
-                        "color": "#64748B"
-                      }
+                      "styleName": "detail"
                     }
                   ]
                 },
-                {
-                  "content": [
-                    {
-                      "type": "paragraph",
-                      "inlines": [
-                        {
-                          "type": "text",
-                          "text": "24"
-                        }
-                      ]
-                    }
-                  ]
-                },
-                {
-                  "content": [
-                    {
-                      "type": "paragraph",
-                      "inlines": [
-                        {
-                          "type": "text",
-                          "text": "95.00 €"
-                        }
-                      ]
-                    }
-                  ]
-                },
-                {
-                  "content": [
-                    {
-                      "type": "paragraph",
-                      "inlines": [
-                        {
-                          "type": "text",
-                          "text": "2,280.00 €"
-                        }
-                      ]
-                    }
-                  ]
-                }
+                "24",
+                "95.00 €",
+                "2,280.00 €"
               ]
             },
             {
               "cells": [
+                "6",
                 {
                   "content": [
                     {
                       "type": "paragraph",
                       "inlines": [
-                        {
-                          "type": "text",
-                          "text": "6"
-                        }
-                      ]
-                    }
-                  ]
-                },
-                {
-                  "content": [
-                    {
-                      "type": "paragraph",
-                      "inlines": [
-                        {
-                          "type": "text",
-                          "text": "Visual design system"
-                        }
+                        "Visual design system"
                       ]
                     },
                     {
                       "type": "paragraph",
                       "inlines": [
-                        {
-                          "type": "text",
-                          "text": "Colors, type scale, components and icons"
-                        }
+                        "Colors, type scale, components and icons"
                       ],
-                      "style": {
-                        "fontSize": 8,
-                        "color": "#64748B"
-                      }
+                      "styleName": "detail"
                     }
                   ]
                 },
-                {
-                  "content": [
-                    {
-                      "type": "paragraph",
-                      "inlines": [
-                        {
-                          "type": "text",
-                          "text": "1"
-                        }
-                      ]
-                    }
-                  ]
-                },
-                {
-                  "content": [
-                    {
-                      "type": "paragraph",
-                      "inlines": [
-                        {
-                          "type": "text",
-                          "text": "3,600.00 €"
-                        }
-                      ]
-                    }
-                  ]
-                },
-                {
-                  "content": [
-                    {
-                      "type": "paragraph",
-                      "inlines": [
-                        {
-                          "type": "text",
-                          "text": "3,600.00 €"
-                        }
-                      ]
-                    }
-                  ]
-                }
+                "1",
+                "3,600.00 €",
+                "3,600.00 €"
               ]
             },
             {
               "cells": [
-                {
-                  "content": [
-                    {
-                      "type": "paragraph",
-                      "inlines": [
-                        {
-                          "type": "text",
-                          "text": "7"
-                        }
-                      ]
-                    }
-                  ]
-                },
-                {
-                  "content": [
-                    {
-                      "type": "paragraph",
-                      "inlines": [
-                        {
-                          "type": "text",
-                          "text": "Dashboard design"
-                        }
-                      ]
-                    }
-                  ]
-                },
-                {
-                  "content": [
-                    {
-                      "type": "paragraph",
-                      "inlines": [
-                        {
-                          "type": "text",
-                          "text": "1"
-                        }
-                      ]
-                    }
-                  ]
-                },
-                {
-                  "content": [
-                    {
-                      "type": "paragraph",
-                      "inlines": [
-                        {
-                          "type": "text",
-                          "text": "1,850.00 €"
-                        }
-                      ]
-                    }
-                  ]
-                },
-                {
-                  "content": [
-                    {
-                      "type": "paragraph",
-                      "inlines": [
-                        {
-                          "type": "text",
-                          "text": "1,850.00 €"
-                        }
-                      ]
-                    }
-                  ]
-                }
+                "7",
+                "Dashboard design",
+                "1",
+                "1,850.00 €",
+                "1,850.00 €"
               ]
             },
             {
               "cells": [
-                {
-                  "content": [
-                    {
-                      "type": "paragraph",
-                      "inlines": [
-                        {
-                          "type": "text",
-                          "text": "8"
-                        }
-                      ]
-                    }
-                  ]
-                },
-                {
-                  "content": [
-                    {
-                      "type": "paragraph",
-                      "inlines": [
-                        {
-                          "type": "text",
-                          "text": "Shipment tracking design"
-                        }
-                      ]
-                    }
-                  ]
-                },
-                {
-                  "content": [
-                    {
-                      "type": "paragraph",
-                      "inlines": [
-                        {
-                          "type": "text",
-                          "text": "1"
-                        }
-                      ]
-                    }
-                  ]
-                },
-                {
-                  "content": [
-                    {
-                      "type": "paragraph",
-                      "inlines": [
-                        {
-                          "type": "text",
-                          "text": "1,420.00 €"
-                        }
-                      ]
-                    }
-                  ]
-                },
-                {
-                  "content": [
-                    {
-                      "type": "paragraph",
-                      "inlines": [
-                        {
-                          "type": "text",
-                          "text": "1,420.00 €"
-                        }
-                      ]
-                    }
-                  ]
-                }
+                "8",
+                "Shipment tracking design",
+                "1",
+                "1,420.00 €",
+                "1,420.00 €"
               ]
             },
             {
               "cells": [
+                "9",
                 {
                   "content": [
                     {
                       "type": "paragraph",
                       "inlines": [
-                        {
-                          "type": "text",
-                          "text": "9"
-                        }
-                      ]
-                    }
-                  ]
-                },
-                {
-                  "content": [
-                    {
-                      "type": "paragraph",
-                      "inlines": [
-                        {
-                          "type": "text",
-                          "text": "Clickable prototype"
-                        }
+                        "Clickable prototype"
                       ]
                     },
                     {
                       "type": "paragraph",
                       "inlines": [
-                        {
-                          "type": "text",
-                          "text": "For two rounds of usability tests"
-                        }
+                        "For two rounds of usability tests"
                       ],
-                      "style": {
-                        "fontSize": 8,
-                        "color": "#64748B"
-                      }
+                      "styleName": "detail"
                     }
                   ]
                 },
-                {
-                  "content": [
-                    {
-                      "type": "paragraph",
-                      "inlines": [
-                        {
-                          "type": "text",
-                          "text": "1"
-                        }
-                      ]
-                    }
-                  ]
-                },
-                {
-                  "content": [
-                    {
-                      "type": "paragraph",
-                      "inlines": [
-                        {
-                          "type": "text",
-                          "text": "1,650.00 €"
-                        }
-                      ]
-                    }
-                  ]
-                },
-                {
-                  "content": [
-                    {
-                      "type": "paragraph",
-                      "inlines": [
-                        {
-                          "type": "text",
-                          "text": "1,650.00 €"
-                        }
-                      ]
-                    }
-                  ]
-                }
+                "1",
+                "1,650.00 €",
+                "1,650.00 €"
               ]
             },
             {
               "cells": [
+                "10",
                 {
                   "content": [
                     {
                       "type": "paragraph",
                       "inlines": [
-                        {
-                          "type": "text",
-                          "text": "10"
-                        }
-                      ]
-                    }
-                  ]
-                },
-                {
-                  "content": [
-                    {
-                      "type": "paragraph",
-                      "inlines": [
-                        {
-                          "type": "text",
-                          "text": "Usability testing"
-                        }
+                        "Usability testing"
                       ]
                     },
                     {
                       "type": "paragraph",
                       "inlines": [
-                        {
-                          "type": "text",
-                          "text": "Ten sessions, recorded and analysed"
-                        }
+                        "Ten sessions, recorded and analysed"
                       ],
-                      "style": {
-                        "fontSize": 8,
-                        "color": "#64748B"
-                      }
+                      "styleName": "detail"
                     }
                   ]
                 },
-                {
-                  "content": [
-                    {
-                      "type": "paragraph",
-                      "inlines": [
-                        {
-                          "type": "text",
-                          "text": "10"
-                        }
-                      ]
-                    }
-                  ]
-                },
-                {
-                  "content": [
-                    {
-                      "type": "paragraph",
-                      "inlines": [
-                        {
-                          "type": "text",
-                          "text": "160.00 €"
-                        }
-                      ]
-                    }
-                  ]
-                },
-                {
-                  "content": [
-                    {
-                      "type": "paragraph",
-                      "inlines": [
-                        {
-                          "type": "text",
-                          "text": "1,600.00 €"
-                        }
-                      ]
-                    }
-                  ]
-                }
+                "10",
+                "160.00 €",
+                "1,600.00 €"
               ]
             },
             {
               "cells": [
-                {
-                  "content": [
-                    {
-                      "type": "paragraph",
-                      "inlines": [
-                        {
-                          "type": "text",
-                          "text": "11"
-                        }
-                      ]
-                    }
-                  ]
-                },
-                {
-                  "content": [
-                    {
-                      "type": "paragraph",
-                      "inlines": [
-                        {
-                          "type": "text",
-                          "text": "Frontend implementation"
-                        }
-                      ]
-                    }
-                  ]
-                },
-                {
-                  "content": [
-                    {
-                      "type": "paragraph",
-                      "inlines": [
-                        {
-                          "type": "text",
-                          "text": "64"
-                        }
-                      ]
-                    }
-                  ]
-                },
-                {
-                  "content": [
-                    {
-                      "type": "paragraph",
-                      "inlines": [
-                        {
-                          "type": "text",
-                          "text": "115.00 €"
-                        }
-                      ]
-                    }
-                  ]
-                },
-                {
-                  "content": [
-                    {
-                      "type": "paragraph",
-                      "inlines": [
-                        {
-                          "type": "text",
-                          "text": "7,360.00 €"
-                        }
-                      ]
-                    }
-                  ]
-                }
+                "11",
+                "Frontend implementation",
+                "64",
+                "115.00 €",
+                "7,360.00 €"
               ]
             },
             {
               "cells": [
+                "12",
                 {
                   "content": [
                     {
                       "type": "paragraph",
                       "inlines": [
-                        {
-                          "type": "text",
-                          "text": "12"
-                        }
-                      ]
-                    }
-                  ]
-                },
-                {
-                  "content": [
-                    {
-                      "type": "paragraph",
-                      "inlines": [
-                        {
-                          "type": "text",
-                          "text": "Backend integration"
-                        }
+                        "Backend integration"
                       ]
                     },
                     {
                       "type": "paragraph",
                       "inlines": [
-                        {
-                          "type": "text",
-                          "text": "Transport management and billing interfaces"
-                        }
+                        "Transport management and billing interfaces"
                       ],
-                      "style": {
-                        "fontSize": 8,
-                        "color": "#64748B"
-                      }
+                      "styleName": "detail"
                     }
                   ]
                 },
-                {
-                  "content": [
-                    {
-                      "type": "paragraph",
-                      "inlines": [
-                        {
-                          "type": "text",
-                          "text": "48"
-                        }
-                      ]
-                    }
-                  ]
-                },
-                {
-                  "content": [
-                    {
-                      "type": "paragraph",
-                      "inlines": [
-                        {
-                          "type": "text",
-                          "text": "125.00 €"
-                        }
-                      ]
-                    }
-                  ]
-                },
-                {
-                  "content": [
-                    {
-                      "type": "paragraph",
-                      "inlines": [
-                        {
-                          "type": "text",
-                          "text": "6,000.00 €"
-                        }
-                      ]
-                    }
-                  ]
-                }
+                "48",
+                "125.00 €",
+                "6,000.00 €"
               ]
             },
             {
               "cells": [
-                {
-                  "content": [
-                    {
-                      "type": "paragraph",
-                      "inlines": [
-                        {
-                          "type": "text",
-                          "text": "13"
-                        }
-                      ]
-                    }
-                  ]
-                },
-                {
-                  "content": [
-                    {
-                      "type": "paragraph",
-                      "inlines": [
-                        {
-                          "type": "text",
-                          "text": "Single sign-on"
-                        }
-                      ]
-                    }
-                  ]
-                },
-                {
-                  "content": [
-                    {
-                      "type": "paragraph",
-                      "inlines": [
-                        {
-                          "type": "text",
-                          "text": "12"
-                        }
-                      ]
-                    }
-                  ]
-                },
-                {
-                  "content": [
-                    {
-                      "type": "paragraph",
-                      "inlines": [
-                        {
-                          "type": "text",
-                          "text": "125.00 €"
-                        }
-                      ]
-                    }
-                  ]
-                },
-                {
-                  "content": [
-                    {
-                      "type": "paragraph",
-                      "inlines": [
-                        {
-                          "type": "text",
-                          "text": "1,500.00 €"
-                        }
-                      ]
-                    }
-                  ]
-                }
+                "13",
+                "Single sign-on",
+                "12",
+                "125.00 €",
+                "1,500.00 €"
               ]
             },
             {
               "cells": [
-                {
-                  "content": [
-                    {
-                      "type": "paragraph",
-                      "inlines": [
-                        {
-                          "type": "text",
-                          "text": "14"
-                        }
-                      ]
-                    }
-                  ]
-                },
-                {
-                  "content": [
-                    {
-                      "type": "paragraph",
-                      "inlines": [
-                        {
-                          "type": "text",
-                          "text": "Role and permission model"
-                        }
-                      ]
-                    }
-                  ]
-                },
-                {
-                  "content": [
-                    {
-                      "type": "paragraph",
-                      "inlines": [
-                        {
-                          "type": "text",
-                          "text": "10"
-                        }
-                      ]
-                    }
-                  ]
-                },
-                {
-                  "content": [
-                    {
-                      "type": "paragraph",
-                      "inlines": [
-                        {
-                          "type": "text",
-                          "text": "125.00 €"
-                        }
-                      ]
-                    }
-                  ]
-                },
-                {
-                  "content": [
-                    {
-                      "type": "paragraph",
-                      "inlines": [
-                        {
-                          "type": "text",
-                          "text": "1,250.00 €"
-                        }
-                      ]
-                    }
-                  ]
-                }
+                "14",
+                "Role and permission model",
+                "10",
+                "125.00 €",
+                "1,250.00 €"
               ]
             },
             {
               "cells": [
+                "15",
                 {
                   "content": [
                     {
                       "type": "paragraph",
                       "inlines": [
-                        {
-                          "type": "text",
-                          "text": "15"
-                        }
-                      ]
-                    }
-                  ]
-                },
-                {
-                  "content": [
-                    {
-                      "type": "paragraph",
-                      "inlines": [
-                        {
-                          "type": "text",
-                          "text": "Reporting module"
-                        }
+                        "Reporting module"
                       ]
                     },
                     {
                       "type": "paragraph",
                       "inlines": [
-                        {
-                          "type": "text",
-                          "text": "Exports as PDF and CSV"
-                        }
+                        "Exports as PDF and CSV"
                       ],
-                      "style": {
-                        "fontSize": 8,
-                        "color": "#64748B"
-                      }
+                      "styleName": "detail"
                     }
                   ]
                 },
-                {
-                  "content": [
-                    {
-                      "type": "paragraph",
-                      "inlines": [
-                        {
-                          "type": "text",
-                          "text": "22"
-                        }
-                      ]
-                    }
-                  ]
-                },
-                {
-                  "content": [
-                    {
-                      "type": "paragraph",
-                      "inlines": [
-                        {
-                          "type": "text",
-                          "text": "115.00 €"
-                        }
-                      ]
-                    }
-                  ]
-                },
-                {
-                  "content": [
-                    {
-                      "type": "paragraph",
-                      "inlines": [
-                        {
-                          "type": "text",
-                          "text": "2,530.00 €"
-                        }
-                      ]
-                    }
-                  ]
-                }
+                "22",
+                "115.00 €",
+                "2,530.00 €"
               ]
             },
             {
               "cells": [
-                {
-                  "content": [
-                    {
-                      "type": "paragraph",
-                      "inlines": [
-                        {
-                          "type": "text",
-                          "text": "16"
-                        }
-                      ]
-                    }
-                  ]
-                },
-                {
-                  "content": [
-                    {
-                      "type": "paragraph",
-                      "inlines": [
-                        {
-                          "type": "text",
-                          "text": "Notification service"
-                        }
-                      ]
-                    }
-                  ]
-                },
-                {
-                  "content": [
-                    {
-                      "type": "paragraph",
-                      "inlines": [
-                        {
-                          "type": "text",
-                          "text": "14"
-                        }
-                      ]
-                    }
-                  ]
-                },
-                {
-                  "content": [
-                    {
-                      "type": "paragraph",
-                      "inlines": [
-                        {
-                          "type": "text",
-                          "text": "115.00 €"
-                        }
-                      ]
-                    }
-                  ]
-                },
-                {
-                  "content": [
-                    {
-                      "type": "paragraph",
-                      "inlines": [
-                        {
-                          "type": "text",
-                          "text": "1,610.00 €"
-                        }
-                      ]
-                    }
-                  ]
-                }
+                "16",
+                "Notification service",
+                "14",
+                "115.00 €",
+                "1,610.00 €"
               ]
             },
             {
               "cells": [
+                "17",
                 {
                   "content": [
                     {
                       "type": "paragraph",
                       "inlines": [
-                        {
-                          "type": "text",
-                          "text": "17"
-                        }
-                      ]
-                    }
-                  ]
-                },
-                {
-                  "content": [
-                    {
-                      "type": "paragraph",
-                      "inlines": [
-                        {
-                          "type": "text",
-                          "text": "Map view"
-                        }
+                        "Map view"
                       ]
                     },
                     {
                       "type": "paragraph",
                       "inlines": [
-                        {
-                          "type": "text",
-                          "text": "Live positions with clustering"
-                        }
+                        "Live positions with clustering"
                       ],
-                      "style": {
-                        "fontSize": 8,
-                        "color": "#64748B"
-                      }
+                      "styleName": "detail"
                     }
                   ]
                 },
-                {
-                  "content": [
-                    {
-                      "type": "paragraph",
-                      "inlines": [
-                        {
-                          "type": "text",
-                          "text": "18"
-                        }
-                      ]
-                    }
-                  ]
-                },
-                {
-                  "content": [
-                    {
-                      "type": "paragraph",
-                      "inlines": [
-                        {
-                          "type": "text",
-                          "text": "115.00 €"
-                        }
-                      ]
-                    }
-                  ]
-                },
-                {
-                  "content": [
-                    {
-                      "type": "paragraph",
-                      "inlines": [
-                        {
-                          "type": "text",
-                          "text": "2,070.00 €"
-                        }
-                      ]
-                    }
-                  ]
-                }
+                "18",
+                "115.00 €",
+                "2,070.00 €"
               ]
             },
             {
               "cells": [
+                "18",
                 {
                   "content": [
                     {
                       "type": "paragraph",
                       "inlines": [
-                        {
-                          "type": "text",
-                          "text": "18"
-                        }
-                      ]
-                    }
-                  ]
-                },
-                {
-                  "content": [
-                    {
-                      "type": "paragraph",
-                      "inlines": [
-                        {
-                          "type": "text",
-                          "text": "Accessibility audit"
-                        }
+                        "Accessibility audit"
                       ]
                     },
                     {
                       "type": "paragraph",
                       "inlines": [
-                        {
-                          "type": "text",
-                          "text": "WCAG 2.2 AA with remediation list"
-                        }
+                        "WCAG 2.2 AA with remediation list"
                       ],
-                      "style": {
-                        "fontSize": 8,
-                        "color": "#64748B"
-                      }
+                      "styleName": "detail"
                     }
                   ]
                 },
-                {
-                  "content": [
-                    {
-                      "type": "paragraph",
-                      "inlines": [
-                        {
-                          "type": "text",
-                          "text": "1"
-                        }
-                      ]
-                    }
-                  ]
-                },
-                {
-                  "content": [
-                    {
-                      "type": "paragraph",
-                      "inlines": [
-                        {
-                          "type": "text",
-                          "text": "1,900.00 €"
-                        }
-                      ]
-                    }
-                  ]
-                },
-                {
-                  "content": [
-                    {
-                      "type": "paragraph",
-                      "inlines": [
-                        {
-                          "type": "text",
-                          "text": "1,900.00 €"
-                        }
-                      ]
-                    }
-                  ]
-                }
+                "1",
+                "1,900.00 €",
+                "1,900.00 €"
               ]
             },
             {
               "cells": [
-                {
-                  "content": [
-                    {
-                      "type": "paragraph",
-                      "inlines": [
-                        {
-                          "type": "text",
-                          "text": "19"
-                        }
-                      ]
-                    }
-                  ]
-                },
-                {
-                  "content": [
-                    {
-                      "type": "paragraph",
-                      "inlines": [
-                        {
-                          "type": "text",
-                          "text": "Accessibility fixes"
-                        }
-                      ]
-                    }
-                  ]
-                },
-                {
-                  "content": [
-                    {
-                      "type": "paragraph",
-                      "inlines": [
-                        {
-                          "type": "text",
-                          "text": "16"
-                        }
-                      ]
-                    }
-                  ]
-                },
-                {
-                  "content": [
-                    {
-                      "type": "paragraph",
-                      "inlines": [
-                        {
-                          "type": "text",
-                          "text": "115.00 €"
-                        }
-                      ]
-                    }
-                  ]
-                },
-                {
-                  "content": [
-                    {
-                      "type": "paragraph",
-                      "inlines": [
-                        {
-                          "type": "text",
-                          "text": "1,840.00 €"
-                        }
-                      ]
-                    }
-                  ]
-                }
+                "19",
+                "Accessibility fixes",
+                "16",
+                "115.00 €",
+                "1,840.00 €"
               ]
             },
             {
               "cells": [
-                {
-                  "content": [
-                    {
-                      "type": "paragraph",
-                      "inlines": [
-                        {
-                          "type": "text",
-                          "text": "20"
-                        }
-                      ]
-                    }
-                  ]
-                },
-                {
-                  "content": [
-                    {
-                      "type": "paragraph",
-                      "inlines": [
-                        {
-                          "type": "text",
-                          "text": "Performance tuning"
-                        }
-                      ]
-                    }
-                  ]
-                },
-                {
-                  "content": [
-                    {
-                      "type": "paragraph",
-                      "inlines": [
-                        {
-                          "type": "text",
-                          "text": "12"
-                        }
-                      ]
-                    }
-                  ]
-                },
-                {
-                  "content": [
-                    {
-                      "type": "paragraph",
-                      "inlines": [
-                        {
-                          "type": "text",
-                          "text": "125.00 €"
-                        }
-                      ]
-                    }
-                  ]
-                },
-                {
-                  "content": [
-                    {
-                      "type": "paragraph",
-                      "inlines": [
-                        {
-                          "type": "text",
-                          "text": "1,500.00 €"
-                        }
-                      ]
-                    }
-                  ]
-                }
+                "20",
+                "Performance tuning",
+                "12",
+                "125.00 €",
+                "1,500.00 €"
               ]
             },
             {
               "cells": [
+                "21",
                 {
                   "content": [
                     {
                       "type": "paragraph",
                       "inlines": [
-                        {
-                          "type": "text",
-                          "text": "21"
-                        }
-                      ]
-                    }
-                  ]
-                },
-                {
-                  "content": [
-                    {
-                      "type": "paragraph",
-                      "inlines": [
-                        {
-                          "type": "text",
-                          "text": "Automated tests"
-                        }
+                        "Automated tests"
                       ]
                     },
                     {
                       "type": "paragraph",
                       "inlines": [
-                        {
-                          "type": "text",
-                          "text": "End-to-end coverage of the booking flow"
-                        }
+                        "End-to-end coverage of the booking flow"
                       ],
-                      "style": {
-                        "fontSize": 8,
-                        "color": "#64748B"
-                      }
+                      "styleName": "detail"
                     }
                   ]
                 },
-                {
-                  "content": [
-                    {
-                      "type": "paragraph",
-                      "inlines": [
-                        {
-                          "type": "text",
-                          "text": "20"
-                        }
-                      ]
-                    }
-                  ]
-                },
-                {
-                  "content": [
-                    {
-                      "type": "paragraph",
-                      "inlines": [
-                        {
-                          "type": "text",
-                          "text": "105.00 €"
-                        }
-                      ]
-                    }
-                  ]
-                },
-                {
-                  "content": [
-                    {
-                      "type": "paragraph",
-                      "inlines": [
-                        {
-                          "type": "text",
-                          "text": "2,100.00 €"
-                        }
-                      ]
-                    }
-                  ]
-                }
+                "20",
+                "105.00 €",
+                "2,100.00 €"
               ]
             },
             {
               "cells": [
-                {
-                  "content": [
-                    {
-                      "type": "paragraph",
-                      "inlines": [
-                        {
-                          "type": "text",
-                          "text": "22"
-                        }
-                      ]
-                    }
-                  ]
-                },
-                {
-                  "content": [
-                    {
-                      "type": "paragraph",
-                      "inlines": [
-                        {
-                          "type": "text",
-                          "text": "Deployment pipeline"
-                        }
-                      ]
-                    }
-                  ]
-                },
-                {
-                  "content": [
-                    {
-                      "type": "paragraph",
-                      "inlines": [
-                        {
-                          "type": "text",
-                          "text": "1"
-                        }
-                      ]
-                    }
-                  ]
-                },
-                {
-                  "content": [
-                    {
-                      "type": "paragraph",
-                      "inlines": [
-                        {
-                          "type": "text",
-                          "text": "1,350.00 €"
-                        }
-                      ]
-                    }
-                  ]
-                },
-                {
-                  "content": [
-                    {
-                      "type": "paragraph",
-                      "inlines": [
-                        {
-                          "type": "text",
-                          "text": "1,350.00 €"
-                        }
-                      ]
-                    }
-                  ]
-                }
+                "22",
+                "Deployment pipeline",
+                "1",
+                "1,350.00 €",
+                "1,350.00 €"
               ]
             },
             {
               "cells": [
+                "23",
                 {
                   "content": [
                     {
                       "type": "paragraph",
                       "inlines": [
-                        {
-                          "type": "text",
-                          "text": "23"
-                        }
-                      ]
-                    }
-                  ]
-                },
-                {
-                  "content": [
-                    {
-                      "type": "paragraph",
-                      "inlines": [
-                        {
-                          "type": "text",
-                          "text": "Data migration"
-                        }
+                        "Data migration"
                       ]
                     },
                     {
                       "type": "paragraph",
                       "inlines": [
-                        {
-                          "type": "text",
-                          "text": "Three years of shipment history"
-                        }
+                        "Three years of shipment history"
                       ],
-                      "style": {
-                        "fontSize": 8,
-                        "color": "#64748B"
-                      }
+                      "styleName": "detail"
                     }
                   ]
                 },
-                {
-                  "content": [
-                    {
-                      "type": "paragraph",
-                      "inlines": [
-                        {
-                          "type": "text",
-                          "text": "1"
-                        }
-                      ]
-                    }
-                  ]
-                },
-                {
-                  "content": [
-                    {
-                      "type": "paragraph",
-                      "inlines": [
-                        {
-                          "type": "text",
-                          "text": "2,200.00 €"
-                        }
-                      ]
-                    }
-                  ]
-                },
-                {
-                  "content": [
-                    {
-                      "type": "paragraph",
-                      "inlines": [
-                        {
-                          "type": "text",
-                          "text": "2,200.00 €"
-                        }
-                      ]
-                    }
-                  ]
-                }
+                "1",
+                "2,200.00 €",
+                "2,200.00 €"
               ]
             },
             {
               "cells": [
-                {
-                  "content": [
-                    {
-                      "type": "paragraph",
-                      "inlines": [
-                        {
-                          "type": "text",
-                          "text": "24"
-                        }
-                      ]
-                    }
-                  ]
-                },
-                {
-                  "content": [
-                    {
-                      "type": "paragraph",
-                      "inlines": [
-                        {
-                          "type": "text",
-                          "text": "Documentation"
-                        }
-                      ]
-                    }
-                  ]
-                },
-                {
-                  "content": [
-                    {
-                      "type": "paragraph",
-                      "inlines": [
-                        {
-                          "type": "text",
-                          "text": "12"
-                        }
-                      ]
-                    }
-                  ]
-                },
-                {
-                  "content": [
-                    {
-                      "type": "paragraph",
-                      "inlines": [
-                        {
-                          "type": "text",
-                          "text": "95.00 €"
-                        }
-                      ]
-                    }
-                  ]
-                },
-                {
-                  "content": [
-                    {
-                      "type": "paragraph",
-                      "inlines": [
-                        {
-                          "type": "text",
-                          "text": "1,140.00 €"
-                        }
-                      ]
-                    }
-                  ]
-                }
+                "24",
+                "Documentation",
+                "12",
+                "95.00 €",
+                "1,140.00 €"
               ]
             },
             {
               "cells": [
+                "25",
                 {
                   "content": [
                     {
                       "type": "paragraph",
                       "inlines": [
-                        {
-                          "type": "text",
-                          "text": "25"
-                        }
-                      ]
-                    }
-                  ]
-                },
-                {
-                  "content": [
-                    {
-                      "type": "paragraph",
-                      "inlines": [
-                        {
-                          "type": "text",
-                          "text": "Team training"
-                        }
+                        "Team training"
                       ]
                     },
                     {
                       "type": "paragraph",
                       "inlines": [
-                        {
-                          "type": "text",
-                          "text": "Two half-day sessions"
-                        }
+                        "Two half-day sessions"
                       ],
-                      "style": {
-                        "fontSize": 8,
-                        "color": "#64748B"
-                      }
+                      "styleName": "detail"
                     }
                   ]
                 },
-                {
-                  "content": [
-                    {
-                      "type": "paragraph",
-                      "inlines": [
-                        {
-                          "type": "text",
-                          "text": "2"
-                        }
-                      ]
-                    }
-                  ]
-                },
-                {
-                  "content": [
-                    {
-                      "type": "paragraph",
-                      "inlines": [
-                        {
-                          "type": "text",
-                          "text": "750.00 €"
-                        }
-                      ]
-                    }
-                  ]
-                },
-                {
-                  "content": [
-                    {
-                      "type": "paragraph",
-                      "inlines": [
-                        {
-                          "type": "text",
-                          "text": "1,500.00 €"
-                        }
-                      ]
-                    }
-                  ]
-                }
+                "2",
+                "750.00 €",
+                "1,500.00 €"
               ]
             },
             {
               "cells": [
-                {
-                  "content": [
-                    {
-                      "type": "paragraph",
-                      "inlines": [
-                        {
-                          "type": "text",
-                          "text": "26"
-                        }
-                      ]
-                    }
-                  ]
-                },
-                {
-                  "content": [
-                    {
-                      "type": "paragraph",
-                      "inlines": [
-                        {
-                          "type": "text",
-                          "text": "Project management"
-                        }
-                      ]
-                    }
-                  ]
-                },
-                {
-                  "content": [
-                    {
-                      "type": "paragraph",
-                      "inlines": [
-                        {
-                          "type": "text",
-                          "text": "30"
-                        }
-                      ]
-                    }
-                  ]
-                },
-                {
-                  "content": [
-                    {
-                      "type": "paragraph",
-                      "inlines": [
-                        {
-                          "type": "text",
-                          "text": "105.00 €"
-                        }
-                      ]
-                    }
-                  ]
-                },
-                {
-                  "content": [
-                    {
-                      "type": "paragraph",
-                      "inlines": [
-                        {
-                          "type": "text",
-                          "text": "3,150.00 €"
-                        }
-                      ]
-                    }
-                  ]
-                }
+                "26",
+                "Project management",
+                "30",
+                "105.00 €",
+                "3,150.00 €"
               ]
             },
             {
               "cells": [
+                "27",
                 {
                   "content": [
                     {
                       "type": "paragraph",
                       "inlines": [
-                        {
-                          "type": "text",
-                          "text": "27"
-                        }
-                      ]
-                    }
-                  ]
-                },
-                {
-                  "content": [
-                    {
-                      "type": "paragraph",
-                      "inlines": [
-                        {
-                          "type": "text",
-                          "text": "Go-live support"
-                        }
+                        "Go-live support"
                       ]
                     },
                     {
                       "type": "paragraph",
                       "inlines": [
-                        {
-                          "type": "text",
-                          "text": "On call during the first week"
-                        }
+                        "On call during the first week"
                       ],
-                      "style": {
-                        "fontSize": 8,
-                        "color": "#64748B"
-                      }
+                      "styleName": "detail"
                     }
                   ]
                 },
-                {
-                  "content": [
-                    {
-                      "type": "paragraph",
-                      "inlines": [
-                        {
-                          "type": "text",
-                          "text": "5"
-                        }
-                      ]
-                    }
-                  ]
-                },
-                {
-                  "content": [
-                    {
-                      "type": "paragraph",
-                      "inlines": [
-                        {
-                          "type": "text",
-                          "text": "640.00 €"
-                        }
-                      ]
-                    }
-                  ]
-                },
-                {
-                  "content": [
-                    {
-                      "type": "paragraph",
-                      "inlines": [
-                        {
-                          "type": "text",
-                          "text": "3,200.00 €"
-                        }
-                      ]
-                    }
-                  ]
-                }
+                "5",
+                "640.00 €",
+                "3,200.00 €"
               ]
             },
             {
               "cells": [
+                "28",
                 {
                   "content": [
                     {
                       "type": "paragraph",
                       "inlines": [
-                        {
-                          "type": "text",
-                          "text": "28"
-                        }
-                      ]
-                    }
-                  ]
-                },
-                {
-                  "content": [
-                    {
-                      "type": "paragraph",
-                      "inlines": [
-                        {
-                          "type": "text",
-                          "text": "Hosting setup"
-                        }
+                        "Hosting setup"
                       ]
                     },
                     {
                       "type": "paragraph",
                       "inlines": [
-                        {
-                          "type": "text",
-                          "text": "First three months included"
-                        }
+                        "First three months included"
                       ],
-                      "style": {
-                        "fontSize": 8,
-                        "color": "#64748B"
-                      }
+                      "styleName": "detail"
                     }
                   ]
                 },
-                {
-                  "content": [
-                    {
-                      "type": "paragraph",
-                      "inlines": [
-                        {
-                          "type": "text",
-                          "text": "1"
-                        }
-                      ]
-                    }
-                  ]
-                },
-                {
-                  "content": [
-                    {
-                      "type": "paragraph",
-                      "inlines": [
-                        {
-                          "type": "text",
-                          "text": "890.00 €"
-                        }
-                      ]
-                    }
-                  ]
-                },
-                {
-                  "content": [
-                    {
-                      "type": "paragraph",
-                      "inlines": [
-                        {
-                          "type": "text",
-                          "text": "890.00 €"
-                        }
-                      ]
-                    }
-                  ]
-                }
+                "1",
+                "890.00 €",
+                "890.00 €"
               ]
             }
           ],
@@ -2771,122 +930,26 @@
                   "rows": [
                     {
                       "cells": [
-                        {
-                          "content": [
-                            {
-                              "type": "paragraph",
-                              "inlines": [
-                                {
-                                  "type": "text",
-                                  "text": "Subtotal"
-                                }
-                              ]
-                            }
-                          ]
-                        },
-                        {
-                          "content": [
-                            {
-                              "type": "paragraph",
-                              "inlines": [
-                                {
-                                  "type": "text",
-                                  "text": "62,010.00 €"
-                                }
-                              ]
-                            }
-                          ]
-                        }
+                        "Subtotal",
+                        "62,010.00 €"
                       ]
                     },
                     {
                       "cells": [
-                        {
-                          "content": [
-                            {
-                              "type": "paragraph",
-                              "inlines": [
-                                {
-                                  "type": "text",
-                                  "text": "Partner discount 3 %"
-                                }
-                              ]
-                            }
-                          ]
-                        },
-                        {
-                          "content": [
-                            {
-                              "type": "paragraph",
-                              "inlines": [
-                                {
-                                  "type": "text",
-                                  "text": "−1,860.30 €"
-                                }
-                              ]
-                            }
-                          ]
-                        }
+                        "Partner discount 3 %",
+                        "−1,860.30 €"
                       ]
                     },
                     {
                       "cells": [
-                        {
-                          "content": [
-                            {
-                              "type": "paragraph",
-                              "inlines": [
-                                {
-                                  "type": "text",
-                                  "text": "VAT 19 %"
-                                }
-                              ]
-                            }
-                          ]
-                        },
-                        {
-                          "content": [
-                            {
-                              "type": "paragraph",
-                              "inlines": [
-                                {
-                                  "type": "text",
-                                  "text": "11,428.44 €"
-                                }
-                              ]
-                            }
-                          ]
-                        }
+                        "VAT 19 %",
+                        "11,428.44 €"
                       ]
                     },
                     {
                       "cells": [
-                        {
-                          "content": [
-                            {
-                              "type": "paragraph",
-                              "inlines": [
-                                {
-                                  "type": "text",
-                                  "text": "Total due"
-                                }
-                              ]
-                            }
-                          ]
-                        },
-                        {
-                          "content": [
-                            {
-                              "type": "paragraph",
-                              "inlines": [
-                                {
-                                  "type": "text",
-                                  "text": "71,578.14 €"
-                                }
-                              ]
-                            }
-                          ]
-                        }
+                        "Total due",
+                        "71,578.14 €"
                       ],
                       "style": {
                         "fontFamily": "bold",
@@ -2940,10 +1003,7 @@
           "type": "heading",
           "level": 2,
           "inlines": [
-            {
-              "type": "text",
-              "text": "Payment terms"
-            }
+            "Payment terms"
           ]
         },
         {
@@ -2958,10 +1018,7 @@
                 {
                   "type": "paragraph",
                   "inlines": [
-                    {
-                      "type": "text",
-                      "text": "Payment is due within 28 days of the issue date, without deduction."
-                    }
+                    "Payment is due within 28 days of the issue date, without deduction."
                   ]
                 }
               ]
@@ -2971,10 +1028,7 @@
                 {
                   "type": "paragraph",
                   "inlines": [
-                    {
-                      "type": "text",
-                      "text": "Transfer to IBAN DE89 3704 0044 0532 0130 00, BIC COBADEFFXXX."
-                    }
+                    "Transfer to IBAN DE89 3704 0044 0532 0130 00, BIC COBADEFFXXX."
                   ]
                 }
               ]
@@ -2984,10 +1038,7 @@
                 {
                   "type": "paragraph",
                   "inlines": [
-                    {
-                      "type": "text",
-                      "text": "Quote the invoice number INV-2026-0042 as the payment reference."
-                    }
+                    "Quote the invoice number INV-2026-0042 as the payment reference."
                   ]
                 }
               ]
@@ -2997,10 +1048,7 @@
                 {
                   "type": "paragraph",
                   "inlines": [
-                    {
-                      "type": "text",
-                      "text": "Late payments accrue interest of 9 percentage points above the base rate (§ 288 BGB)."
-                    }
+                    "Late payments accrue interest of 9 percentage points above the base rate (§ 288 BGB)."
                   ]
                 }
               ]
@@ -3015,38 +1063,23 @@
         {
           "type": "paragraph",
           "inlines": [
-            {
-              "type": "text",
-              "text": "Questions about this invoice? Write to "
-            },
+            "Questions about this invoice? Write to ",
             {
               "type": "link",
               "inlines": [
-                {
-                  "type": "text",
-                  "text": "billing@nordlicht.example"
-                }
+                "billing@nordlicht.example"
               ],
               "uri": "mailto:billing@nordlicht.example"
             },
-            {
-              "type": "text",
-              "text": " or visit "
-            },
+            " or visit ",
             {
               "type": "link",
               "inlines": [
-                {
-                  "type": "text",
-                  "text": "nordlicht.example/invoices"
-                }
+                "nordlicht.example/invoices"
               ],
               "uri": "https://nordlicht.example/invoices"
             },
-            {
-              "type": "text",
-              "text": "."
-            }
+            "."
           ]
         }
       ]

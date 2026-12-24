@@ -53,6 +53,6 @@ internal static class JsonPointer
     internal static string ReplaceLast(string pointer, string segment) =>
         pointer[..(pointer.LastIndexOf('/') + 1)] + Escape(segment);
 
-    private static string Escape(string segment) =>
+    internal static string Escape(string segment) =>
         segment.Replace("~", "~0", StringComparison.Ordinal).Replace("/", "~1", StringComparison.Ordinal);
 }

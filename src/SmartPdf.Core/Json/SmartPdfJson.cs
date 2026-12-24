@@ -25,7 +25,7 @@ public static class SmartPdfJson
     public static string ToJson(PdfDocument document)
     {
         ArgumentNullException.ThrowIfNull(document);
-        return JsonSerializer.Serialize(document, Document);
+        return ShorthandStrings.Collapse(JsonSerializer.Serialize(document, Document));
     }
 
     /// <summary>
@@ -37,7 +37,7 @@ public static class SmartPdfJson
     public static PdfDocument FromJson(string json)
     {
         ArgumentNullException.ThrowIfNull(json);
-        return JsonSerializer.Deserialize(json, Document) ?? throw new JsonException("The document must be a JSON object, not null.");
+        return JsonSerializer.Deserialize(ShorthandStrings.Expand(json), Document) ?? throw new JsonException("The document must be a JSON object, not null.");
     }
 
     /// <summary>
@@ -93,7 +93,8 @@ public static class SmartPdfJson
         {
             TypeInfoResolver = JsonTypeInfoResolver
                 .Combine(new NodeCollectionResolver(), SmartPdfJsonContext.Default)
-                .WithAddedModifier(RequireDiscriminator),
+                .WithAddedModifier(RequireDiscriminator)
+                .WithAddedModifier(ShorthandText.Accept),
         };
 
         options.Converters.Add(new LengthJsonConverter());

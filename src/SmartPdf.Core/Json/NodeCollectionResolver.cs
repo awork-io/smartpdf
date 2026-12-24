@@ -7,7 +7,7 @@ using SmartPdf.Core.Model;
 namespace SmartPdf.Core.Json;
 
 /// <summary>
-/// Contracts for <see cref="NodeList{T}"/> and <see cref="ResourceMap"/>. The built-in collection converters
+/// Contracts for <see cref="NodeList{T}"/>, <see cref="ResourceMap"/> and <see cref="StyleMap"/>. The built-in collection converters
 /// handle them, so error paths include the array index or resource name.
 /// </summary>
 internal sealed class NodeCollectionResolver : IJsonTypeInfoResolver
@@ -65,6 +65,14 @@ internal sealed class NodeCollectionResolver : IJsonTypeInfoResolver
             return List<ListItem>(options);
         }
 
+        if (type == typeof(StyleMap))
+        {
+            return JsonMetadataServices.CreateImmutableDictionaryInfo<StyleMap, string, TextStyle>(
+                options,
+                new JsonCollectionInfoValues<StyleMap>(),
+                CreateStyles);
+        }
+
         return type == typeof(ResourceMap)
             ? JsonMetadataServices.CreateImmutableDictionaryInfo<ResourceMap, string, ResourceSource>(
                 options,
@@ -101,6 +109,18 @@ internal sealed class NodeCollectionResolver : IJsonTypeInfoResolver
         }
 
         return ResourceMap.Create(array);
+    }
+
+    private static StyleMap CreateStyles(IEnumerable<KeyValuePair<string, TextStyle>> items)
+    {
+        var array = items.ToArray();
+        var index = Array.FindIndex(array, static item => item.Value is null);
+        if (index >= 0)
+        {
+            throw NullValue("Styles must not be null.", array[index].Key);
+        }
+
+        return StyleMap.Create(array);
     }
 
     private static JsonException NullValue(string message, string entry)

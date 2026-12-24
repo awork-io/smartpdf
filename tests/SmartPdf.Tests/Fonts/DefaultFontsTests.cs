@@ -1,0 +1,98 @@
+using System.Reflection;
+using SmartPdf.Core.Json;
+using SmartPdf.Core.Layout;
+using SmartPdf.Core.Model;
+using SmartPdf.Fonts;
+using SmartPdf.Tests.Layout;
+using Xunit;
+
+namespace SmartPdf.Tests.Fonts;
+
+public sealed class DefaultFontsTests
+{
+    private const string Regular = "NotoSans-Regular";
+    private const string Bold = "NotoSans-Bold";
+
+    private static readonly PdfDocument Hello = new()
+    {
+        Title = "Hello",
+        Language = "en",
+        Sections = [new Section { Content = [new Heading(1, "Hello"), new Paragraph(["from ", new Strong("SmartPdf")])] }],
+    };
+
+    [Fact]
+    [Spec("API-002/R4")]
+    public void Pdf_RendersRegularAndBoldTextWithoutAnySetup()
+    {
+        var result = Pdf.Render(Hello);
+        var fromJson = Pdf.RenderJson(SmartPdfJson.ToJson(Hello));
+
+        Assert.Empty(result.Diagnostics);
+        Assert.True(result.Pdf.Span.SequenceEqual(fromJson.Pdf.Span));
+        var boxes = result.Layout.Pages[0].Boxes;
+        Assert.Equal([Bold, Regular], boxes.Select(static b => b.Font!.PostScriptName));
+        Assert.Equal([Regular, Bold], Fonts(Hello, DefaultFonts.CreateRenderOptions(), block: 1));
+    }
+
+    [Fact]
+    [Spec("API-002/R4")]
+    public void HostSettings_KeepTheDefaultFonts()
+    {
+        var options = new RenderOptions { ResourceResolver = DenyAllResourceResolver.Instance };
+
+        Assert.True(Pdf.Render(Hello).Pdf.Span.SequenceEqual(Pdf.Render(Hello, options).Pdf.Span));
+    }
+
+    [Fact]
+    [Spec("API-002/R4")]
+    public void HostFont_IsNotMixedWithNotoBold()
+    {
+        var result = Pdf.Render(Hello, new RenderOptions { DefaultFont = TestFonts.DejaVuSansMono });
+
+        Assert.Empty(result.Diagnostics);
+        Assert.All(
+            result.Layout.Pages[0].Boxes,
+            static b => Assert.Equal(TestFonts.DejaVuSansMono.PostScriptName, b.Font!.PostScriptName));
+    }
+
+    [Fact]
+    [Spec("API-002/R4")]
+    public void NamedFontFamily_WinsOverTheBoldDefault()
+    {
+        var document = Hello with
+        {
+            Theme = new Theme { Text = new TextStyle { FontFamily = "mono" } },
+            Resources = [new("mono", ResourceSource.Inline(TestFonts.Bytes("DejaVuSansMono.ttf")))],
+        };
+
+        var mono = TestFonts.DejaVuSansMono.PostScriptName;
+        Assert.Equal([mono, mono], Fonts(document, DefaultFonts.CreateRenderOptions(), block: 1));
+        Assert.Equal([mono], Fonts(document, DefaultFonts.CreateRenderOptions(), block: 0));
+    }
+
+    [Fact]
+    [Spec("API-002/R5")]
+    public void OnlyTheFontPackageCarriesFonts()
+    {
+        var core = typeof(Length).Assembly;
+        var fonts = typeof(DefaultFonts).Assembly;
+
+        Assert.DoesNotContain(core.GetManifestResourceNames(), static n => n.EndsWith("tf", StringComparison.OrdinalIgnoreCase));
+        Assert.Equal(
+            ["SmartPdf.Fonts.NotoSans-Bold.ttf", "SmartPdf.Fonts.NotoSans-Regular.ttf"],
+            fonts.GetManifestResourceNames().Order(StringComparer.Ordinal));
+        Assert.All(
+            new[] { core, fonts, typeof(Pdf).Assembly },
+            static a => Assert.Contains(
+                a.GetCustomAttributes<AssemblyMetadataAttribute>(),
+                static m => m is { Key: "IsTrimmable", Value: "True" }));
+    }
+
+    // The PostScript names of the fonts of one block of body text, in order of appearance.
+    private static string[] Fonts(PdfDocument document, RenderOptions options, int block)
+    {
+        var fragments = Paginator.Layout(document, options, new DiagnosticBag());
+        var text = Assert.IsType<TextFragment>(fragments.Pages[0].Body[block]);
+        return [.. text.Lines.SelectMany(static l => l.Spans).Select(static s => s.Run.Font.PostScriptName)];
+    }
+}

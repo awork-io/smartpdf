@@ -69,11 +69,22 @@ internal static class InvoiceShowcase
             Conformance = [ConformanceProfile.PdfA2b, ConformanceProfile.PdfUA1],
             Theme = new Theme
             {
-                Text = new TextStyle { FontFamily = "regular", FontSize = Length.Pt(9.5), Color = Ink, LineHeight = 1.35 },
-                Heading1 = new TextStyle { FontFamily = "bold", FontSize = Length.Pt(26), LineHeight = 1.15 },
-                Heading2 = new TextStyle { FontFamily = "bold", FontSize = Length.Pt(12.5), Color = Navy },
+                Text = new TextStyle { FontFamily = "regular", FontSize = 9.5, Color = Ink, LineHeight = 1.35 },
+                Heading1 = new TextStyle { FontFamily = "bold", FontSize = 26, LineHeight = 1.15 },
+                Heading2 = new TextStyle { FontFamily = "bold", FontSize = 12.5, Color = Navy },
                 Strong = new TextStyle { FontFamily = "bold" },
                 Link = new TextStyle { Color = Color.Parse("#1D4ED8") },
+                Styles =
+                [
+                    new("brand", new TextStyle { FontFamily = "bold", FontSize = 19, Color = Color.White }),
+                    new("tagline", new TextStyle { FontSize = 9, Color = Sky }),
+                    new("sender", new TextStyle { FontSize = 8.5, Color = Sky }),
+                    new("number", new TextStyle { FontFamily = "bold", FontSize = 11, Color = Accent, Align = TextAlign.End }),
+                    new("label", new TextStyle { FontFamily = "bold", FontSize = 8, Color = Muted }),
+                    new("party", new TextStyle { FontFamily = "bold", FontSize = 10.5, Color = Navy }),
+                    new("detail", new TextStyle { FontSize = 8, Color = Muted }),
+                    new("footer", new TextStyle { FontSize = 7.5, Color = Muted }),
+                ],
             },
             Resources =
             [
@@ -89,19 +100,19 @@ internal static class InvoiceShowcase
                     Content =
                     [
                         Masthead(),
-                        new Spacer(Length.Pt(18)),
+                        new Spacer(18),
                         Parties(),
-                        new Spacer(Length.Pt(16)),
+                        new Spacer(16),
                         new Heading(2, "Services"),
-                        new Spacer(Length.Pt(6)),
+                        new Spacer(6),
                         LineItems(),
-                        new Spacer(Length.Pt(12)),
+                        new Spacer(12),
                         Totals(subtotal, discount, tax),
-                        new Spacer(Length.Pt(14)),
+                        new Spacer(14),
                         new Heading(2, "Payment terms"),
-                        new Spacer(Length.Pt(4)),
+                        new Spacer(4),
                         Terms(),
-                        new Spacer(Length.Pt(10)),
+                        new Spacer(10),
                         new Paragraph(
                         [
                             "Questions about this invoice? Write to ",
@@ -122,27 +133,27 @@ internal static class InvoiceShowcase
         [
             new Column(
             [
-                Text("Nordlicht Studio", 19, Color.White, "bold"),
-                Text("Design and engineering for digital products", 9, Sky),
-                new Spacer(Length.Pt(10)),
-                Text("Speicherstadt 12 · 20457 Hamburg · Germany", 8.5, Sky),
-                Text("VAT ID DE 318 442 907", 8.5, Sky),
+                new Paragraph("Nordlicht Studio") { StyleName = "brand" },
+                new Paragraph("Design and engineering for digital products") { StyleName = "tagline" },
+                new Spacer(10),
+                new Paragraph("Speicherstadt 12 · 20457 Hamburg · Germany") { StyleName = "sender" },
+                new Paragraph("VAT ID DE 318 442 907") { StyleName = "sender" },
             ]),
             new Column(
             [
                 new Heading(1, "Invoice") { Style = new TextStyle { Color = Color.White, Align = TextAlign.End } },
-                Text("INV-2026-0042", 11, Accent, "bold", TextAlign.End),
-                new Spacer(Length.Pt(6)),
-                Text("Amount due by 15 January 2027", 8.5, Sky, align: TextAlign.End),
+                new Paragraph("INV-2026-0042") { StyleName = "number" },
+                new Spacer(6),
+                new Paragraph("Amount due by 15 January 2027") { StyleName = "sender", Style = new TextStyle { Align = TextAlign.End } },
             ]),
-        ]) { Gap = Length.Pt(16) },
+        ]) { Gap = 16 },
     ])
     {
         Style = new BoxStyle
         {
             Background = Navy,
-            CornerRadius = Length.Pt(10),
-            Padding = Edges.Symmetric(Length.Pt(18), Length.Pt(20)),
+            CornerRadius = 10,
+            Padding = Edges.Symmetric(18, 20),
         },
     };
 
@@ -150,16 +161,16 @@ internal static class InvoiceShowcase
     [
         new Column(
         [
-            Text("BILLED TO", 8, Muted, "bold"),
-            new Spacer(Length.Pt(3)),
-            Text("Aurora Logistics AG", 10.5, Navy, "bold"),
+            new Paragraph("BILLED TO") { StyleName = "label" },
+            new Spacer(3),
+            new Paragraph("Aurora Logistics AG") { StyleName = "party" },
             new Paragraph("Accounts Payable\nHafenstraße 48\n28217 Bremen\nGermany"),
         ]),
         new Column(
         [
-            Text("PROJECT", 8, Muted, "bold"),
-            new Spacer(Length.Pt(3)),
-            Text("Customer portal 2.0", 10.5, Navy, "bold"),
+            new Paragraph("PROJECT") { StyleName = "label" },
+            new Spacer(3),
+            new Paragraph("Customer portal 2.0") { StyleName = "party" },
             new Paragraph("Purchase order AL-88213\nContact: Jana Petersen\nSeptember to December 2026"),
         ]),
         new Table(
@@ -174,14 +185,14 @@ internal static class InvoiceShowcase
             HeaderColumns = 1,
             Style = new TableStyle
             {
-                CellPadding = Edges.Symmetric(Length.Pt(3), Length.Pt(2)),
-                RowBorder = new Border { Width = Length.Pt(0.5), Color = Line },
+                CellPadding = Edges.Symmetric(3, 2),
+                RowBorder = new Border { Width = 0.5, Color = Line },
                 HeaderText = new TextStyle { Color = Muted },
             },
         },
     ])
     {
-        Gap = Length.Pt(18),
+        Gap = 18,
     };
 
     private static Table LineItems() => new(
@@ -192,7 +203,7 @@ internal static class InvoiceShowcase
             (index + 1).ToString(CultureInfo.InvariantCulture),
             item.Detail.Length == 0
                 ? new TableCell(item.Title)
-                : new TableCell([new Paragraph(item.Title), Text(item.Detail, 8, Muted)]),
+                : new TableCell([new Paragraph(item.Title), new Paragraph(item.Detail) { StyleName = "detail" }]),
             item.Quantity.ToString(CultureInfo.InvariantCulture),
             Money(item.Price),
             Money(item.Quantity * item.Price),
@@ -210,12 +221,12 @@ internal static class InvoiceShowcase
         ],
         Style = new TableStyle
         {
-            CellPadding = Edges.Symmetric(Length.Pt(4.5), Length.Pt(6)),
+            CellPadding = Edges.Symmetric(4.5, 6),
             HeaderBackground = Color.Parse("#E6EDF7"),
             AlternateRowBackground = Tint,
-            RowBorder = new Border { Width = Length.Pt(0.5), Color = Line },
-            Border = new Border { Width = Length.Pt(0.75), Color = Line },
-            HeaderText = new TextStyle { FontFamily = "bold", FontSize = Length.Pt(8.5), Color = Navy },
+            RowBorder = new Border { Width = 0.5, Color = Line },
+            Border = new Border { Width = 0.75, Color = Line },
+            HeaderText = new TextStyle { FontFamily = "bold", FontSize = 8.5, Color = Navy },
         },
     };
 
@@ -231,7 +242,7 @@ internal static class InvoiceShowcase
                 new TableRow(["VAT 19 %", Money(tax)]),
                 new TableRow(["Total due", Money(subtotal - discount + tax)])
                 {
-                    Style = new TextStyle { FontFamily = "bold", FontSize = Length.Pt(12.5), Color = Navy },
+                    Style = new TextStyle { FontFamily = "bold", FontSize = 12.5, Color = Navy },
                 },
             ])
             {
@@ -239,18 +250,18 @@ internal static class InvoiceShowcase
                 HeaderColumns = 1,
                 Style = new TableStyle
                 {
-                    CellPadding = Edges.Symmetric(Length.Pt(3.5), Length.Pt(4)),
-                    RowBorder = new Border { Width = Length.Pt(0.5), Color = Color.Parse("#C7D2E0") },
+                    CellPadding = Edges.Symmetric(3.5, 4),
+                    RowBorder = new Border { Width = 0.5, Color = Color.Parse("#C7D2E0") },
                 },
             },
         ])
         {
             Style = new BoxStyle
             {
-                Width = Length.Pt(250),
+                Width = 250,
                 Background = Color.Parse("#EDF2F9"),
-                CornerRadius = Length.Pt(8),
-                Padding = Edges.Symmetric(Length.Pt(8), Length.Pt(10)),
+                CornerRadius = 8,
+                Padding = Edges.Symmetric(8, 10),
             },
         },
     ])
@@ -271,23 +282,18 @@ internal static class InvoiceShowcase
 
     private static Column Footer() => new(
     [
-        new Divider { Color = Line, Thickness = Length.Pt(0.75) },
-        new Spacer(Length.Pt(6)),
+        new Divider { Color = Line, Thickness = 0.75 },
+        new Spacer(6),
         new Row(
         [
-            Text("Nordlicht Studio GmbH · Amtsgericht Hamburg HRB 000000", 7.5, Muted),
+            new Paragraph("Nordlicht Studio GmbH · Amtsgericht Hamburg HRB 000000") { StyleName = "footer" },
             new Paragraph(["Page ", new PageNumber(), " of ", new PageCount()])
             {
-                Style = new TextStyle { FontSize = Length.Pt(7.5), Color = Muted, Align = TextAlign.End },
+                StyleName = "footer",
+                Style = new TextStyle { Align = TextAlign.End },
             },
         ]),
     ]);
-
-    private static Paragraph Text(string text, double size, Color color, string? font = null, TextAlign? align = null) =>
-        new(text)
-        {
-            Style = new TextStyle { FontFamily = font, FontSize = Length.Pt(size), Color = color, Align = align },
-        };
 
     private static string Money(decimal amount) => amount.ToString("N2", CultureInfo.InvariantCulture) + " €";
 

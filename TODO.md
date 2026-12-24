@@ -29,13 +29,11 @@
 - [x] **M4 — Embedded Files /AF, PDF/A-3b, PDF 2.0, PDF/A-4 & PDF/UA-2 (`CNF-002`)** *(this commit)*
   - `CNF-002` (`verified`): `PdfDocument.Attachments` (`/Filespec`, `/EF`, `/AF`, `/AFRelationship`, pure-C# MD5 `/CheckSum`), `PdfA3b`, `PdfA4`, `PdfUA2` (PDF 2.0 + `http://iso.org/pdf2/ssn` namespaces + XMP extension schemas), verified with `veraPDF` `3b`, `4`, `ua2` (0 failed rules) and `qpdf --check`.
 
+- [x] **API Polish & Zero-Config Experience (`API-002`)** *(this commit)*
+  - `API-002` (`verified`): JSON string shorthand (`inlines`, `cells`, `"text"`), implicit `double` → `Length`, `Theme.Styles` + `StyleName`, `SmartPdf.Fonts.Default` and the `SmartPdf` package (`Pdf.Render` / `Pdf.RenderJson`), verified with `qpdf` and `veraPDF 2b + ua1`.
+
 ## Next Up (Active Queue)
 
-- [ ] **API Polish & Zero-Config Experience (`API-002`)**
-  - Compact agent-friendly JSON shorthand (plain strings inside `inlines`/`cells` and `"text"` shorthand on `paragraph`/`heading`/`cell`).
-  - Implicit `double` → `Length` (points) in C# alongside `Length.Mm(...)` / `Length.In(...)`.
-  - Named styles in `Theme.Styles` (`StyleName` on text/block nodes) so C# and JSON stay DRY.
-  - `SmartPdf.Fonts.Default` (bundled OFL Noto Sans Regular + Bold) + `SmartPdf` zero-config metapackage.
 - [ ] **M4-B — Factur-X / ZUGFeRD XMP Extension Schema (`fx:` metadata) + Mustang Validator**
 - [ ] **M5 — Security & AcroForms (`COS-002`, `DOC-003`)**
   - AES-256 encryption (PDF 2.0), AcroForms with appearance streams.
@@ -48,7 +46,7 @@
 - Second showcase: a multi-page executive report in `tests/corpus/`.
 - Tables: split a row taller than a page, footer rows (`TFoot`), captions, vertical alignment.
 - Links to headings inside the document, and underlines.
-- Decide default OFL font family for `SmartPdf.Fonts.Default` metapackage (`SmartPdf`).
+- `SmartPdf.Fonts.Default`: the Bold face (2.000, 2015) is older than Regular (2.007); take both from one Noto release.
 - JPEG follow-up: set `/ColorTransform 0` for rare RGB JPEGs with no Adobe APP14 marker and `R`/`G`/`B` component IDs.
 - PNG follow-up: read optional PNG `eXIf` orientation chunk.
 - Add `SmartPdf.Core` preflight warning when a font has `IsRestrictedLicense` set outside PDF/A mode.

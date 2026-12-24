@@ -1,16 +1,7 @@
 <Project Sdk="Microsoft.NET.Sdk">
   <PropertyGroup>
-    <IsAotCompatible>true</IsAotCompatible>
-    <EnableTrimAnalyzer>true</EnableTrimAnalyzer>
-    <EnableAotAnalyzer>true</EnableAotAnalyzer>
-    <EnableSingleFileAnalyzer>true</EnableSingleFileAnalyzer>
-    <GenerateDocumentationFile>true</GenerateDocumentationFile>
     <Description>Pure managed .NET PDF creation engine — declarative AST, JSON parity, and validator-driven PDF standard coverage.</Description>
   </PropertyGroup>
-  <ItemGroup>
-    <!-- Makes the platform analyzer (CA1416) fail the build on APIs that browser-wasm does not support. -->
-    <SupportedPlatform Include="browser" />
-  </ItemGroup>
   <ItemGroup>
     <!-- CC0 profile, see NOTICE. -->
     <EmbeddedResource Include="Document\sRGB-v2-magic.icc" LogicalName="SmartPdf.Core.Document.sRGB.icc" />

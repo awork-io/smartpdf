@@ -37,4 +37,7 @@ public sealed record Theme
 
     /// <summary>Style of links; they are blue if no color is set.</summary>
     public TextStyle? Link { get; init; }
+
+    /// <summary>Named styles. A text node picks one with its <c>StyleName</c>.</summary>
+    public StyleMap Styles { get; init => field = value ?? []; } = [];
 }

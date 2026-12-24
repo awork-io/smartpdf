@@ -9,8 +9,8 @@ Ship few NuGet packages. Split a package only when a component has different dep
 | Package | Contents | Why separate |
 |---|---|---|
 | `SmartPdf.Core` | Full engine: COS, Fonts, Text, Imaging, Content, Document, Conformance, Layout, Model, JSON, Diagnostics | Single assembly; avoids freezing premature `public` internal seams. Zero non-BCL dependencies. |
-| `SmartPdf.Fonts.Default` *(planned)* | One bundled OFL font family | Keeps font binaries and OFL license separate from the Apache-2.0 engine. |
-| `SmartPdf` *(planned)* | Metapackage (`SmartPdf.Core` + `SmartPdf.Fonts.Default`) | Zero-config "hello world" experience. |
+| `SmartPdf.Fonts.Default` | Noto Sans Regular and Bold (SIL OFL 1.1) | Keeps font binaries and OFL license separate from the Apache-2.0 engine. |
+| `SmartPdf` | `SmartPdf.Core` + `SmartPdf.Fonts.Default` and the `Pdf.Render` entry point | Zero-config "hello world" experience. |
 | `SmartPdf.Signatures` *(M6)* | PAdES digital signatures | Depends on `System.Security.Cryptography.Pkcs` (not available on all targets). |
 | `SmartPdf.Svg` *(M6)* | SVG-to-Canvas display list importer | Independent long-tail feature set. |
 

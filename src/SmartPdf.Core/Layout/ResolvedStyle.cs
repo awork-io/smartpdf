@@ -23,6 +23,9 @@ public sealed record ResolvedStyle
     /// <summary>Horizontal alignment.</summary>
     public TextAlign Align { get; init; }
 
+    // Headings and strong text: without a font family they use the bold default font.
+    internal bool Bold { get; init; }
+
     // Where the font family was set, for diagnostics.
     internal string? FontFamilyPath { get; init; }
 }

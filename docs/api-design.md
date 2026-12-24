@@ -10,9 +10,9 @@ SmartPdf is designed to be **equally ergonomic for C# developers and AI coding a
 4. **No CSS engine.** Styling has three clear levels and zero selectors:
    - Text properties (`FontFamily`, `FontSize`, `Color`, `LineHeight`, `LetterSpacing`) inherit down the tree; box properties (`Padding`, `Margin`, `Border`, `Background`) never inherit.
    - `Theme` sets defaults per semantic node type.
-   - Named styles and inline overrides win last.
+   - Named styles (`Theme.Styles`, picked with `StyleName`) win over the theme and inherited styles; inline `Style` overrides win last.
    - Style properties are nullable (`null` = inherit); resolved values live in a separate non-nullable `ResolvedStyle` shown in `LayoutReport`.
-5. **Typed units.** `Length` struct (`Length.Pt(12)`, `Length.Mm(20)`, `Length.In(1)`). In JSON, a number means points (`12`) and a string supports units (`"20mm"`). Table columns use `TableTrack.Fr(1)`, `TableTrack.Pt(80)`, `TableTrack.Auto`; in JSON `"1fr"`, `80`, `"auto"` or `{"width": "1fr", "align": "End"}`.
+5. **Typed units.** `Length` struct (`Length.Mm(20)`, `Length.In(1)`); a C# `double` converts to points (`FontSize = 9.5`). In JSON, a number means points (`12`) and a string supports units (`"20mm"`). Table columns use `TableTrack.Fr(1)`, `TableTrack.Pt(80)`, `TableTrack.Auto`; in JSON `"1fr"`, `80`, `"auto"` or `{"width": "1fr", "align": "End"}`.
 6. **Semantic nodes drive PDF/UA tagging.**
    - Tagged nodes: `Heading`, `Paragraph`, `List`, `Table`, `Figure` / `Image`, `Link`, `Strong`, `Emphasis`, `Code`.
    - Layout-only containers (no structure tag): `Row`, `Column`, `Box`, `Spacer`.
@@ -66,6 +66,7 @@ RenderResult result = SmartPdfRenderer.Render(doc);
 ## JSON Parity & Schema Contract
 
 - Polymorphic nodes use a `"type"` discriminator over a closed hierarchy.
+- JSON shorthand is another spelling of the same records, not a second model: a string in `inlines` is a text run, a string in `cells` is a cell, and `"text"` replaces `inlines` or `content` on paragraphs, headings, list items and cells. `ToJson` writes the string forms.
 - C# records are the single source of truth. `schema/smartpdf.schema.json` is generated from the C# model and **drift-tested in CI**.
 - **Parity invariant:** `Render(doc).Pdf` and `Render(FromJson(ToJson(doc))).Pdf` must produce **byte-identical** output.
 

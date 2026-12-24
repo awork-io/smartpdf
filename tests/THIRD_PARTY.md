@@ -1,8 +1,8 @@
 # Third-Party Test Attribution
 
 SmartPdf tests may port test cases from permissively licensed projects. No third-party source code ships in `src/`;
-the bundled third-party data (a CC0 sRGB ICC profile and tables generated from the Unicode Character Database) is
-listed in [`NOTICE`](../NOTICE).
+the bundled third-party data (a CC0 sRGB ICC profile, tables generated from the Unicode Character Database and the
+Noto Sans fonts) is listed in [`NOTICE`](../NOTICE).
 
 ## typst/pdf-writer
 
@@ -25,7 +25,8 @@ where SmartPdf serializes differently (compact dictionaries, parentheses always 
 ## Test fonts (`tests/fixtures/fonts/`)
 
 Unmodified copies taken from the `assets/fonts` folder (and `assets/svg_fonts` for the bold face) of <https://github.com/LaurenzV/krilla>
-at commit `8b288fdbc79a672290dbe133789a09bb86d6a87e`. Test-only; not shipped in any package.
+at commit `8b288fdbc79a672290dbe133789a09bb86d6a87e`. Test-only, except that the two Noto Sans files also ship in
+`SmartPdf.Fonts.Default` (see [`NOTICE`](../NOTICE)).
 
 | File | Copyright | License |
 |---|---|---|

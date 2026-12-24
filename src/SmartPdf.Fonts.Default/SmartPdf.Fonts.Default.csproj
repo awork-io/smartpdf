@@ -1,0 +1,16 @@
+<Project Sdk="Microsoft.NET.Sdk">
+  <PropertyGroup>
+    <RootNamespace>SmartPdf.Fonts</RootNamespace>
+    <Description>Noto Sans Regular and Bold for SmartPdf. Code under Apache-2.0, fonts under SIL OFL 1.1.</Description>
+    <PackageLicenseExpression>Apache-2.0 AND OFL-1.1</PackageLicenseExpression>
+  </PropertyGroup>
+  <ItemGroup>
+    <ProjectReference Include="..\SmartPdf.Core\SmartPdf.Core.csproj" />
+  </ItemGroup>
+  <ItemGroup>
+    <EmbeddedResource Include="Fonts\NotoSans-Regular.ttf" LogicalName="SmartPdf.Fonts.NotoSans-Regular.ttf" />
+    <EmbeddedResource Include="Fonts\NotoSans-Bold.ttf" LogicalName="SmartPdf.Fonts.NotoSans-Bold.ttf" />
+    <!-- The OFL requires its copyright notices and text to travel with the fonts. -->
+    <None Include="Fonts\OFL.txt" Pack="true" PackagePath="" />
+  </ItemGroup>
+</Project>

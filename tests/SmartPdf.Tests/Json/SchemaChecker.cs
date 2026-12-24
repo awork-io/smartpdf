@@ -24,6 +24,13 @@ internal static class SchemaChecker
                     }
 
                     break;
+                case "oneOf":
+                    if (rule.EnumerateArray().Count(option => Matches(root, option, value)) != 1)
+                    {
+                        errors.Add($"{path}: does not match exactly one oneOf option");
+                    }
+
+                    break;
                 case "type" when !HasType(value, rule.GetString()!):
                     errors.Add($"{path}: expected {rule.GetString()}, got {value.ValueKind}");
                     break;

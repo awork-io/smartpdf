@@ -1,6 +1,8 @@
 <Solution>
   <Folder Name="/src/">
+    <Project Path="src/SmartPdf/SmartPdf.csproj" />
     <Project Path="src/SmartPdf.Core/SmartPdf.Core.csproj" />
+    <Project Path="src/SmartPdf.Fonts.Default/SmartPdf.Fonts.Default.csproj" />
   </Folder>
   <Folder Name="/tests/">
     <Project Path="tests/SmartPdf.Tests/SmartPdf.Tests.csproj" />

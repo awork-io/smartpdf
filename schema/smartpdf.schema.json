@@ -319,8 +319,18 @@
         "inlines": {
           "type": "array",
           "items": {
-            "$ref": "#/$defs/InlineNode"
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "$ref": "#/$defs/InlineNode"
+              }
+            ]
           }
+        },
+        "styleName": {
+          "type": "string"
         }
       },
       "required": [
@@ -359,11 +369,21 @@
         "inlines": {
           "type": "array",
           "items": {
-            "$ref": "#/$defs/InlineNode"
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "$ref": "#/$defs/InlineNode"
+              }
+            ]
           }
         },
         "style": {
           "$ref": "#/$defs/TextStyle"
+        },
+        "styleName": {
+          "type": "string"
         },
         "keepTogether": {
           "type": "boolean"
@@ -373,12 +393,26 @@
         },
         "breakBefore": {
           "type": "boolean"
+        },
+        "text": {
+          "type": "string"
         }
       },
       "required": [
         "type",
-        "level",
-        "inlines"
+        "level"
+      ],
+      "oneOf": [
+        {
+          "required": [
+            "inlines"
+          ]
+        },
+        {
+          "required": [
+            "text"
+          ]
+        }
       ],
       "additionalProperties": false
     },
@@ -476,13 +510,23 @@
         "inlines": {
           "type": "array",
           "items": {
-            "$ref": "#/$defs/InlineNode"
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "$ref": "#/$defs/InlineNode"
+              }
+            ]
           }
         },
         "uri": {
           "type": "string"
         },
         "alt": {
+          "type": "string"
+        },
+        "styleName": {
           "type": "string"
         }
       },
@@ -544,10 +588,22 @@
           "items": {
             "$ref": "#/$defs/BlockNode"
           }
+        },
+        "text": {
+          "type": "string"
         }
       },
-      "required": [
-        "content"
+      "oneOf": [
+        {
+          "required": [
+            "content"
+          ]
+        },
+        {
+          "required": [
+            "text"
+          ]
+        }
       ],
       "additionalProperties": false
     },
@@ -626,11 +682,21 @@
         "inlines": {
           "type": "array",
           "items": {
-            "$ref": "#/$defs/InlineNode"
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "$ref": "#/$defs/InlineNode"
+              }
+            ]
           }
         },
         "style": {
           "$ref": "#/$defs/TextStyle"
+        },
+        "styleName": {
+          "type": "string"
         },
         "keepTogether": {
           "type": "boolean"
@@ -640,11 +706,25 @@
         },
         "breakBefore": {
           "type": "boolean"
+        },
+        "text": {
+          "type": "string"
         }
       },
       "required": [
-        "type",
-        "inlines"
+        "type"
+      ],
+      "oneOf": [
+        {
+          "required": [
+            "inlines"
+          ]
+        },
+        {
+          "required": [
+            "text"
+          ]
+        }
       ],
       "additionalProperties": false
     },
@@ -744,8 +824,18 @@
         "inlines": {
           "type": "array",
           "items": {
-            "$ref": "#/$defs/InlineNode"
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "$ref": "#/$defs/InlineNode"
+              }
+            ]
           }
+        },
+        "styleName": {
+          "type": "string"
         }
       },
       "required": [
@@ -817,10 +907,22 @@
         },
         "style": {
           "$ref": "#/$defs/TextStyle"
+        },
+        "text": {
+          "type": "string"
         }
       },
-      "required": [
-        "content"
+      "oneOf": [
+        {
+          "required": [
+            "content"
+          ]
+        },
+        {
+          "required": [
+            "text"
+          ]
+        }
       ],
       "additionalProperties": false
     },
@@ -830,7 +932,14 @@
         "cells": {
           "type": "array",
           "items": {
-            "$ref": "#/$defs/TableCell"
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "$ref": "#/$defs/TableCell"
+              }
+            ]
           }
         },
         "background": {
@@ -928,6 +1037,9 @@
         },
         "style": {
           "$ref": "#/$defs/TextStyle"
+        },
+        "styleName": {
+          "type": "string"
         }
       },
       "required": [
@@ -995,6 +1107,12 @@
         },
         "link": {
           "$ref": "#/$defs/TextStyle"
+        },
+        "styles": {
+          "type": "object",
+          "additionalProperties": {
+            "$ref": "#/$defs/TextStyle"
+          }
         }
       },
       "additionalProperties": false

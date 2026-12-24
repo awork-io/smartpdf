@@ -97,7 +97,7 @@ public sealed class RoundTripTests
     [InlineData("""{"title":"t","language":"en","sections":[{"content":[{"inlines":[]}]}]}""", "/sections/0/content/0")]
     [InlineData("""{"title":"t","language":"en","sections":[{"content":[{"type":"table"}]}]}""", "/sections/0/content/0")]
     [InlineData("""{"title":"t","language":"en","sections":[{"content":[{"type":"paragraph"}]}]}""", "/sections/0/content/0")]
-    [InlineData("""{"title":"t","language":"en","sections":[{"content":[{"type":"paragraph","inlines":["x"]}]}]}""", "/sections/0/content/0/inlines/0")]
+    [InlineData("""{"title":"t","language":"en","sections":[{"content":[{"type":"paragraph","inlines":[1]}]}]}""", "/sections/0/content/0/inlines/0")]
     [InlineData("""{"title":"t","language":"en","sections":[{"content":[{"type":"image","resourceName":"a"}]}]}""", "/sections/0/content/0")]
     [InlineData("""{"title":"t","language":"en","sections":[{"content":[{"type":"spacer","size":"3px"}]}]}""", "/sections/0/content/0/size")]
     [InlineData("""{"title":"t","language":"en","sections":[{"page":{"size":"B9"}}]}""", "/sections/0/page/size")]

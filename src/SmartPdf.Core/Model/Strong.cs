@@ -17,4 +17,7 @@ public sealed record Strong(NodeList<InlineNode> Inlines) : InlineNode
         : this([new TextRun(text)])
     {
     }
+
+    /// <summary>Name of a style in <see cref="Theme.Styles"/>. It wins over the theme and inherited styles.</summary>
+    public string? StyleName { get; init; }
 }

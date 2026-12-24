@@ -71,7 +71,8 @@ public sealed class SchemaTests
         var definitions = schema.RootElement.GetProperty("$defs");
 
         Assert.Equal(["title", "language"], Required(schema.RootElement));
-        Assert.Equal(["type", "level", "inlines"], Required(definitions.GetProperty("Heading")).OrderBy(Order));
+        Assert.Equal(["type", "level"], Required(definitions.GetProperty("Heading")).OrderBy(Order));
+        Assert.Equal(["inlines", "text"], definitions.GetProperty("Heading").GetProperty("oneOf").EnumerateArray().SelectMany(Required));
         Assert.Equal(["type", "resourceName", "alt"], Required(definitions.GetProperty("Image")).OrderBy(Order));
         Assert.Empty(Required(definitions.GetProperty("Section")));
 

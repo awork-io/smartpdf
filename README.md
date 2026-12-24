@@ -2,6 +2,31 @@
 
 A **100% pure managed .NET** PDF creation library with an agent-friendly declarative AST, 1:1 JSON parity, and validator-driven coverage of modern PDF standards.
 
+## Quick Start
+
+Reference `src/SmartPdf` (engine plus Noto Sans Regular and Bold). No font setup:
+
+```csharp
+using SmartPdf;
+using SmartPdf.Core.Model;
+
+var doc = new PdfDocument { Title = "Hello", Language = "en", Sections = [new() { Content =
+    [new Heading(1, "Hello"), new Paragraph(["Made with ", new Strong("SmartPdf"), "."])] }] };
+File.WriteAllBytes("hello.pdf", Pdf.Render(doc).Pdf.ToArray());
+```
+
+The same document as JSON, for `Pdf.RenderJson(json)`:
+
+```json
+{"title": "Hello", "language": "en", "sections": [{"content": [
+  {"type": "heading", "level": 1, "text": "Hello"},
+  {"type": "paragraph", "inlines": ["Made with ", {"type": "strong", "inlines": ["SmartPdf"]}, "."]}
+]}]}
+```
+
+For archival and accessible output, set `Conformance = [ConformanceProfile.PdfA2b, ConformanceProfile.PdfUA1]`
+(namespace `SmartPdf.Core.Conformance`). Problems with the document are returned in `Diagnostics`, not thrown.
+
 ## Principles
 
 - **Pure managed .NET (BCL only):** Zero native binaries (no SkiaSharp, HarfBuzz, libpng, or QPDF at runtime). NativeAOT-compatible, runs anywhere .NET runs.

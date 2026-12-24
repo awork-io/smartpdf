@@ -1,3 +1,4 @@
+using SmartPdf.Core.Json;
 using SmartPdf.Core.Model;
 
 namespace SmartPdf.Core.Layout;
@@ -27,9 +28,10 @@ internal static class StyleResolver
             5 => (11, theme?.Heading5),
             _ => (10, theme?.Heading6),
         };
-        var style = Apply(new ResolvedStyle(), theme?.Text, "/theme/text", diagnostics) with { FontSize = Length.Pt(size) };
+        var style = Apply(new ResolvedStyle { Bold = true }, theme?.Text, "/theme/text", diagnostics) with { FontSize = Length.Pt(size) };
         style = Apply(style, themed, $"/theme/heading{level}", diagnostics);
         style = Inherit(style, inherited, diagnostics);
+        style = Named(style, theme, heading.StyleName, path, diagnostics);
         return Apply(style, heading.Style, path + "/style", diagnostics);
     }
 
@@ -43,7 +45,30 @@ internal static class StyleResolver
         var style = Apply(new ResolvedStyle(), theme?.Text, "/theme/text", diagnostics);
         style = Apply(style, theme?.Paragraph, "/theme/paragraph", diagnostics);
         style = Inherit(style, inherited, diagnostics);
+        style = Named(style, theme, paragraph.StyleName, path, diagnostics);
         return Apply(style, paragraph.Style, path + "/style", diagnostics);
+    }
+
+    internal static ResolvedStyle Strong(ResolvedStyle inherited, Theme? theme, DiagnosticBag diagnostics) =>
+        Apply(inherited with { Bold = true }, theme?.Strong, "/theme/strong", diagnostics);
+
+    /// <summary>Applies the style that the node at <paramref name="path"/> names, if it names one.</summary>
+    internal static ResolvedStyle Named(ResolvedStyle inherited, Theme? theme, string? name, string path, DiagnosticBag diagnostics)
+    {
+        if (name is null)
+        {
+            return inherited;
+        }
+
+        if (theme is null || !theme.Styles.TryGetValue(name, out var style))
+        {
+            diagnostics.Error(
+                "SPDF-STY-001", path + "/styleName", $"There is no style named '{name}'.",
+                "Add it to Theme.Styles or remove the style name.", "API-002/R3");
+            return inherited;
+        }
+
+        return Apply(inherited, style, "/theme/styles/" + JsonPointer.Escape(name), diagnostics);
     }
 
     internal static ResolvedStyle Link(ResolvedStyle inherited, Theme? theme, DiagnosticBag diagnostics) =>

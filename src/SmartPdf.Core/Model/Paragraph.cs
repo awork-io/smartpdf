@@ -20,4 +20,7 @@ public sealed record Paragraph(NodeList<InlineNode> Inlines) : BlockNode
 
     /// <summary>Text style overrides.</summary>
     public TextStyle? Style { get; init; }
+
+    /// <summary>Name of a style in <see cref="Theme.Styles"/>. It wins over the theme and inherited styles.</summary>
+    public string? StyleName { get; init; }
 }
