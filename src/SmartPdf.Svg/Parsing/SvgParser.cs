@@ -36,6 +36,9 @@ internal sealed class SvgParser
     private double _viewWidth;
     private double _viewHeight;
 
+    // Created once the viewport is known.
+    private SvgGradientResolver _gradients = null!;
+
     private double Diagonal => Math.Sqrt(((_viewWidth * _viewWidth) + (_viewHeight * _viewHeight)) / 2);
 
     internal static SvgGraphic Parse(string svg) => new SvgParser().Run(svg);
@@ -81,6 +84,7 @@ internal sealed class SvgParser
             return Empty();
         }
 
+        _gradients = new SvgGradientResolver(_ids, _diagnostics, Properties, _viewWidth, _viewHeight);
         var properties = Properties(root, path);
         List<SvgCommand> commands = [];
         if (properties.GetValueOrDefault("display") != "none")
@@ -232,7 +236,8 @@ internal sealed class SvgParser
         var name = element.Name.LocalName;
         switch (name)
         {
-            case "title" or "desc" or "metadata":
+            // Gradients paint nothing by themselves; they are read when a fill refers to them.
+            case "title" or "desc" or "metadata" or "linearGradient" or "radialGradient":
                 return;
             case "defs":
                 Definitions(element, path);
@@ -308,7 +313,7 @@ internal sealed class SvgParser
         foreach (var element in definitions.Descendants().Where(IsSvg).Take(MaximumElements))
         {
             var name = element.Name.LocalName;
-            if (name is "filter" or "mask" or "clipPath" or "linearGradient" or "radialGradient" or "pattern" or "marker" or "style" or "script" or "foreignObject" or "symbol")
+            if (name is "filter" or "mask" or "clipPath" or "pattern" or "marker" or "style" or "script" or "foreignObject" or "symbol")
             {
                 Dropped(name, $"{path}/{name}");
             }
@@ -397,7 +402,7 @@ internal sealed class SvgParser
         }
 
         // A line encloses nothing, so it has no fill. A transform that flattens everything draws nothing.
-        var fill = name == "line" ? null : Fill(style);
+        var fill = name == "line" ? null : Fill(style, outline.Segments);
         var stroke = Stroke(style);
         var determinant = (transform.A * transform.D) - (transform.B * transform.C);
         if (!style.Visible || (fill is null && stroke is null) || !outline.DrawsSomething || Math.Abs(determinant) < 1e-12)
@@ -478,8 +483,14 @@ internal sealed class SvgParser
         }
     }
 
-    private static SvgFill? Fill(SvgStyle style)
+    private SvgFill? Fill(SvgStyle style, IReadOnlyList<SvgPathSegment> segments)
     {
+        if (style.Fill.Gradient is { } gradient && style.FillOpacity > 0
+            && _gradients.TryFill(gradient, segments, style.FillOpacity, style.FillRule, out var fill))
+        {
+            return fill;
+        }
+
         var color = style.Fill.IsCurrentColor ? style.Color : style.Fill.Color;
         return color is { A: > 0 } paint && style.FillOpacity > 0
             ? new SvgFill(Color.Rgb(paint.R, paint.G, paint.B), style.FillOpacity * paint.A / 255, style.FillRule)
@@ -629,11 +640,7 @@ internal sealed class SvgParser
     {
         if (value.StartsWith("url(", StringComparison.OrdinalIgnoreCase))
         {
-            // Gradients and patterns are not supported. SVG allows a fallback color after the reference.
-            _diagnostics.Warning(SvgDiagnosticCollector.DroppedFeature, path, $"{name} \"{value}\" refers to a gradient or pattern, which is not supported.", "Use a solid color.");
-            var close = value.IndexOf(')');
-            var fallback = close < 0 ? string.Empty : value[(close + 1)..].Trim();
-            return fallback.Length == 0 ? SvgPaint.None : Paint(fallback, name, path) ?? SvgPaint.None;
+            return Reference(value, name, path);
         }
 
         if (value.Equals("none", StringComparison.OrdinalIgnoreCase))
@@ -653,6 +660,31 @@ internal sealed class SvgParser
 
         Invalid(path, name, value);
         return null;
+    }
+
+    // "url(#id)", optionally followed by a fallback paint.
+    private SvgPaint Reference(string value, string name, string path)
+    {
+        var close = value.IndexOf(')');
+        var target = close < 0 ? string.Empty : value[4..close].Trim().Trim('"', '\'');
+        var fallbackText = close < 0 ? string.Empty : value[(close + 1)..].Trim();
+
+        // A second reference is not a fallback; following it would recurse as often as the text repeats it.
+        var fallback = fallbackText.Length == 0 || fallbackText.StartsWith("url(", StringComparison.OrdinalIgnoreCase)
+            ? SvgPaint.None
+            : Paint(fallbackText, name, path) ?? SvgPaint.None;
+        if (name == "fill" && target.StartsWith('#') && _ids.TryGetValue(target[1..], out var element)
+            && IsSvg(element) && SvgGradientResolver.IsGradient(element))
+        {
+            return fallback with { Gradient = element };
+        }
+
+        _diagnostics.Warning(
+            SvgDiagnosticCollector.DroppedFeature,
+            path,
+            $"{name} \"{value}\" is not supported; only fills can use a gradient, and patterns are not supported.",
+            "Use a solid color, or fill with a gradient of this document.");
+        return fallback;
     }
 
     private double Opacity(Dictionary<string, string> properties, string name, double fallback, string path)

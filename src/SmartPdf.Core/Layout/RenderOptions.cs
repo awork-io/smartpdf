@@ -17,6 +17,12 @@ public sealed record RenderOptions
     /// </summary>
     public TrueTypeFont? DefaultBoldFont { get; init; }
 
+    /// <summary>
+    /// The font for italic text that names no font family (emphasized text and <see cref="FontStyle.Italic"/>);
+    /// <see cref="DefaultFont"/> if not set. Bold italic text uses the bold font.
+    /// </summary>
+    public TrueTypeFont? DefaultItalicFont { get; init; }
+
     /// <summary>Reads external resources. By default nothing is read.</summary>
     public IResourceResolver ResourceResolver { get; init; } = DenyAllResourceResolver.Instance;
 

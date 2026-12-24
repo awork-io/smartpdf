@@ -11,6 +11,12 @@ public sealed record ResolvedStyle
     /// <summary>Whether text without a font family uses the bold default font.</summary>
     public FontWeight Weight { get; init; }
 
+    /// <summary>Whether text without a font family uses the italic default font.</summary>
+    public FontStyle FontStyle { get; init; }
+
+    /// <summary>Whether a line is drawn under the text.</summary>
+    public bool Underline { get; init; }
+
     /// <summary>Font size.</summary>
     public Length FontSize { get; init; } = Length.Pt(12);
 

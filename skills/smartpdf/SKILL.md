@@ -13,7 +13,7 @@ SmartPdf is a **100% pure managed .NET** PDF creation library (zero native binar
 
 | Package | When to use |
 |---|---|
-| `SmartPdf` | **Default choice.** Includes `SmartPdf.Core` + bundled OFL Noto Sans Regular & Bold (`doc.Save("out.pdf")`, `doc.Render()`, `Pdf.RenderJson(json)`). |
+| `SmartPdf` | **Default choice.** Includes `SmartPdf.Core` + bundled OFL Noto Sans Regular, Bold & Italic (`doc.Save("out.pdf")`, `doc.Render()`, `Pdf.RenderJson(json)`). |
 | `SmartPdf.Core` | Engine only (zero font data, pure BCL). Bring your own TTF/OTF fonts via `Resources` or `RenderOptions.DefaultFont`. |
 | `SmartPdf.EInvoice` | Generate **ZUGFeRD 2.3 / Factur-X 1.0 (EN 16931)** and **XRechnung 3.0** CII XML and attach to a PDF in one line (`doc.WithEInvoice(invoice)`). |
 | `SmartPdf.Svg` | Parse SVG XML into a vector PDF Form XObject (`SvgDocument.Parse` → `SvgPdfWriter.Write`). |

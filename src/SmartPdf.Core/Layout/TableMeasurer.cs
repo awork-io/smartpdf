@@ -1,3 +1,4 @@
+using System.Globalization;
 using SmartPdf.Core.Cos;
 using SmartPdf.Core.Document;
 using SmartPdf.Core.Model;
@@ -26,70 +27,65 @@ internal sealed class TableMeasurer(BlockMeasurer measurer, DiagnosticBag diagno
         var columns = ColumnSizing.Widths(grid.Columns, minimum, maximum, width);
         var tableWidth = columns.Sum();
 
-        var tag = new StructureTag(path, path, StructureRole.Table);
+        var tag = new StructureTag(path, path, StructureRole.Table) { Attributes = Summary(table) };
         var head = new StructureTag(path + "#head", path, StructureRole.THead) { Parent = tag };
         var body = new StructureTag(path + "#body", path, StructureRole.TBody) { Parent = tag };
+        var foot = new StructureTag(path + "#foot", path, StructureRole.TFoot) { Parent = tag };
 
+        var footerStart = grid.Rows.Count - grid.FooterRows;
         var rowTags = grid.Rows
-            .Select((row, r) => new StructureTag(row.Path, row.Path, StructureRole.TR) { Parent = r < grid.HeaderRows ? head : body })
+            .Select((row, r) => new StructureTag(row.Path, row.Path, StructureRole.TR)
+            {
+                Parent = r < grid.HeaderRows ? head : r < footerStart ? body : foot,
+            })
             .ToArray();
-        var cells = new MeasuredStack[grid.Rows.Count][];
-        var heights = new double[grid.Rows.Count];
-        for (var r = 0; r < grid.Rows.Count; r++)
+        var headerIds = HeaderIds(grid);
+        var x = new double[columns.Length];
+        for (var i = 1; i < columns.Length; i++)
         {
-            var row = grid.Rows[r];
-            cells[r] = [.. row.Cells.Select(cell => Cell(table, grid, r, cell, rowTags[r], columns, path, padding, maxHeight, depth))];
-            heights[r] = row.Cells.Zip(cells[r])
-                .Where(static pair => pair.First.RowSpan == 1)
-                .Select(static pair => pair.Second.Height)
-                .DefaultIfEmpty(padding.Vertical)
-                .Max();
+            x[i] = x[i - 1] + columns[i - 1];
         }
 
-        // A cell over several rows makes the last of them taller if they are too low for it.
-        var spanning = Enumerable.Range(0, grid.Rows.Count)
-            .SelectMany(r => grid.Rows[r].Cells.Select((cell, i) => (Cell: cell, Row: r, Height: cells[r][i].Height)))
-            .Where(static s => s.Cell.RowSpan > 1)
-            .OrderBy(static s => s.Row + s.Cell.RowSpan);
-        foreach (var (cell, r, height) in spanning)
+        var rows = MeasuredTableRow.Arrange([.. grid.Rows.Select((row, r) => new MeasuredTableRow
         {
-            var covered = heights.Skip(r).Take(cell.RowSpan).Sum();
-            heights[r + cell.RowSpan - 1] += Math.Max(0, height - covered);
-        }
+            Path = row.Path,
+            Tag = rowTags[r],
+            MinimumHeight = padding.Vertical,
+            Cells =
+            [
+                .. row.Cells.Select(cell => new MeasuredTableCell(
+                    x[cell.Column], Cell(table, grid, r, cell, rowTags[r], columns, path, padding, headerIds, maxHeight, depth))
+                {
+                    RowSpan = cell.RowSpan,
+                    Border = CellBorder(cell),
+                }),
+            ],
+        })]);
 
-        var rows = new MeasuredTableRow[grid.Rows.Count];
-        for (var r = 0; r < grid.Rows.Count; r++)
-        {
-            var row = grid.Rows[r];
-            var x = new double[columns.Length];
-            for (var i = 1; i < columns.Length; i++)
-            {
-                x[i] = x[i - 1] + columns[i - 1];
-            }
-
-            rows[r] = new MeasuredTableRow
-            {
-                Path = row.Path,
-                Tag = rowTags[r],
-                Height = heights[r],
-                Cells =
-                [
-                    .. row.Cells.Select((cell, i) => new MeasuredTableCell(
-                        x[cell.Column], cells[r][i] with { FixedHeight = heights.Skip(r).Take(cell.RowSpan).Sum() })),
-                ],
-            };
-        }
-
+        var caption = Caption(table, path, tag, tableWidth, width);
         var style = table.Style;
+
+        // A repeated footer is on every part; otherwise its rows follow the body like any other.
+        var repeatFooter = table.RepeatFooterRows;
+        var groups = Groups(grid, rows, grid.HeaderRows, footerStart);
+        if (!repeatFooter)
+        {
+            groups.AddRange(Groups(grid, rows, footerStart, rows.Length));
+        }
+
+        var blockWidth = Math.Max(tableWidth, caption?.Width ?? 0);
         return new MeasuredTable
         {
             Path = path,
             Kind = "table",
-            Width = tableWidth,
-            Overflow = tableWidth > width + MeasuredBlock.Tolerance,
+            Width = blockWidth,
+            TableWidth = tableWidth,
+            Overflow = blockWidth > width + MeasuredBlock.Tolerance,
             Tag = tag,
+            Caption = caption,
             Header = rows[..grid.HeaderRows],
-            Body = Groups(grid, rows),
+            Body = groups,
+            Footer = repeatFooter ? rows[footerStart..] : [],
             Border = Line(style?.Border, path + "/style/border"),
             RowBorder = Line(style?.RowBorder, path + "/style/rowBorder"),
             ColumnBorder = Line(style?.ColumnBorder, path + "/style/columnBorder"),
@@ -109,16 +105,22 @@ internal sealed class TableMeasurer(BlockMeasurer measurer, DiagnosticBag diagno
         var (minimum, maximum) = ContentLimits(table, grid, Padding(table, path), path, depth);
         var least = grid.Columns.Select((c, i) => c.Kind == TableTrackKind.Fixed ? c.Value : minimum[i]).Sum();
         var most = grid.Columns.Select((c, i) => c.Kind == TableTrackKind.Fixed ? c.Value : maximum[i]).Sum();
+        if (table.Caption is { } caption)
+        {
+            var (captionLeast, captionMost) = new ContentWidths(measurer).Of([caption], path + "/caption", depth + 1);
+            (least, most) = (Math.Max(least, captionLeast), Math.Max(most, captionMost));
+        }
+
         return (least, most);
     }
 
     // The rows of a row span are one group and are never separated.
-    private static List<IReadOnlyList<MeasuredTableRow>> Groups(TableGrid grid, MeasuredTableRow[] rows)
+    private static List<IReadOnlyList<MeasuredTableRow>> Groups(TableGrid grid, MeasuredTableRow[] rows, int from, int to)
     {
         var groups = new List<IReadOnlyList<MeasuredTableRow>>();
-        var start = grid.HeaderRows;
-        var end = start;
-        for (var r = start; r < rows.Length; r++)
+        var start = from;
+        var end = from;
+        for (var r = from; r < to; r++)
         {
             end = grid.Rows[r].Cells.Select(c => r + c.RowSpan).Append(end).Max();
             if (end == r + 1)
@@ -129,6 +131,63 @@ internal sealed class TableMeasurer(BlockMeasurer measurer, DiagnosticBag diagno
         }
 
         return groups;
+    }
+
+    private static CosDictionary? Summary(Table table) => string.IsNullOrWhiteSpace(table.Summary)
+        ? null
+        : new CosDictionary { ["O"] = new CosName("Table"), ["Summary"] = CosString.FromText(table.Summary) };
+
+    // The names that cells of this table can refer to.
+    private static HashSet<string> HeaderIds(TableGrid grid) => grid.Rows
+        .SelectMany(static r => r.Cells)
+        .Select(static c => c.Cell?.HeaderId)
+        .OfType<string>()
+        .Where(static id => id.Length > 0)
+        .ToHashSet(StringComparer.Ordinal);
+
+    private MeasuredText? Caption(Table table, string path, StructureTag tag, double tableWidth, double width)
+    {
+        if (table.Caption is not { } caption)
+        {
+            return null;
+        }
+
+        var captionPath = path + "/caption";
+        var style = measurer.ParagraphStyle(caption, captionPath);
+        var spans = measurer.Spans(caption.Inlines, captionPath + "/inlines", style);
+        var natural = spans.Count == 0 ? 0 : measurer.Wrapper(spans).Widths().Maximum;
+
+        // A narrow table does not squeeze its title.
+        var captionWidth = Math.Max(tableWidth, Math.Min(natural + Slack, width));
+        return measurer.Wrapped("caption", StructureRole.Caption, spans, style, captionPath, captionWidth) with
+        {
+            Tag = new StructureTag(captionPath, captionPath, StructureRole.Caption) { Parent = tag },
+        };
+    }
+
+    private Border? CellBorder(TableGridCell cell) => cell.Cell?.Border is { } border
+        ? border with { Width = Length.Pt(measurer.Size(border.Width, cell.Path + "/border/width")) }
+        : null;
+
+    // The header cells this cell names, without those its table does not have.
+    private CosArray? Headers(TableGridCell cell, HashSet<string> headerIds)
+    {
+        var names = new CosArray();
+        for (var i = 0; i < (cell.Cell?.Headers?.Count ?? 0); i++)
+        {
+            if (cell.Cell!.Headers![i] is { } name && headerIds.Contains(name))
+            {
+                names.Add(CosString.FromText(name));
+            }
+            else
+            {
+                diagnostics.Error(
+                    "SPDF-LAY-008", string.Create(CultureInfo.InvariantCulture, $"{cell.Path}/headers/{i}"),
+                    "No cell of the table has this header id.", "Use the headerId of a cell in this table.", "LAY-003/R1");
+            }
+        }
+
+        return names.Count > 0 ? names : null;
     }
 
     private Border? Line(Border? border, string path)
@@ -236,20 +295,23 @@ internal sealed class TableMeasurer(BlockMeasurer measurer, DiagnosticBag diagno
         double[] columns,
         string path,
         Spacing padding,
+        HashSet<string> headerIds,
         double maxHeight,
         int depth)
     {
         var header = row < grid.HeaderRows;
+        var footer = row >= grid.Rows.Count - grid.FooterRows;
         var rowHeader = !header && cell.Column < grid.HeaderColumns;
+        var headerId = string.IsNullOrEmpty(cell.Cell?.HeaderId) ? null : cell.Cell.HeaderId;
         var width = columns.Skip(cell.Column).Take(cell.ColumnSpan).Sum();
         var background = cell.Cell?.Background
             ?? grid.Rows[row].Row.Background
             ?? (header ? table.Style?.HeaderBackground
-                : (row - grid.HeaderRows) % 2 == 1 ? table.Style?.AlternateRowBackground
+                : !footer && (row - grid.HeaderRows) % 2 == 1 ? table.Style?.AlternateRowBackground
                 : null);
 
         // An empty cell in a header position is not a header of anything.
-        var isHeader = (header || rowHeader) && cell.Cell is not null;
+        var isHeader = (header || rowHeader || headerId is not null) && cell.Cell is not null;
         var attributes = new CosDictionary { ["O"] = new CosName("Table") };
         if (isHeader)
         {
@@ -266,6 +328,17 @@ internal sealed class TableMeasurer(BlockMeasurer measurer, DiagnosticBag diagno
             attributes["RowSpan"] = new CosInteger(cell.RowSpan);
         }
 
+        if (Headers(cell, headerIds) is { } names)
+        {
+            attributes["Headers"] = names;
+        }
+
+        // A second use of a name is reported and has no identifier.
+        if (headerId is not null && measurer.Ids.HeaderCells.TryGetValue(headerId, out var owner) && owner != cell.Path)
+        {
+            headerId = null;
+        }
+
         var key = cell.Cell is null ? $"{cell.Path}#empty{cell.Column}" : cell.Path;
         var outer = measurer.Layers;
         measurer.Layers = Layers(table, grid, row, cell, path);
@@ -279,12 +352,14 @@ internal sealed class TableMeasurer(BlockMeasurer measurer, DiagnosticBag diagno
             Kind = "tableCell",
             Width = width,
             Padding = padding,
+            VerticalAlign = cell.Cell?.VerticalAlign ?? VerticalAlign.Top,
             Overflow = width - padding.Horizontal < 0,
             Decoration = background is null ? BoxDecoration.None : BoxDecoration.None with { Background = background },
             Tag = new StructureTag(key, cell.Path, isHeader ? StructureRole.TH : StructureRole.TD)
             {
                 Parent = rowTag,
                 Attributes = attributes.Count > 1 ? attributes : null,
+                Id = headerId,
             },
             Children = content,
         };

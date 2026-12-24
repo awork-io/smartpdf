@@ -4,7 +4,7 @@ using SmartPdf.Core.Layout;
 namespace SmartPdf.Fonts;
 
 /// <summary>
-/// Noto Sans Regular and Bold, embedded in this assembly. They cover Latin, Greek and Cyrillic.
+/// Noto Sans Regular, Bold and Italic, embedded in this assembly. They cover Latin, Greek and Cyrillic.
 /// The fonts are licensed under the SIL Open Font License 1.1 (see <c>OFL.txt</c> in the package).
 /// </summary>
 public static class DefaultFonts
@@ -15,11 +15,15 @@ public static class DefaultFonts
     /// <summary>Noto Sans Bold.</summary>
     public static TrueTypeFont Bold { get; } = Load("NotoSans-Bold.ttf");
 
+    /// <summary>Noto Sans Italic.</summary>
+    public static TrueTypeFont Italic { get; } = Load("NotoSans-Italic.ttf");
+
     /// <summary>
-    /// Render options that paint text without a font family in Noto Sans, and headings and strong text in bold.
+    /// Render options that paint text without a font family in Noto Sans, headings and strong text in bold, and emphasis in italic.
     /// </summary>
     /// <returns>New options; add host settings with a <c>with</c> expression.</returns>
-    public static RenderOptions CreateRenderOptions() => new() { DefaultFont = Regular, DefaultBoldFont = Bold };
+    public static RenderOptions CreateRenderOptions() =>
+        new() { DefaultFont = Regular, DefaultBoldFont = Bold, DefaultItalicFont = Italic };
 
     private static TrueTypeFont Load(string name)
     {

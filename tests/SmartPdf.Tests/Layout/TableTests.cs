@@ -243,13 +243,14 @@ public sealed class TableTests
 
     [Fact]
     [Spec("LAY-002/R1")]
-    public void RowTallerThanAPage_IsPlacedAndReported()
+    public void ContentThatCannotBeCutAndIsTallerThanAPage_IsPlacedAndReported()
     {
-        var table = new Table([new TableRow([new TableCell([Lines("tall", 10)])])]);
+        var box = new Box([]) { Style = new BoxStyle { Height = Length.Pt(300) } };
+        var table = new Table([new TableRow([new TableCell([box])])]);
 
         var result = SmartPdfRenderer.Render(Doc(table), Options);
 
-        Assert.Contains(("SPDF-LAY-001", Body(0)), result.Problems());
+        Assert.Contains(("SPDF-LAY-001", Body(0) + "/rows/0/cells/0/content/0"), result.Problems());
         Assert.False(result.Pdf.IsEmpty);
     }
 

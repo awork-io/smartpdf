@@ -80,6 +80,15 @@ public sealed class TrueTypeFont
         {
             ItalicAngle = (int)FontData.UInt32(post, 4) / 65536.0;
             IsFixedPitch = FontData.UInt32(post, 12) != 0;
+            UnderlinePosition = FontData.Int16(post, 8);
+            UnderlineThickness = FontData.Int16(post, 10);
+        }
+
+        // Fonts that give no line get a common one.
+        if (UnderlineThickness <= 0)
+        {
+            UnderlinePosition = -UnitsPerEm / 10;
+            UnderlineThickness = UnitsPerEm / 20;
         }
 
         IsItalic = (FontData.UInt16(head, 44) & 0x2) != 0 || ItalicAngle != 0;
@@ -116,6 +125,12 @@ public sealed class TrueTypeFont
 
     /// <summary>Gets the x-height, or 0 when the font does not declare one.</summary>
     public int XHeight { get; }
+
+    /// <summary>Gets the top of the underline relative to the baseline, from <c>post</c>; negative is below.</summary>
+    internal int UnderlinePosition { get; }
+
+    /// <summary>Gets the thickness of the underline, from <c>post</c>.</summary>
+    internal int UnderlineThickness { get; }
 
     /// <summary>Gets the weight class (400 is regular).</summary>
     public int WeightClass { get; }

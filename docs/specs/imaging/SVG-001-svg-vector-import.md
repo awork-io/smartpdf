@@ -3,7 +3,7 @@
 - **Status:** verified
 - **Milestone:** M6
 - **Dependencies:** COS-001, CNF-001
-- **Normative References:** SVG 1.1 (Second Edition) §7–§9, §11, §14.5, Appendix F.6; ISO 32000-2 §8.10 (form XObjects), §11.6.6 (transparency groups)
+- **Normative References:** SVG 1.1 (Second Edition) §7–§9, §11, §13.2, §14.5, Appendix F.6; ISO 32000-2 §7.10 (functions), §8.7.4.5 (axial and radial shadings), §8.10 (form XObjects), §11.6.5 (soft masks), §11.6.6 (transparency groups)
 
 ## Summary
 
@@ -16,21 +16,26 @@ XObject. It has no native dependencies and runs on NativeAOT and `browser-wasm`.
 - **SVG-001/R2** *(unit)*: The result shall be an immutable `SvgGraphic` with its commands and `Diagnostic` entries. Parsing shall not throw for malformed or hostile markup. Everything that is dropped or ignored because it is unsupported or invalid shall be listed, and external resources shall never be loaded.
 - **SVG-001/R3** *(unit, validator:qpdf, validator:verapdf)*: `SvgPdfWriter` shall write an `SvgGraphic` as a form XObject with `/BBox`, a `/Matrix` that turns y-down CSS pixels into y-up points, and its own `/Resources`, with `/ExtGState` for opacity and transparency group forms for translucent groups. A PDF/A-2b and PDF/UA-1 `/Figure` that shows the form shall pass veraPDF `2b` and `ua1` and `qpdf --check` with no failed rule.
 - **SVG-001/R4** *(validator:mupdf)*: `mutool draw` shall render artwork with arcs, rounded rectangles, transforms, `use`, translucent shapes and groups and strokes without warnings, with the expected colours at sampled points and the right way up.
+- **SVG-001/R5** *(unit)*: A `fill` of `url(#id)` that names a `linearGradient` or `radialGradient` shall become an `SvgGradient` of the path, with `x1 y1 x2 y2` or `cx cy r fx fy`, `gradientUnits`, `gradientTransform`, `spreadMethod`, the stops and what `href` inherits. `objectBoundingBox` units shall use the geometry bounding box of the path. Degenerate gradients shall follow SVG 1.1 §13.2.
+- **SVG-001/R6** *(unit, validator:qpdf, validator:verapdf, validator:mupdf)*: `SvgPdfWriter` shall paint a gradient as an axial (type 2) or radial (type 3) shading with exponential and stitching functions, clipped to the path, without rasterising. `reflect` and `repeat` shall repeat the functions over the area of the path, and differing stop opacities shall become a luminosity soft mask. The output shall pass `qpdf --check` and veraPDF `2b` and `ua1`, and `mutool draw` shall show the colour progression.
 
 ## Supported Input
 
 | Kind | Supported |
 |---|---|
-| Elements | `svg` (root), `g`, `a`, `defs`, `use`, `path`, `rect` (with `rx`/`ry`), `circle`, `ellipse`, `line`, `polyline`, `polygon` |
+| Elements | `svg` (root), `g`, `a`, `defs`, `use`, `linearGradient`, `radialGradient`, `stop`, `path`, `rect` (with `rx`/`ry`), `circle`, `ellipse`, `line`, `polyline`, `polygon` |
 | Path commands | `M L H V C S Q T A Z`, absolute and relative |
 | Transforms | `matrix`, `translate`, `scale`, `rotate`, `skewX`, `skewY` |
 | Properties | `fill`, `stroke`, `color`, `stroke-width`, `stroke-linecap`, `stroke-linejoin`, `stroke-miterlimit`, `stroke-dasharray`, `stroke-dashoffset`, `opacity`, `fill-opacity`, `stroke-opacity`, `fill-rule`, `display`, `visibility`; as attributes or in `style` |
+| Gradients | `fill="url(#id)"` with an optional fallback paint; `stop-color`, `stop-opacity`, `offset`; inheritance through `href` |
 | Colours | `#rgb`, `#rgba`, `#rrggbb`, `#rrggbbaa`, `rgb()`, `rgba()`, CSS named colours, `currentColor`, `transparent`, `none` |
 | Size | `viewBox`, `width`, `height`, `preserveAspectRatio`; units `px pt pc in cm mm q em ex %` |
 
 - Quadratic curves and arcs become cubic Bézier curves.
 - `em` is 16 px and `ex` is 8 px. A percentage as the root `width` or `height` is ignored.
 - Content outside the viewport is clipped by the form's `/BBox`.
+- A gradient repeats at most 512 times and has at most 1,024 stops; `href` chains are followed 16 deep.
+- A focal point outside the circle is moved just inside it.
 - A `DOCTYPE` is skipped. Entities declared in it are not expanded, so markup that uses them is rejected.
 - Elements and attributes of other namespaces (editor data), `title`, `desc` and `metadata` are ignored.
 - Invalid path data is drawn up to the first error, as SVG requires.
@@ -53,8 +58,8 @@ listed once.
 | `SPDF-SVG-002` | Error | The root is not an SVG `svg` element |
 | `SPDF-SVG-003` | Error | Invalid or out-of-range `viewBox`, `width` or `height` |
 | `SPDF-SVG-004` | Warning | No size; 300 × 150 is used |
-| `SPDF-SVG-010` | Warning | Unsupported element dropped, such as `filter`, `mask`, `clipPath`, `foreignObject`, `text`, `image`, gradients, `style`, `symbol` or a nested `svg` |
-| `SPDF-SVG-011` | Warning | Unsupported property ignored (`filter`, `mask`, `clip-path`, markers, `vector-effect`, `mix-blend-mode`, `paint-order`), or a `url()` paint replaced by its fallback or `none` |
+| `SPDF-SVG-010` | Warning | Unsupported element dropped, such as `filter`, `mask`, `clipPath`, `foreignObject`, `text`, `image`, `pattern`, `style`, `symbol` or a nested `svg` |
+| `SPDF-SVG-011` | Warning | Unsupported property ignored (`filter`, `mask`, `clip-path`, markers, `vector-effect`, `mix-blend-mode`, `paint-order`), a `url()` paint that is not a gradient fill (gradient strokes and patterns) replaced by its fallback or `none`, or `fr` |
 | `SPDF-SVG-012` | Warning | Invalid or out-of-range value |
 | `SPDF-SVG-013` | Warning | Error in path data |
 | `SPDF-SVG-014` | Warning | `use` reference missing, external or cyclic |
@@ -64,7 +69,7 @@ listed once.
 
 ## Non-Goals
 
-- Text, fonts, raster images, gradients, patterns, clipping, masks, filters, markers and blend modes.
+- Text, fonts, raster images, gradient strokes, focal radius (`fr`), patterns, clipping, masks, filters, markers and blend modes.
 - CSS `style` elements and selectors, animation and scripts.
 - Loading anything outside the SVG string.
 - Integration with `PdfDocument`, JSON and layout.

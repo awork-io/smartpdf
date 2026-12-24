@@ -11,13 +11,19 @@ internal static class Paginator
     internal static DocumentFragment Layout(PdfDocument document, RenderOptions options, DiagnosticBag diagnostics)
     {
         var resources = new ResourceLibrary(document, options.ResourceResolver);
+        var ids = DocumentIds.Collect(document, diagnostics);
         var pageCount = 1;
         IReadOnlyDictionary<string, int> pageNumbers = new Dictionary<string, int>();
         for (var pass = 1; ; pass++)
         {
             // Only the problems of the last pass count.
             var found = new DiagnosticBag();
-            var measurer = new BlockMeasurer(document, options, resources, found) { TotalPages = pageCount, BodyPageNumbers = pageNumbers };
+            var measurer = new BlockMeasurer(document, options, resources, found)
+            {
+                Ids = ids,
+                TotalPages = pageCount,
+                BodyPageNumbers = pageNumbers,
+            };
             var pages = Pages(document, measurer, found);
             var actual = PageNumbers(pages);
             var stable = (!measurer.UsedPageCount || pages.Count == pageCount)
@@ -34,7 +40,7 @@ internal static class Paginator
 
                 ReportOverflows(pages, found);
                 diagnostics.AddRange(found.Items);
-                return new DocumentFragment(pages);
+                return new DocumentFragment(pages) { Anchors = Anchors(pages, ids) };
             }
 
             pageCount = pages.Count;
@@ -150,6 +156,25 @@ internal static class Paginator
         return (width, height, margin);
     }
 
+    // The first part of every block of the body that has an identifier. Copies that a later page tags do not count.
+    private static Dictionary<string, LinkAnchor> Anchors(List<PageFragment> pages, DocumentIds ids)
+    {
+        var wanted = ids.Blocks.ToDictionary(static pair => pair.Value, static pair => pair.Key, StringComparer.Ordinal);
+        var anchors = new Dictionary<string, LinkAnchor>(StringComparer.Ordinal);
+        for (var i = 0; i < pages.Count && wanted.Count > 0; i++)
+        {
+            foreach (var fragment in pages[i].Body.SelectMany(Tagged))
+            {
+                if (wanted.Remove(fragment.NodePath, out var id))
+                {
+                    anchors.Add(id, new LinkAnchor(fragment.NodePath, i, fragment.Bounds.X, fragment.Bounds.Y));
+                }
+            }
+        }
+
+        return anchors;
+    }
+
     // Where each page number of the body ended up.
     private static Dictionary<string, int> PageNumbers(List<PageFragment> pages)
     {
@@ -184,6 +209,13 @@ internal static class Paginator
             }
         }
     }
+
+    private static IEnumerable<Fragment> Tagged(Fragment fragment) => fragment switch
+    {
+        BoxFragment { TaggedLater: true } => [],
+        BoxFragment box => box.Children.SelectMany(Tagged).Prepend(box),
+        _ => [fragment],
+    };
 
     private static IEnumerable<Fragment> Flatten(Fragment fragment) => fragment is BoxFragment box
         ? box.Children.SelectMany(Flatten).Prepend(box)

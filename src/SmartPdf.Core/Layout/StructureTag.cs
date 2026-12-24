@@ -13,4 +13,7 @@ internal sealed record StructureTag(string Key, string NodePath, StructureRole R
     internal StructureTag? Parent { get; init; }
 
     internal CosDictionary? Attributes { get; init; }
+
+    /// <summary>The element identifier, which header associations refer to.</summary>
+    internal string? Id { get; init; }
 }

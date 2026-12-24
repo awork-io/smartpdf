@@ -1,3 +1,5 @@
+using SmartPdf.Core.Model;
+
 namespace SmartPdf.Core.Layout;
 
 /// <summary>Blocks below each other: a box, a column or the page body.</summary>
@@ -15,6 +17,9 @@ internal sealed record MeasuredStack : MeasuredBlock
     internal BoxDecoration Decoration { get; init; } = BoxDecoration.None;
 
     internal double? FixedHeight { get; init; }
+
+    /// <summary>Where the content sits in a <see cref="FixedHeight"/> that is larger than it.</summary>
+    internal VerticalAlign VerticalAlign { get; init; }
 
     internal StructureTag? Tag { get; init; }
 
@@ -36,7 +41,7 @@ internal sealed record MeasuredStack : MeasuredBlock
     {
         var (left, top) = (x + Margin.Left, y + Margin.Top);
         var children = new List<Fragment>(Children.Count);
-        var childY = top + Padding.Top;
+        var childY = top + Padding.Top + Offset();
         foreach (var child in Children)
         {
             children.Add(child.Place(left + Padding.Left, childY));
@@ -54,6 +59,18 @@ internal sealed record MeasuredStack : MeasuredBlock
             Tag = Tag,
             Children = children,
         };
+    }
+
+    // How far the content is moved down.
+    private double Offset()
+    {
+        if (FixedHeight is not { } height || VerticalAlign == VerticalAlign.Top)
+        {
+            return 0;
+        }
+
+        var free = Math.Max(0, height - Padding.Vertical - ContentHeight);
+        return VerticalAlign == VerticalAlign.Middle ? free / 2 : free;
     }
 
     protected override MeasuredSplit SplitContent(double available, bool force)
@@ -82,6 +99,16 @@ internal sealed record MeasuredStack : MeasuredBlock
             }
 
             var split = child.Split(inner - used - gap, force && placed.Count == 0);
+            if (split.First is null && force && placed.Count > 0 && placed.TrueForAll(StaysWithNext))
+            {
+                // Only blocks that belong to this one are on the page: cut it here rather than leave them alone.
+                var forced = child.Split(inner - used - gap, force: true);
+                if (forced.First is { } part && part.Height <= inner - used - gap + Tolerance)
+                {
+                    split = forced;
+                }
+            }
+
             if (split.First is null)
             {
                 // White space that does not fit ends the page and is not carried over.
@@ -119,11 +146,13 @@ internal sealed record MeasuredStack : MeasuredBlock
     // Whether the child at this position asks for a new page, itself or through the block before it.
     private bool StartsPage(int i) => Children[i].BreaksBefore || (i > 0 && Children[i - 1].BreaksAfter);
 
+    private static bool StaysWithNext(MeasuredBlock block) => block.KeepWithNext || block.Kind == "heading";
+
     // Takes blocks that must stay with the next one along to the next page. False: the whole stack has to move.
     private static bool MoveKeptBlocks(List<MeasuredBlock> placed, List<MeasuredBlock> rest, bool force)
     {
         var keep = placed.Count;
-        while (keep > 0 && (placed[keep - 1].KeepWithNext || placed[keep - 1].Kind == "heading"))
+        while (keep > 0 && StaysWithNext(placed[keep - 1]))
         {
             keep--;
         }

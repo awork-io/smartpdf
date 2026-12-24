@@ -8,8 +8,8 @@ sRGB ICC profile (src/SmartPdf.Core/Document/sRGB-v2-magic.icc)
   From Compact-ICC-Profiles by saucecontrol, https://github.com/saucecontrol/Compact-ICC-Profiles
   Dedicated to the public domain under CC0 1.0 Universal.
 
-Noto Sans Regular and Bold (src/SmartPdf.Fonts.Default/Fonts/*.ttf, package SmartPdf.Fonts.Default only)
-  Copyright 2015-2021 Google LLC (Regular) and 2015 Google Inc. (Bold).
+Noto Sans Regular, Bold, and Italic v2.007 (src/SmartPdf.Fonts.Default/Fonts/*.ttf, package SmartPdf.Fonts.Default only)
+  Copyright 2022 The Noto Project Authors (from google/fonts commit a970ecbe).
   SIL Open Font License 1.1, see src/SmartPdf.Fonts.Default/Fonts/OFL.txt.
 
 Unicode Character Database 18.0.0 (src/SmartPdf.Core/Text/*Table.cs, *Class.cs, IndicConjunctBreak.cs)

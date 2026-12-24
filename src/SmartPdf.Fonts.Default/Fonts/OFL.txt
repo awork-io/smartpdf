@@ -1,5 +1,6 @@
-NotoSans-Regular.ttf: Copyright 2015-2021 Google LLC. All Rights Reserved.
-NotoSans-Bold.ttf:    Copyright 2015 Google Inc. All Rights Reserved.
+NotoSans-Regular.ttf, NotoSans-Bold.ttf, NotoSans-Italic.ttf: Copyright 2015-2021 Google LLC. All Rights Reserved.
+Noto Sans 2.007, unmodified, from https://github.com/google/fonts at commit a970ecbe0bf1e6ae5cb22d6abdea672448655f0c
+(ofl/notosans).
 
 This Font Software is licensed under the SIL Open Font License,
 Version 1.1.

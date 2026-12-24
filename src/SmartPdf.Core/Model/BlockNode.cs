@@ -26,6 +26,9 @@ public abstract record BlockNode
     {
     }
 
+    /// <summary>A name that links in the document can lead to with <see cref="Link.TargetId"/>. It is unique.</summary>
+    public string? Id { get; init; }
+
     /// <summary>Do not split this block across pages.</summary>
     [JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingDefault)]
     public bool KeepTogether { get; init; }

@@ -79,13 +79,36 @@ public sealed class DefaultFontsTests
 
         Assert.DoesNotContain(core.GetManifestResourceNames(), static n => n.EndsWith("tf", StringComparison.OrdinalIgnoreCase));
         Assert.Equal(
-            ["SmartPdf.Fonts.NotoSans-Bold.ttf", "SmartPdf.Fonts.NotoSans-Regular.ttf"],
+            ["SmartPdf.Fonts.NotoSans-Bold.ttf", "SmartPdf.Fonts.NotoSans-Italic.ttf", "SmartPdf.Fonts.NotoSans-Regular.ttf"],
             fonts.GetManifestResourceNames().Order(StringComparer.Ordinal));
         Assert.All(
             new[] { core, fonts, typeof(Pdf).Assembly },
             static a => Assert.Contains(
                 a.GetCustomAttributes<AssemblyMetadataAttribute>(),
                 static m => m is { Key: "IsTrimmable", Value: "True" }));
+    }
+
+    [Fact]
+    [Spec("API-002/R5")]
+    public void Italic_IsASlantedNotoSansWithTheMetricsAndCoverageOfRegular()
+    {
+        var italic = DefaultFonts.Italic;
+        var regular = DefaultFonts.Regular;
+
+        Assert.Equal("NotoSans-Italic", italic.PostScriptName);
+        Assert.True(italic.ItalicAngle < 0);
+        Assert.Equal(0, regular.ItalicAngle);
+        Assert.Equal(
+            (regular.UnitsPerEm, regular.Ascender, regular.Descender),
+            (italic.UnitsPerEm, italic.Ascender, italic.Descender));
+
+        // Latin, Greek and Cyrillic letters have glyphs with a width.
+        foreach (var rune in "Agß€ΩжЯ".EnumerateRunes())
+        {
+            var glyph = italic.GetGlyphId(rune.Value);
+            Assert.NotEqual(0, glyph);
+            Assert.True(italic.GetAdvanceWidth(glyph) > 0, rune.ToString());
+        }
     }
 
     // The PostScript names of the fonts of one block of body text, in order of appearance.

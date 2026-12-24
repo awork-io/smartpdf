@@ -97,6 +97,9 @@ internal sealed class DocumentBuilder
         var annotationKey = _pages.Count;
         var fields = new CosArray();
         var formFonts = new CosDictionary();
+
+        // Links within the document name structure elements, so they are written after the structure tree.
+        var internalLinks = new List<(LinkAnnotation Link, CosIndirectReference Reference, int? StructParent)>();
         for (var i = 0; i < _pages.Count; i++)
         {
             WritePage(writer, _pages[i], pages[i], pageTree, fonts, images, annotations[i], tagged);
@@ -105,8 +108,11 @@ internal sealed class DocumentBuilder
                 int? structParent = tagged ? annotationKey++ : null;
                 switch (_pages[i].Annotations[a])
                 {
+                    case LinkAnnotation { Destination: not null } link:
+                        internalLinks.Add((link, annotations[i][a], structParent));
+                        break;
                     case LinkAnnotation link:
-                        WriteLink(writer, link, annotations[i][a], structParent);
+                        WriteLink(writer, link, annotations[i][a], Uri(link), structParent);
                         break;
                     case FormWidget widget:
                         WriteField(writer, widget, annotations[i][a], pages[i], fonts, formFonts, structParent);
@@ -154,6 +160,11 @@ internal sealed class DocumentBuilder
             root["MarkInfo"] = new CosDictionary { ["Marked"] = CosBoolean.True };
             root["StructTreeRoot"] = tree.Root;
             elements = tree.Elements;
+        }
+
+        foreach (var (link, reference, structParent) in internalLinks)
+        {
+            WriteLink(writer, link, reference, GoTo(link.Destination!, pages, settings.PdfUA2 ? elements : null), structParent);
         }
 
         if (Outlines.Count > 0)
@@ -290,8 +301,34 @@ internal sealed class DocumentBuilder
         FormWriter.Write(writer, widget, reference, page, used, fontName, structParent);
     }
 
+    private static CosDictionary Uri(LinkAnnotation link) => new() { ["S"] = new CosName("URI"), ["URI"] = CosString.FromText(link.Uri!) };
+
+    // PDF/UA-2 wants the structure element next to the page (ISO 14289-2 §8.8, ISO 32000-2 §12.6.4.2).
+    private CosDictionary GoTo(
+        LinkDestination destination,
+        CosIndirectReference[] pages,
+        IReadOnlyDictionary<StructureElement, CosIndirectReference>? elements)
+    {
+        // A null zoom keeps the zoom of the reader.
+        CosArray To(CosIndirectReference target) =>
+            new() { target, new CosName("XYZ"), new CosReal(destination.X), new CosReal(destination.Y), CosNull.Instance };
+
+        var action = new CosDictionary { ["S"] = new CosName("GoTo"), ["D"] = To(pages[destination.PageIndex]) };
+        if (elements is not null)
+        {
+            action["SD"] = To(elements[destination.Element ?? Structure]);
+        }
+
+        return action;
+    }
+
     // PDF/A requires the Print flag (4); PDF/UA requires /Contents and the link element.
-    private static void WriteLink(CosWriter writer, LinkAnnotation link, CosIndirectReference reference, int? structParent)
+    private static void WriteLink(
+        CosWriter writer,
+        LinkAnnotation link,
+        CosIndirectReference reference,
+        CosDictionary action,
+        int? structParent)
     {
         var dictionary = new CosDictionary
         {
@@ -303,7 +340,7 @@ internal sealed class DocumentBuilder
             },
             ["F"] = new CosInteger(4),
             ["Border"] = new CosArray { new CosInteger(0), new CosInteger(0), new CosInteger(0) },
-            ["A"] = new CosDictionary { ["S"] = new CosName("URI"), ["URI"] = CosString.FromText(link.Uri) },
+            ["A"] = action,
             ["Contents"] = CosString.FromText(link.Contents),
         };
         if (structParent is { } key)

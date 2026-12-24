@@ -17,10 +17,14 @@ internal sealed class SvgFormContent
     private readonly Dictionary<(double Fill, double Stroke), CosName> _opacities = [];
     private readonly CosDictionary _graphicsStates = [];
     private readonly CosDictionary _forms = [];
+    private readonly CosDictionary _shadingResources = [];
+    private readonly SvgShadings _shadings;
+    private int _softMasks;
 
-    private SvgFormContent(CosWriter writer, double width, double height)
+    private SvgFormContent(CosWriter writer, SvgShadings shadings, double width, double height)
     {
         _writer = writer;
+        _shadings = shadings;
         _width = width;
         _height = height;
     }
@@ -28,9 +32,12 @@ internal sealed class SvgFormContent
     /// <summary>
     /// Returns the form for the commands, not yet written. Forms of nested groups are written to the file.
     /// </summary>
-    internal static CosStream Build(CosWriter writer, NodeList<SvgCommand> commands, double width, double height)
+    internal static CosStream Build(CosWriter writer, NodeList<SvgCommand> commands, double width, double height) =>
+        Build(writer, new SvgShadings(writer), commands, width, height);
+
+    private static CosStream Build(CosWriter writer, SvgShadings shadings, NodeList<SvgCommand> commands, double width, double height)
     {
-        var content = new SvgFormContent(writer, width, height);
+        var content = new SvgFormContent(writer, shadings, width, height);
         foreach (var command in commands)
         {
             content.Add(command);
@@ -57,6 +64,11 @@ internal sealed class SvgFormContent
             resources["XObject"] = _forms;
         }
 
+        if (_shadingResources.Count > 0)
+        {
+            resources["Shading"] = _shadingResources;
+        }
+
         form.Dictionary["Resources"] = resources;
         return form;
     }
@@ -79,7 +91,7 @@ internal sealed class SvgFormContent
     // A transparency group composites its content before the opacity applies.
     private void AddGroup(SvgGroupCommand group)
     {
-        var form = Build(_writer, group.Commands, _width, _height);
+        var form = Build(_writer, _shadings, group.Commands, _width, _height);
         form.Dictionary["Group"] = new CosDictionary { ["S"] = new CosName("Transparency") };
 
         var name = new CosName($"G{_forms.Count + 1}");
@@ -92,13 +104,28 @@ internal sealed class SvgFormContent
     private void AddPath(SvgPathCommand path)
     {
         var (fill, stroke) = (path.Fill, path.Stroke);
-        if (path.Transform != SvgMatrix.Identity)
+        Transform(path.Transform);
+
+        var gradient = fill?.Gradient;
+        var fillOpacity = fill?.Opacity ?? 1;
+        if (gradient is not null)
         {
-            var matrix = path.Transform;
-            Operator("cm"u8, matrix.A, matrix.B, matrix.C, matrix.D, matrix.E, matrix.F);
+            fillOpacity *= SvgShadings.UniformOpacity(gradient.Stops) ?? 1;
         }
 
-        SetOpacity(fill?.Opacity ?? 1, stroke?.Opacity ?? 1);
+        SetOpacity(fillOpacity, stroke?.Opacity ?? 1);
+        if (gradient is not null)
+        {
+            PaintGradient(path, gradient);
+
+            // The fill is done; only an outline may follow.
+            fill = null;
+            if (stroke is null)
+            {
+                return;
+            }
+        }
+
         if (fill is not null)
         {
             SetColor("rg"u8, fill.Color);
@@ -118,6 +145,76 @@ internal sealed class SvgFormContent
             Dash(stroke);
         }
 
+        Segments(path);
+
+        var evenOdd = fill?.Rule == SvgFillRule.EvenOdd;
+        if (fill is not null && stroke is not null)
+        {
+            _buffer.Write(evenOdd ? "B*\n"u8 : "B\n"u8);
+        }
+        else if (fill is not null)
+        {
+            _buffer.Write(evenOdd ? "f*\n"u8 : "f\n"u8);
+        }
+        else
+        {
+            _buffer.Write("S\n"u8);
+        }
+    }
+
+    // A shading paints everywhere, so the path becomes its clip.
+    private void PaintGradient(SvgPathCommand path, SvgGradient gradient)
+    {
+        _buffer.Write("q\n"u8);
+        Segments(path);
+        _buffer.Write(path.Fill!.Rule == SvgFillRule.EvenOdd ? "W* n\n"u8 : "W n\n"u8);
+        Transform(gradient.Transform);
+        if (SvgShadings.UniformOpacity(gradient.Stops) is null)
+        {
+            Name(SoftMask(gradient));
+            _buffer.Write(" gs\n"u8);
+        }
+
+        var name = new CosName($"Sh{_shadingResources.Count + 1}");
+        _shadingResources[name] = _shadings.Shading(gradient, alpha: false);
+        Name(name);
+        _buffer.Write(" sh\nQ\n"u8);
+    }
+
+    // Shadings have no alpha. Stops of different opacity become a gray shading that masks the colored one.
+    private CosName SoftMask(SvgGradient gradient)
+    {
+        var area = gradient.Area;
+        var (x, y) = (area.Width / 100, area.Height / 100);
+        var form = new CosStream("/Sh1 sh\n"u8.ToArray(), CosStreamCompression.Flate);
+        form.Dictionary["Type"] = new CosName("XObject");
+        form.Dictionary["Subtype"] = new CosName("Form");
+        form.Dictionary["BBox"] = new CosArray
+        {
+            new CosReal(area.MinX - x), new CosReal(area.MinY - y), new CosReal(area.MaxX + x), new CosReal(area.MaxY + y),
+        };
+        form.Dictionary["Group"] = new CosDictionary { ["S"] = new CosName("Transparency"), ["CS"] = new CosName("DeviceGray") };
+        form.Dictionary["Resources"] = new CosDictionary
+        {
+            ["Shading"] = new CosDictionary { ["Sh1"] = _shadings.Shading(gradient, alpha: true) },
+        };
+
+        var name = new CosName($"SM{++_softMasks}");
+        _graphicsStates[name] = new CosDictionary
+        {
+            ["Type"] = new CosName("ExtGState"),
+            ["SMask"] = new CosDictionary
+            {
+                ["Type"] = new CosName("Mask"),
+                ["S"] = new CosName("Luminosity"),
+                ["G"] = _writer.WriteObject(form),
+            },
+        };
+        return name;
+    }
+
+    private void Segments(SvgPathCommand path)
+    {
         foreach (var segment in path.Segments)
         {
             switch (segment.Verb)
@@ -143,19 +240,13 @@ internal sealed class SvgFormContent
                     break;
             }
         }
+    }
 
-        var evenOdd = fill?.Rule == SvgFillRule.EvenOdd;
-        if (fill is not null && stroke is not null)
+    private void Transform(SvgMatrix matrix)
+    {
+        if (matrix != SvgMatrix.Identity)
         {
-            _buffer.Write(evenOdd ? "B*\n"u8 : "B\n"u8);
-        }
-        else if (fill is not null)
-        {
-            _buffer.Write(evenOdd ? "f*\n"u8 : "f\n"u8);
-        }
-        else
-        {
-            _buffer.Write("S\n"u8);
+            Operator("cm"u8, matrix.A, matrix.B, matrix.C, matrix.D, matrix.E, matrix.F);
         }
     }
 
@@ -212,7 +303,7 @@ internal sealed class SvgFormContent
         _buffer.Write("\n"u8);
     }
 
-    // The names are GS1, G1 and so on, which need no escaping.
+    // The names are GS1, G1, Sh1 and so on, which need no escaping.
     private void Name(CosName name)
     {
         _buffer.Write("/"u8);

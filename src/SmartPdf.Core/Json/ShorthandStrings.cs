@@ -5,13 +5,16 @@ using System.Text.Json;
 namespace SmartPdf.Core.Json;
 
 /// <summary>
-/// A plain string in <c>"inlines"</c> is a text run and one in <c>"cells"</c> is a cell. Both are the same records as
-/// their object forms, so this works on the JSON text alone.
+/// A plain string in <c>"inlines"</c> is a text run, one in <c>"cells"</c> is a cell and one as <c>"caption"</c> is the
+/// paragraph of a table caption. Each is the same record as its object form, so this works on the JSON text alone.
 /// </summary>
 internal static class ShorthandStrings
 {
     private const string Inlines = "inlines";
     private const string Cells = "cells";
+
+    /// <summary>The only property whose shorthand string is not an item of an array.</summary>
+    internal const string Caption = "caption";
 
     /// <summary>
     /// Writes each shorthand string as the object it stands for. Array positions stay, so error paths do too.
@@ -25,6 +28,7 @@ internal static class ShorthandStrings
         // For each open object or array, what to put in front of a string that is one of its items.
         var open = new Stack<byte[]?>();
         byte[]? next = null;
+        var caption = false;
         MemoryStream? expanded = null;
         var copied = 0;
         try
@@ -37,6 +41,7 @@ internal static class ShorthandStrings
                         next = reader.ValueTextEquals(Inlines) ? """{"type":"text","text":"""u8.ToArray()
                             : reader.ValueTextEquals(Cells) ? """{"text":"""u8.ToArray()
                             : null;
+                        caption = reader.ValueTextEquals(Caption);
                         continue;
                     case JsonTokenType.StartArray:
                         open.Push(next);
@@ -47,12 +52,12 @@ internal static class ShorthandStrings
                     case JsonTokenType.EndArray or JsonTokenType.EndObject:
                         open.Pop();
                         break;
-                    case JsonTokenType.String when open.TryPeek(out var prefix) && prefix is not null:
+                    case JsonTokenType.String when open.TryPeek(out var prefix) && (caption || prefix is not null):
                         var start = (int)reader.TokenStartIndex;
                         var length = reader.ValueSpan.Length + 2;
                         expanded ??= new MemoryStream(utf8.Length * 2);
                         expanded.Write(utf8, copied, start - copied);
-                        expanded.Write(prefix);
+                        expanded.Write(caption ? """{"text":"""u8 : prefix);
                         expanded.Write(utf8, start, length);
                         expanded.WriteByte((byte)'}');
                         copied = start + length;
@@ -60,6 +65,7 @@ internal static class ShorthandStrings
                 }
 
                 next = null;
+                caption = false;
             }
         }
         catch (Exception exception) when (exception is JsonException or InvalidOperationException)
@@ -78,8 +84,8 @@ internal static class ShorthandStrings
     }
 
     /// <summary>
-    /// Writes text runs without styles, and cells that only hold one such paragraph, as their text. Every other value
-    /// is copied as the serializer wrote it, escapes included.
+    /// Writes text runs without styles, and cells and captions that only hold one such run, as their text. Every other
+    /// value is copied as the serializer wrote it, escapes included.
     /// </summary>
     internal static string Collapse(string json)
     {
@@ -110,7 +116,14 @@ internal static class ShorthandStrings
             foreach (var property in value.EnumerateObject())
             {
                 writer.WritePropertyName(property.Name);
-                Write(writer, property.Value, property.Value.ValueKind == JsonValueKind.Array ? property.Name : null);
+                if (property.Name == Caption && CaptionText(property.Value) is { } title)
+                {
+                    writer.WriteRawValue(title.GetRawText());
+                }
+                else
+                {
+                    Write(writer, property.Value, property.Value.ValueKind == JsonValueKind.Array ? property.Name : null);
+                }
             }
 
             writer.WriteEndObject();
@@ -142,6 +155,9 @@ internal static class ShorthandStrings
         && Only(paragraph, "inlines") is { } run
             ? RunText(run)
             : null;
+
+    private static JsonElement? CaptionText(JsonElement caption) =>
+        HasProperties(caption, 1) && Only(caption, "inlines") is { } run ? RunText(run) : null;
 
     private static bool HasProperties(JsonElement value, int count) =>
         value.ValueKind == JsonValueKind.Object && value.EnumerateObject().Count() == count;

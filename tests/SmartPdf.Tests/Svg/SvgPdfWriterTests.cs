@@ -88,7 +88,7 @@ public sealed partial class SvgPdfWriterTests
     }
 
     // The file as text, and its streams inflated.
-    private static (string Objects, List<string> Contents) Write(string markup)
+    internal static (string Objects, List<string> Contents) Write(string markup)
     {
         var bytes = Pdf(SvgDocument.Parse(markup));
         var text = Encoding.Latin1.GetString(bytes);

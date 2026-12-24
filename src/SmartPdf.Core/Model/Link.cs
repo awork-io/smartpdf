@@ -3,7 +3,8 @@ using System.Text.Json.Serialization;
 namespace SmartPdf.Core.Model;
 
 /// <summary>
-/// A clickable link to a web page, mail address or phone number.
+/// A clickable link to a web page, mail address, phone number or block of the document. It has either a
+/// <see cref="Uri"/> or a <see cref="TargetId"/>.
 /// </summary>
 public sealed record Link : InlineNode
 {
@@ -26,8 +27,11 @@ public sealed record Link : InlineNode
     /// <summary>The visible content. A link without text shows its target.</summary>
     public NodeList<InlineNode> Inlines { get; init; }
 
-    /// <summary>The target: an <c>http</c>, <c>https</c>, <c>mailto</c> or <c>tel</c> URI.</summary>
-    public required string Uri { get; init; }
+    /// <summary>A target outside the document: an <c>http</c>, <c>https</c>, <c>mailto</c> or <c>tel</c> URI.</summary>
+    public string? Uri { get; init; }
+
+    /// <summary>A target in the document: the <see cref="BlockNode.Id"/> of a block.</summary>
+    public string? TargetId { get; init; }
 
     /// <summary>Description for screen readers; the visible text if not set.</summary>
     public string? Alt { get; init; }

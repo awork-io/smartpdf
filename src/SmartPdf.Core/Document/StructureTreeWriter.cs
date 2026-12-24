@@ -65,8 +65,36 @@ internal static class StructureTreeWriter
             dictionary["Namespaces"] = new CosArray { structureNamespace };
         }
 
+        if (IdTree(writer, references) is { } idTree)
+        {
+            dictionary["IDTree"] = idTree;
+        }
+
         writer.WriteObject(root, dictionary);
         return (root, references);
+    }
+
+    // The name tree that finds an element by its identifier; its keys are sorted by their bytes.
+    private static CosIndirectReference? IdTree(CosWriter writer, Dictionary<StructureElement, CosIndirectReference> references)
+    {
+        var entries = references
+            .Where(static pair => pair.Key.Id is not null)
+            .Select(static pair => (Key: CosString.FromText(pair.Key.Id!), Element: pair.Value))
+            .ToList();
+        if (entries.Count == 0)
+        {
+            return null;
+        }
+
+        entries.Sort(static (a, b) => a.Key.Bytes.Span.SequenceCompareTo(b.Key.Bytes.Span));
+        var names = new CosArray();
+        foreach (var (key, element) in entries)
+        {
+            names.Add(key);
+            names.Add(element);
+        }
+
+        return writer.WriteObject(new CosDictionary { ["Names"] = names });
     }
 
     private static CosIndirectReference WriteElement(
@@ -115,6 +143,11 @@ internal static class StructureTreeWriter
             ["S"] = new CosName(element.Role.ToString()),
             ["P"] = parent,
         };
+        if (element.Id is { } id)
+        {
+            dictionary["ID"] = CosString.FromText(id);
+        }
+
         if (!string.IsNullOrEmpty(element.AlternateText))
         {
             dictionary["Alt"] = CosString.FromText(element.AlternateText);

@@ -52,6 +52,9 @@ internal static class StyleResolver
     internal static ResolvedStyle Strong(ResolvedStyle inherited, Theme? theme, DiagnosticBag diagnostics) =>
         Apply(inherited with { Weight = FontWeight.Bold }, theme?.Strong, "/theme/strong", diagnostics);
 
+    internal static ResolvedStyle Emphasis(ResolvedStyle inherited, Theme? theme, DiagnosticBag diagnostics) =>
+        Apply(inherited with { FontStyle = FontStyle.Italic }, theme?.Emphasis, "/theme/emphasis", diagnostics);
+
     /// <summary>Applies the style that the node at <paramref name="path"/> names, if it names one.</summary>
     internal static ResolvedStyle Named(ResolvedStyle inherited, Theme? theme, string? name, string path, DiagnosticBag diagnostics)
     {
@@ -126,6 +129,8 @@ internal static class StyleResolver
         return style with
         {
             Weight = layer.Weight ?? style.Weight,
+            FontStyle = layer.FontStyle ?? style.FontStyle,
+            Underline = layer.Underline ?? style.Underline,
             Color = layer.Color ?? style.Color,
             Align = layer.Align ?? style.Align,
         };

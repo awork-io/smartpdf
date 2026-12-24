@@ -36,7 +36,12 @@ public static class Pdf
         }
 
         return options.DefaultFont is null
-            ? options with { DefaultFont = DefaultFonts.Regular, DefaultBoldFont = options.DefaultBoldFont ?? DefaultFonts.Bold }
+            ? options with
+            {
+                DefaultFont = DefaultFonts.Regular,
+                DefaultBoldFont = options.DefaultBoldFont ?? DefaultFonts.Bold,
+                DefaultItalicFont = options.DefaultItalicFont ?? DefaultFonts.Italic,
+            }
             : options;
     }
 }

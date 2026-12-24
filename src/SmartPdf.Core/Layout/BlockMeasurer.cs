@@ -29,6 +29,9 @@ internal sealed class BlockMeasurer(PdfDocument document, RenderOptions options,
 
     internal bool UsedPageCount { get; private set; }
 
+    /// <summary>The blocks that links can lead to.</summary>
+    internal required DocumentIds Ids { get; init; }
+
     /// <summary>The text styles of the enclosing tables and lists.</summary>
     internal IReadOnlyList<TextLayer> Layers { get; set; } = [];
 
@@ -87,7 +90,7 @@ internal sealed class BlockMeasurer(PdfDocument document, RenderOptions options,
         MeasuredBlock? block = node switch
         {
             Heading heading => Heading(heading, path, width),
-            Paragraph paragraph => Text("paragraph", StructureRole.P, paragraph.Inlines, ParagraphStyle(paragraph, path), path, width),
+            Paragraph paragraph => Paragraph(paragraph, path, width),
             Row row => Row(row, path, width, maxHeight, depth),
             Column column => Column(column, path, width, maxHeight, depth),
             Box box => Box(box, path, width, maxHeight, depth),
@@ -131,6 +134,27 @@ internal sealed class BlockMeasurer(PdfDocument document, RenderOptions options,
         ? default
         : new Spacing(Size(edges.Top, path), Size(edges.Right, path), Size(edges.Bottom, path), Size(edges.Left, path));
 
+    private MeasuredText Paragraph(Paragraph paragraph, string path, double width)
+    {
+        var text = Text("paragraph", StructureRole.P, paragraph.Inlines, ParagraphStyle(paragraph, path), path, width);
+        return text with
+        {
+            Orphans = LineCount(paragraph.Orphans, path + "/orphans"),
+            Widows = LineCount(paragraph.Widows, path + "/widows"),
+        };
+    }
+
+    private int LineCount(int? value, string path)
+    {
+        if (value is null or >= 1)
+        {
+            return value ?? 2;
+        }
+
+        diagnostics.Error("SPDF-LAY-003", path, "The value cannot be used.", "Use a number of lines from 1.", "LAY-003/R4");
+        return 1;
+    }
+
     private MeasuredText Heading(Heading heading, string path, double width)
     {
         var level = Math.Clamp(heading.Level, 1, 6);
@@ -169,7 +193,13 @@ internal sealed class BlockMeasurer(PdfDocument document, RenderOptions options,
     /// <summary>The font of a style; <see langword="null"/>, and reported, if there is none.</summary>
     internal TrueTypeFont? Font(ResolvedStyle style, string path)
     {
-        var font = style.Weight == FontWeight.Bold ? options.DefaultBoldFont ?? options.DefaultFont : options.DefaultFont;
+        // There is no bold italic default font, so bold wins.
+        var font = style switch
+        {
+            { Weight: FontWeight.Bold } => options.DefaultBoldFont,
+            { FontStyle: FontStyle.Italic } => options.DefaultItalicFont,
+            _ => null,
+        } ?? options.DefaultFont;
         if (style.FontFamily is { } family)
         {
             var named = resources.Font(family, out var error);
@@ -251,7 +281,7 @@ internal sealed class BlockMeasurer(PdfDocument document, RenderOptions options,
                         Append(link.Inlines, depth + 1);
                         break;
                     case Link link:
-                        title.Append(link.Uri);
+                        title.Append(link.Uri ?? link.TargetId);
                         break;
                 }
             }
@@ -323,7 +353,7 @@ internal sealed class BlockMeasurer(PdfDocument document, RenderOptions options,
                         [.. owners, new InlineOwner(nodePath, StructureRole.Span)], spans, depth + 1, inLink);
                     break;
                 case Emphasis emphasis:
-                    var emphasisStyle = StyleResolver.Apply(style, document.Theme?.Emphasis, "/theme/emphasis", diagnostics);
+                    var emphasisStyle = StyleResolver.Emphasis(style, document.Theme, diagnostics);
                     Flatten(
                         emphasis.Inlines, nodePath + "/inlines",
                         StyleResolver.Named(emphasisStyle, document.Theme, emphasis.StyleName, nodePath, diagnostics),
@@ -356,13 +386,9 @@ internal sealed class BlockMeasurer(PdfDocument document, RenderOptions options,
         int depth,
         bool inLink)
     {
-        var usable = LinkUri.TryEncode(link.Uri, out var uri);
-        if (inLink || !usable)
+        if (LinkProblem(link, path, inLink, out var uri) is { } problem)
         {
-            diagnostics.Error(
-                "SPDF-LNK-001", inLink ? path : path + "/uri",
-                inLink ? "A link cannot contain a link." : $"'{link.Uri}' is not a supported link target.",
-                inLink ? "Put the links next to each other." : "Use an http, https, mailto or tel URI.", "LAY-002/R3");
+            diagnostics.Error(problem.Code, problem.Path, problem.Message, problem.Fix, problem.Requirement);
             var plainStyle = StyleResolver.Named(style, document.Theme, link.StyleName, path, diagnostics);
             Flatten(link.Inlines, path + "/inlines", plainStyle, owners, spans, depth + 1, inLink);
             return;
@@ -372,23 +398,58 @@ internal sealed class BlockMeasurer(PdfDocument document, RenderOptions options,
             StyleResolver.Link(style, document.Theme, diagnostics), document.Theme, link.StyleName, path, diagnostics);
         IReadOnlyList<InlineOwner> inner = [.. owners, new InlineOwner(path, StructureRole.Link)];
         var first = spans.Count;
+        var shown = link.Uri ?? link.TargetId!;
         if (link.Inlines is { Count: > 0 })
         {
             Flatten(link.Inlines, path + "/inlines", linkStyle, inner, spans, depth + 1, inLink: true);
         }
         else
         {
-            Add(link.Uri, linkStyle, path, inner, spans, isPageNumber: false);
+            Add(shown, linkStyle, path, inner, spans, isPageNumber: false);
         }
 
         var contents = string.IsNullOrWhiteSpace(link.Alt)
             ? string.Concat(spans.Skip(first).Select(static s => s.Text)).Trim()
             : link.Alt;
-        var target = new LinkTarget(path, uri, contents.Length > 0 ? contents : uri);
+        var target = new LinkTarget(path, link.Uri is null ? null : uri, contents.Length > 0 ? contents : shown) { TargetId = link.TargetId };
         for (var i = first; i < spans.Count; i++)
         {
             spans[i] = spans[i] with { Link = target };
         }
+    }
+
+    // Why the text cannot be a link; null if it can. "uri" is the encoded target outside the document.
+    private (string Code, string Path, string Message, string Fix, string Requirement)? LinkProblem(
+        Link link,
+        string path,
+        bool inLink,
+        out string uri)
+    {
+        uri = string.Empty;
+        if (inLink)
+        {
+            return ("SPDF-LNK-001", path, "A link cannot contain a link.", "Put the links next to each other.", "LAY-002/R3");
+        }
+
+        if ((link.Uri is null) == (link.TargetId is null))
+        {
+            return (
+                "SPDF-LNK-001", path, "A link has either a URI or a target in the document.",
+                "Set exactly one of uri and targetId.", "LAY-003/R3");
+        }
+
+        if (link.TargetId is { } id)
+        {
+            return Ids.Blocks.ContainsKey(id)
+                ? null
+                : ("SPDF-LNK-002", path + "/targetId", $"There is no block with the id '{id}'.", "Set this id on a block.", "LAY-003/R3");
+        }
+
+        return LinkUri.TryEncode(link.Uri, out uri)
+            ? null
+            : (
+                "SPDF-LNK-001", path + "/uri", $"'{link.Uri}' is not a supported link target.",
+                "Use an http, https, mailto or tel URI.", "LAY-002/R3");
     }
 
     private void Add(string? text, ResolvedStyle style, string path, IReadOnlyList<InlineOwner> owners, List<InlineSpan> spans, bool isPageNumber)

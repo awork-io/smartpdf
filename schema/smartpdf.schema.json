@@ -185,6 +185,9 @@
         "style": {
           "$ref": "#/$defs/BoxStyle"
         },
+        "id": {
+          "type": "string"
+        },
         "keepTogether": {
           "type": "boolean"
         },
@@ -228,6 +231,71 @@
       },
       "additionalProperties": false
     },
+    "Caption": {
+      "anyOf": [
+        {
+          "type": "string"
+        },
+        {
+          "type": "object",
+          "properties": {
+            "inlines": {
+              "type": "array",
+              "items": {
+                "anyOf": [
+                  {
+                    "type": "string"
+                  },
+                  {
+                    "$ref": "#/$defs/InlineNode"
+                  }
+                ]
+              }
+            },
+            "orphans": {
+              "type": "integer"
+            },
+            "widows": {
+              "type": "integer"
+            },
+            "style": {
+              "$ref": "#/$defs/TextStyle"
+            },
+            "styleName": {
+              "type": "string"
+            },
+            "id": {
+              "type": "string"
+            },
+            "keepTogether": {
+              "type": "boolean"
+            },
+            "keepWithNext": {
+              "type": "boolean"
+            },
+            "breakBefore": {
+              "type": "boolean"
+            },
+            "text": {
+              "type": "string"
+            }
+          },
+          "oneOf": [
+            {
+              "required": [
+                "inlines"
+              ]
+            },
+            {
+              "required": [
+                "text"
+              ]
+            }
+          ],
+          "additionalProperties": false
+        }
+      ]
+    },
     "CheckBox": {
       "type": "object",
       "properties": {
@@ -248,6 +316,9 @@
         },
         "readOnly": {
           "type": "boolean"
+        },
+        "id": {
+          "type": "string"
         },
         "keepTogether": {
           "type": "boolean"
@@ -283,6 +354,9 @@
         },
         "gap": {
           "$ref": "#/$defs/Length"
+        },
+        "id": {
+          "type": "string"
         },
         "keepTogether": {
           "type": "boolean"
@@ -321,6 +395,9 @@
         },
         "thickness": {
           "$ref": "#/$defs/Length"
+        },
+        "id": {
+          "type": "string"
         },
         "keepTogether": {
           "type": "boolean"
@@ -366,6 +443,9 @@
         },
         "readOnly": {
           "type": "boolean"
+        },
+        "id": {
+          "type": "string"
         },
         "keepTogether": {
           "type": "boolean"
@@ -485,6 +565,13 @@
       ],
       "additionalProperties": false
     },
+    "FontStyle": {
+      "type": "string",
+      "enum": [
+        "Normal",
+        "Italic"
+      ]
+    },
     "FontWeight": {
       "type": "string",
       "enum": [
@@ -520,6 +607,9 @@
           "$ref": "#/$defs/TextStyle"
         },
         "styleName": {
+          "type": "string"
+        },
+        "id": {
           "type": "string"
         },
         "keepTogether": {
@@ -570,6 +660,9 @@
         },
         "height": {
           "$ref": "#/$defs/Length"
+        },
+        "id": {
+          "type": "string"
         },
         "keepTogether": {
           "type": "boolean"
@@ -660,6 +753,9 @@
         "uri": {
           "type": "string"
         },
+        "targetId": {
+          "type": "string"
+        },
         "alt": {
           "type": "string"
         },
@@ -669,8 +765,19 @@
       },
       "required": [
         "type",
-        "inlines",
-        "uri"
+        "inlines"
+      ],
+      "oneOf": [
+        {
+          "required": [
+            "uri"
+          ]
+        },
+        {
+          "required": [
+            "targetId"
+          ]
+        }
       ],
       "additionalProperties": false
     },
@@ -700,6 +807,9 @@
         },
         "style": {
           "$ref": "#/$defs/TextStyle"
+        },
+        "id": {
+          "type": "string"
         },
         "keepTogether": {
           "type": "boolean"
@@ -749,6 +859,9 @@
       "properties": {
         "type": {
           "const": "pageBreak"
+        },
+        "id": {
+          "type": "string"
         },
         "keepTogether": {
           "type": "boolean"
@@ -850,10 +963,19 @@
             ]
           }
         },
+        "orphans": {
+          "type": "integer"
+        },
+        "widows": {
+          "type": "integer"
+        },
         "style": {
           "$ref": "#/$defs/TextStyle"
         },
         "styleName": {
+          "type": "string"
+        },
+        "id": {
           "type": "string"
         },
         "keepTogether": {
@@ -911,6 +1033,9 @@
         "gap": {
           "$ref": "#/$defs/Length"
         },
+        "id": {
+          "type": "string"
+        },
         "keepTogether": {
           "type": "boolean"
         },
@@ -956,6 +1081,9 @@
         },
         "size": {
           "$ref": "#/$defs/Length"
+        },
+        "id": {
+          "type": "string"
         },
         "keepTogether": {
           "type": "boolean"
@@ -1023,11 +1151,26 @@
         "headerRows": {
           "type": "integer"
         },
+        "footerRows": {
+          "type": "integer"
+        },
+        "repeatFooterRows": {
+          "type": "boolean"
+        },
+        "caption": {
+          "$ref": "#/$defs/Caption"
+        },
+        "summary": {
+          "type": "string"
+        },
         "headerColumns": {
           "type": "integer"
         },
         "style": {
           "$ref": "#/$defs/TableStyle"
+        },
+        "id": {
+          "type": "string"
         },
         "keepTogether": {
           "type": "boolean"
@@ -1059,6 +1202,21 @@
         },
         "rowSpan": {
           "type": "integer"
+        },
+        "headerId": {
+          "type": "string"
+        },
+        "headers": {
+          "type": "array",
+          "items": {
+            "type": "string"
+          }
+        },
+        "verticalAlign": {
+          "$ref": "#/$defs/VerticalAlign"
+        },
+        "border": {
+          "$ref": "#/$defs/Border"
         },
         "background": {
           "$ref": "#/$defs/Color"
@@ -1220,6 +1378,9 @@
         "maxLength": {
           "type": "integer"
         },
+        "id": {
+          "type": "string"
+        },
         "keepTogether": {
           "type": "boolean"
         },
@@ -1266,6 +1427,12 @@
         },
         "weight": {
           "$ref": "#/$defs/FontWeight"
+        },
+        "fontStyle": {
+          "$ref": "#/$defs/FontStyle"
+        },
+        "underline": {
+          "type": "boolean"
         },
         "fontSize": {
           "$ref": "#/$defs/Length"
@@ -1329,6 +1496,14 @@
         }
       },
       "additionalProperties": false
+    },
+    "VerticalAlign": {
+      "type": "string",
+      "enum": [
+        "Top",
+        "Middle",
+        "Bottom"
+      ]
     }
   }
 }

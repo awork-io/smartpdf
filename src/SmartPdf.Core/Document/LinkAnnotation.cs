@@ -7,7 +7,7 @@ namespace SmartPdf.Core.Document;
 /// <param name="Y">Bottom edge.</param>
 /// <param name="Width">Width.</param>
 /// <param name="Height">Height.</param>
-/// <param name="Uri">The target, in printable ASCII.</param>
+/// <param name="Uri">The target outside the document, in printable ASCII; <c>null</c> for a destination.</param>
 /// <param name="Contents">Description of the link for screen readers.</param>
 /// <param name="Element">The <c>/Link</c> structure element that owns the annotation.</param>
 internal sealed record LinkAnnotation(
@@ -15,6 +15,10 @@ internal sealed record LinkAnnotation(
     double Y,
     double Width,
     double Height,
-    string Uri,
+    string? Uri,
     string Contents,
-    StructureElement Element) : PageAnnotation(Element);
+    StructureElement Element) : PageAnnotation(Element)
+{
+    /// <summary>Gets the target in the document, if there is no <see cref="Uri"/>.</summary>
+    internal LinkDestination? Destination { get; init; }
+}

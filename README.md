@@ -11,7 +11,7 @@
 
 ## Quick Start
 
-### C# (Zero Config — Bundled Noto Sans Regular & Bold)
+### C# (Zero Config — Bundled Noto Sans Regular, Bold & Italic)
 
 ```csharp
 using SmartPdf;
@@ -65,7 +65,7 @@ doc.Save("hello.pdf"); // or: var result = doc.Render(); result.WriteTo(stream);
 |---|---|---|---|
 | **`SmartPdf`** | Apache-2.0 | Zero-config entry point (`doc.Save`, `doc.Render`, `Pdf.RenderJson`) bundling Core + Default Fonts | AOT + WASM |
 | **`SmartPdf.Core`** | Apache-2.0 | Pure BCL PDF engine: COS, TTF/CFF subsetting, OpenType/BiDi shaping, PNG/JPEG, layout, PDF/A, PDF/UA, AcroForms, AES-256 | AOT + WASM |
-| **`SmartPdf.Fonts.Default`** | Apache-2.0 + OFL-1.1 | Bundled Noto Sans Regular & Bold (`DefaultFonts`) | AOT + WASM |
+| **`SmartPdf.Fonts.Default`** | Apache-2.0 + OFL-1.1 | Bundled Noto Sans Regular, Bold & Italic (`DefaultFonts`) | AOT + WASM |
 | **`SmartPdf.EInvoice`** | Apache-2.0 | ZUGFeRD 2.3 / Factur-X 1.0 (EN 16931) & XRechnung 3.0 UN/CEFACT CII XML + `doc.WithEInvoice(invoice)` | AOT + WASM |
 | **`SmartPdf.Svg`** | Apache-2.0 | Pure-C# SVG-to-vector PDF Form XObject importer (`SvgDocument.Parse` → `SvgPdfWriter.Write`) | AOT + WASM |
 | **`SmartPdf.Signatures`** | Apache-2.0 | PAdES B-B detached CMS digital signatures via incremental updates (`PdfSigner.Sign`) | AOT *(non-WASM)* |

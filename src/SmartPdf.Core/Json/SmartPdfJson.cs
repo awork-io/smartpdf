@@ -107,6 +107,8 @@ public static class SmartPdfJson
         options.Converters.Add(new JsonStringEnumConverter<AttachmentRelationship>(namingPolicy: null, allowIntegerValues: false));
         options.Converters.Add(new JsonStringEnumConverter<TextAlign>(namingPolicy: null, allowIntegerValues: false));
         options.Converters.Add(new JsonStringEnumConverter<FontWeight>(namingPolicy: null, allowIntegerValues: false));
+        options.Converters.Add(new JsonStringEnumConverter<FontStyle>(namingPolicy: null, allowIntegerValues: false));
+        options.Converters.Add(new JsonStringEnumConverter<VerticalAlign>(namingPolicy: null, allowIntegerValues: false));
         options.Converters.Add(new JsonStringEnumConverter<FacturXConformanceLevel>(namingPolicy: null, allowIntegerValues: false));
         options.MakeReadOnly();
         return options;

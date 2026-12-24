@@ -127,6 +127,16 @@ internal sealed class JsonSchemaGenerator(JsonSerializerOptions options)
             return Define(type.Name, static () => Enumeration(Enum.GetNames<FontWeight>()));
         }
 
+        if (type == typeof(FontStyle))
+        {
+            return Define(type.Name, static () => Enumeration(Enum.GetNames<FontStyle>()));
+        }
+
+        if (type == typeof(VerticalAlign))
+        {
+            return Define(type.Name, static () => Enumeration(Enum.GetNames<VerticalAlign>()));
+        }
+
         if (type == typeof(FacturXConformanceLevel))
         {
             return Define(type.Name, static () => Enumeration(Enum.GetNames<FacturXConformanceLevel>()));
@@ -190,7 +200,9 @@ internal sealed class JsonSchemaGenerator(JsonSerializerOptions options)
         var content = ShorthandText.ContentOf(info.Type);
         foreach (var property in info.Properties)
         {
-            var propertySchema = SchemaFor(property.PropertyType);
+            var propertySchema = info.Type == typeof(Table) && property.Name == ShorthandStrings.Caption
+                ? Define("Caption", CaptionSchema)
+                : SchemaFor(property.PropertyType);
             if (info.Type == typeof(Heading) && property.Name == "level")
             {
                 propertySchema["minimum"] = 1;
@@ -216,11 +228,23 @@ internal sealed class JsonSchemaGenerator(JsonSerializerOptions options)
             schema["oneOf"] = new JsonArray(Require(content), Require(ShorthandText.Name));
         }
 
+        // A link leads to one target.
+        if (info.Type == typeof(Link))
+        {
+            schema["oneOf"] = new JsonArray(Require("uri"), Require("targetId"));
+        }
+
         schema["additionalProperties"] = false;
         return schema;
 
         static JsonObject Require(string name) => new() { ["required"] = new JsonArray((JsonNode)name) };
     }
+
+    // A paragraph that needs no "type", or its text. The paragraph among the blocks needs one.
+    private JsonObject CaptionSchema() => new()
+    {
+        ["anyOf"] = new JsonArray(Primitive("string"), ObjectSchema(options.GetTypeInfo(typeof(Paragraph)), discriminator: null)),
+    };
 
     private JsonObject TableTrackSchema()
     {

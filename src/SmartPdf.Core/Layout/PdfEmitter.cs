@@ -18,6 +18,10 @@ internal sealed class PdfEmitter
     private readonly List<(DocumentPage Page, int Index, string Path)> _painted = [];
     private readonly HashSet<string> _bookmarked = new(StringComparer.Ordinal);
     private readonly DiagnosticBag _problems = new();
+    private readonly Dictionary<string, LinkDestination> _destinations = new(StringComparer.Ordinal);
+
+    // Links of content that a later page tags, added when the tags exist.
+    private readonly List<(DocumentPage Page, LinkTarget Target, LayoutRect Bounds)> _laterLinks = [];
 
     private PdfEmitter(DocumentBuilder document) => Document = document;
 
@@ -35,6 +39,12 @@ internal sealed class PdfEmitter
             Author = source.Author,
             FacturX = source.FacturX is { } invoice ? Identification(invoice) : null,
         });
+        foreach (var (id, anchor) in layout.Anchors)
+        {
+            var height = layout.Pages[anchor.PageIndex].Height;
+            emitter._destinations.Add(id, new LinkDestination(anchor.PageIndex, anchor.X, height - anchor.Y));
+        }
+
         foreach (var page in layout.Pages)
         {
             var target = emitter.Document.AddPage(page.Width, page.Height);
@@ -54,6 +64,12 @@ internal sealed class PdfEmitter
             }
         }
 
+        foreach (var (page, target, bounds) in emitter._laterLinks)
+        {
+            emitter.AddLink(page, target, bounds);
+        }
+
+        emitter.ResolveDestinations(layout);
         emitter.Attach(source, new ResourceLibrary(source, resolver));
         emitter.MapPaths();
         return emitter;
@@ -148,7 +164,40 @@ internal sealed class PdfEmitter
         page.End();
     }
 
-    private void Paint(DocumentPage page, Fragment fragment, bool artifact, StructureElement parent)
+    // The element of each link destination; a block without one of its own takes that of its first content.
+    private void ResolveDestinations(DocumentFragment layout)
+    {
+        foreach (var (id, destination) in _destinations)
+        {
+            var path = layout.Anchors[id].NodePath;
+            destination.Element = _elements.GetValueOrDefault(path) ?? FirstElement(Document.Structure, path + "/");
+        }
+
+        StructureElement? FirstElement(StructureElement element, string prefix) =>
+            _elementPaths.TryGetValue(element, out var path) && path.StartsWith(prefix, StringComparison.Ordinal)
+                ? element
+                : element.Kids.OfType<StructureElement>().Select(child => FirstElement(child, prefix)).FirstOrDefault(static e => e is not null);
+    }
+
+    // The bounds are in PDF coordinates, with Y at the bottom edge.
+    private void AddLink(DocumentPage page, LinkTarget target, LayoutRect bounds)
+    {
+        LinkDestination? destination = null;
+        if (target.TargetId is { } id && !_destinations.TryGetValue(id, out destination))
+        {
+            _problems.Error(
+                "SPDF-LNK-002", target.Path + "/targetId", $"The block with the id '{id}' paints nothing, so no link leads there.",
+                "Link to a block with content.", "LAY-003/R3");
+            return;
+        }
+
+        page.AddLink(new LinkAnnotation(bounds.X, bounds.Y, bounds.Width, bounds.Height, target.Uri, target.Contents, LinkElement(target))
+        {
+            Destination = destination,
+        });
+    }
+
+    private void Paint(DocumentPage page, Fragment fragment, bool artifact, StructureElement parent, bool taggedLater = false)
     {
         var before = page.Painted.Count;
         switch (fragment)
@@ -160,7 +209,7 @@ internal sealed class PdfEmitter
                 Record(page, before, box.NodePath);
                 foreach (var child in box.Children)
                 {
-                    Paint(page, child, repeated, element);
+                    Paint(page, child, repeated, element, taggedLater || box.TaggedLater);
                 }
 
                 before = page.Painted.Count;
@@ -172,7 +221,7 @@ internal sealed class PdfEmitter
                 Record(page, before, box.NodePath);
                 break;
             case TextFragment text:
-                Text(page, text, artifact, parent);
+                Text(page, text, artifact, parent, taggedLater);
                 break;
             case ImageFragment image:
                 Image(page, image, artifact, parent);
@@ -254,7 +303,7 @@ internal sealed class PdfEmitter
     {
         if (field.Label is { } label)
         {
-            Text(page, label, artifact, parent);
+            Text(page, label, artifact, parent, taggedLater: false);
         }
 
         if (artifact)
@@ -343,8 +392,9 @@ internal sealed class PdfEmitter
         };
     }
 
-    private void Text(DocumentPage page, TextFragment text, bool artifact, StructureElement parent)
+    private void Text(DocumentPage page, TextFragment text, bool artifact, StructureElement parent, bool taggedLater)
     {
+        var underlines = new Underlines();
         StructureElement? open = null;
         var inArtifact = false;
         var links = new List<(LinkTarget Target, double Left, double Right, double Bottom, double Height)>();
@@ -386,6 +436,10 @@ internal sealed class PdfEmitter
                 var before = page.Painted.Count;
                 WithColor(page, span.Color, stroke: false, () => page.ShowText(span.Run, span.FontSize, span.X, page.Height - span.Baseline));
                 Record(page, before, span.Source.Path);
+                if (span.Source.Style.Underline)
+                {
+                    underlines.Add(span, VisibleWidth(span));
+                }
 
                 if (span.Source.Link is { } target)
                 {
@@ -409,10 +463,24 @@ internal sealed class PdfEmitter
             page.End();
         }
 
+        // Outside the tagged content, where artifacts belong.
+        foreach (var line in underlines.Lines)
+        {
+            Fill(page, line.Bounds, line.Color);
+        }
+
         // A line that only holds the space before a wrap has nothing to click.
         foreach (var (target, left, right, bottom, height) in links.Where(static l => l.Right > l.Left))
         {
-            page.AddLink(new LinkAnnotation(left, bottom, right - left, height, target.Uri, target.Contents, LinkElement(target)));
+            var bounds = new LayoutRect { X = left, Y = bottom, Width = right - left, Height = height };
+            if (taggedLater)
+            {
+                _laterLinks.Add((page, target, bounds));
+            }
+            else
+            {
+                AddLink(page, target, bounds);
+            }
         }
 
         if (!artifact && !string.IsNullOrEmpty(text.OutlineTitle) && open is not null && _bookmarked.Add(text.NodePath))
@@ -456,6 +524,7 @@ internal sealed class PdfEmitter
             var owner = tag.Parent is null ? parent : Element(tag.Parent, parent);
             element = owner.Add(tag.Role, alternateText);
             element.Attributes = tag.Attributes;
+            element.Id = tag.Id;
             _elements.Add(tag.Key, element);
             _elementPaths.Add(element, tag.NodePath);
         }

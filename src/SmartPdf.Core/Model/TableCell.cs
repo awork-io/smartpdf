@@ -24,6 +24,24 @@ public sealed record TableCell(NodeList<BlockNode> Content)
     /// <summary>How many rows the cell covers; one if not set.</summary>
     public int? RowSpan { get; init; }
 
+    /// <summary>
+    /// Names a header cell, so that other cells can refer to it. It makes the cell a header and is unique in the
+    /// document.
+    /// </summary>
+    public string? HeaderId { get; init; }
+
+    /// <summary>
+    /// The <see cref="HeaderId"/>s of the header cells that describe this cell, for tables that columns and rows
+    /// alone do not explain.
+    /// </summary>
+    public NodeList<string>? Headers { get; init; }
+
+    /// <summary>Where the content sits in the height of the cell; at the top if not set.</summary>
+    public VerticalAlign? VerticalAlign { get; init; }
+
+    /// <summary>A line around this cell in place of the table's lines; a width of zero removes them.</summary>
+    public Border? Border { get; init; }
+
     /// <summary>Background of the cell.</summary>
     public Color? Background { get; init; }
 

@@ -19,6 +19,12 @@ internal sealed record MeasuredText : MeasuredBlock
 
     internal required IReadOnlyList<LineFragment> Lines { get; init; }
 
+    /// <summary>The fewest lines that may stay at the bottom of a page.</summary>
+    internal int Orphans { get; init; } = 1;
+
+    /// <summary>The fewest lines that may go to the next page.</summary>
+    internal int Widows { get; init; } = 1;
+
     internal override double Height => Lines.Sum(static l => l.Height);
 
     internal override Fragment Place(double x, double y)
@@ -54,6 +60,20 @@ internal sealed record MeasuredText : MeasuredBlock
         while (count < Lines.Count && height + Lines[count].Height <= available + Tolerance)
         {
             height += Lines[count++].Height;
+        }
+
+        if (count < Lines.Count)
+        {
+            var allowed = Math.Min(count, Lines.Count - Widows);
+            if (allowed >= Orphans)
+            {
+                count = allowed;
+            }
+            else if (!force)
+            {
+                // The paragraph moves as a whole. On an empty page it keeps what fits instead.
+                return new MeasuredSplit(First: null, this);
+            }
         }
 
         var overflow = Overflow;

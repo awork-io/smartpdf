@@ -23,6 +23,9 @@ internal sealed class StructureElement
     /// <summary>Gets the replacement text for content that is not text, such as a figure.</summary>
     internal string? AlternateText { get; }
 
+    /// <summary>Gets or sets the element identifier, unique in the document and listed in <c>/IDTree</c>.</summary>
+    internal string? Id { get; set; }
+
     /// <summary>Gets or sets the attribute object, such as the scope of a table header.</summary>
     internal CosDictionary? Attributes { get; set; }
 

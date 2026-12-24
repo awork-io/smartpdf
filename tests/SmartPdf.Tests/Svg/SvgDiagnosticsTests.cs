@@ -42,7 +42,6 @@ public sealed class SvgDiagnosticsTests
     [InlineData("text")]
     [InlineData("image")]
     [InlineData("style")]
-    [InlineData("linearGradient")]
     [InlineData("svg")]
     public void UnsupportedElements_AreListedAndTheRestIsDrawn(string name)
     {

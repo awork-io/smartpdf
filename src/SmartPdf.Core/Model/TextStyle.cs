@@ -14,6 +14,15 @@ public sealed record TextStyle
     /// </summary>
     public FontWeight? Weight { get; init; }
 
+    /// <summary>
+    /// Upright or italic default font. Like <see cref="Weight"/> it only applies to text without a
+    /// <see cref="FontFamily"/>, and italic text is never synthesized.
+    /// </summary>
+    public FontStyle? FontStyle { get; init; }
+
+    /// <summary>Whether a line is drawn under the text.</summary>
+    public bool? Underline { get; init; }
+
     /// <summary>Font size.</summary>
     public Length? FontSize { get; init; }
 

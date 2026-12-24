@@ -17,6 +17,8 @@ internal sealed record TableGrid
 
     internal required int HeaderColumns { get; init; }
 
+    internal required int FooterRows { get; init; }
+
     internal static TableGrid Create(Table table, string path, DiagnosticBag diagnostics)
     {
         var rows = ReadRows(table, path, diagnostics);
@@ -28,6 +30,8 @@ internal sealed record TableGrid
 
         var count = declared.Count > 0 ? Math.Min(declared.Count, MaximumColumns) : Widest(rows);
         var headerRows = Count(table.HeaderRows, rows.Count, path + "/headerRows", diagnostics);
+        var footerRows = Count(table.FooterRows, rows.Count - headerRows, path + "/footerRows", diagnostics);
+        var footerStart = rows.Count - footerRows;
         var tracks = new TableTrack[count];
         for (var i = 0; i < count; i++)
         {
@@ -41,7 +45,10 @@ internal sealed record TableGrid
         for (var r = 0; r < rows.Count; r++)
         {
             var (row, rowPath) = rows[r];
-            var sectionEnd = r < headerRows ? headerRows : rows.Count;
+            // A row span stays in its header, body or footer.
+            var (sectionEnd, spanLimit) = r < headerRows ? (headerRows, "header rows left")
+                : r < footerStart ? (footerStart, "rows left")
+                : (rows.Count, "footer rows left");
             var cells = new List<TableGridCell>();
             var column = 0;
             var source = row.Cells ?? [];
@@ -72,8 +79,7 @@ internal sealed record TableGrid
                 }
 
                 var columnSpan = Span(cell.ColSpan, free, cellPath + "/colSpan", "columns left in the row", diagnostics);
-                var rowSpan = Span(
-                    cell.RowSpan, sectionEnd - r, cellPath + "/rowSpan", r < headerRows ? "header rows left" : "rows left", diagnostics);
+                var rowSpan = Span(cell.RowSpan, sectionEnd - r, cellPath + "/rowSpan", spanLimit, diagnostics);
                 for (var y = 0; y < rowSpan; y++)
                 {
                     for (var x = 0; x < columnSpan; x++)
@@ -104,6 +110,7 @@ internal sealed record TableGrid
             Columns = tracks,
             Rows = placed,
             HeaderRows = headerRows,
+            FooterRows = footerRows,
             HeaderColumns = Count(table.HeaderColumns, count, path + "/headerColumns", diagnostics),
         };
     }

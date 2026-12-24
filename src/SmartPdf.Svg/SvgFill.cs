@@ -2,7 +2,7 @@ using SmartPdf.Core.Model;
 
 namespace SmartPdf.Svg;
 
-/// <summary>A solid fill.</summary>
+/// <summary>A solid or gradient fill.</summary>
 public sealed record SvgFill
 {
     internal SvgFill(Color color, double opacity, SvgFillRule rule)
@@ -12,7 +12,10 @@ public sealed record SvgFill
         Rule = rule;
     }
 
-    /// <summary>Gets the color. It is opaque; transparency is in <see cref="Opacity"/>.</summary>
+    /// <summary>
+    /// Gets the color. It is opaque; transparency is in <see cref="Opacity"/>. With a <see cref="Gradient"/>, it is
+    /// the color of the first stop and is not painted.
+    /// </summary>
     public Color Color { get; }
 
     /// <summary>Gets the opacity, from 0 to 1.</summary>
@@ -20,4 +23,7 @@ public sealed record SvgFill
 
     /// <summary>Gets the rule that decides what is inside the path.</summary>
     public SvgFillRule Rule { get; }
+
+    /// <summary>Gets the gradient that fills the path, or <see langword="null"/> for a solid fill.</summary>
+    public SvgGradient? Gradient { get; internal init; }
 }
