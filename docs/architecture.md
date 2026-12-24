@@ -13,6 +13,7 @@ Ship few NuGet packages. Split a package only when a component has different dep
 | `SmartPdf` | `SmartPdf.Core` + `SmartPdf.Fonts.Default` and the `Pdf.Render` entry point | Zero-config "hello world" experience. |
 | `SmartPdf.Signatures` *(M6)* | PAdES digital signatures | Depends on `System.Security.Cryptography.Pkcs` (not available on all targets). |
 | `SmartPdf.Svg` *(M6)* | SVG-to-Canvas display list importer | Independent long-tail feature set. |
+| `SmartPdf.EInvoice` *(M7)* | ZUGFeRD / Factur-X / XRechnung invoice model, CII XML, `WithEInvoice` | Business domain with its own code lists and rules; BCL only. |
 
 `System.Text.Json` source generation lives inside `SmartPdf.Core` because C# <-> JSON parity is a core contract, not an add-on.
 

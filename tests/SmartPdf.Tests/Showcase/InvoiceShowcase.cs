@@ -2,9 +2,13 @@ using System.Globalization;
 using SmartPdf.Core.Conformance;
 using SmartPdf.Core.Layout;
 using SmartPdf.Core.Model;
+using SmartPdf.EInvoice;
 using SmartPdf.Tests.Fonts;
 
 namespace SmartPdf.Tests.Showcase;
+
+// Inside the namespace, so that the name wins over the namespace SmartPdf.EInvoice.
+using EInvoice = SmartPdf.EInvoice.EInvoice;
 
 /// <summary>
 /// The showcase invoice: the C# form of <c>tests/corpus/invoice.json</c>. Fonts are external resources, so the JSON
@@ -54,6 +58,53 @@ internal static class InvoiceShowcase
 
     /// <summary>Resolves the two font resources of the invoice to the test fonts.</summary>
     internal static RenderOptions Options { get; } = new() { ResourceResolver = new FontResolver() };
+
+    /// <summary>The structured form of the same invoice, built from the same items.</summary>
+    internal static EInvoice CreateEInvoice() => new()
+    {
+        Profile = EInvoiceProfile.FacturXEN16931,
+        InvoiceNumber = "INV-2026-0042",
+        IssueDate = new DateOnly(2026, 12, 18),
+        DueDate = new DateOnly(2027, 1, 15),
+        DeliveryDate = new DateOnly(2026, 12, 18),
+        CurrencyCode = "EUR",
+        BuyerReference = "C-10482",
+        PurchaseOrderReference = "AL-88213",
+        Seller = new EInvoiceParty
+        {
+            Name = "Nordlicht Studio GmbH",
+            Address = new EInvoiceAddress { Street = "Speicherstadt 12", PostalCode = "20457", City = "Hamburg", CountryCode = "DE" },
+            VatId = "DE 318 442 907",
+            ElectronicAddress = "billing@nordlicht.example",
+            Contact = new EInvoiceContact { Name = "Billing", Telephone = "+49 40 0000000", Email = "billing@nordlicht.example" },
+        },
+        Buyer = new EInvoiceParty
+        {
+            Name = "Aurora Logistics AG",
+            Address = new EInvoiceAddress { Street = "Hafenstraße 48", PostalCode = "28217", City = "Bremen", CountryCode = "DE" },
+            ElectronicAddress = "accounts-payable@aurora.example",
+        },
+        PaymentMeans = new EInvoicePaymentMeans
+        {
+            Iban = "DE89 3704 0044 0532 0130 00",
+            Bic = "COBADEFFXXX",
+            PaymentTerms = "Payment is due within 28 days of the issue date, without deduction.",
+            Reference = "INV-2026-0042",
+        },
+        Lines =
+        [
+            .. Items.Select(static (item, index) => new EInvoiceLine
+            {
+                Id = (index + 1).ToString(CultureInfo.InvariantCulture),
+                Name = item.Title,
+                Description = item.Detail.Length == 0 ? null : item.Detail,
+                Quantity = item.Quantity,
+                NetUnitPrice = item.Price,
+                VatRate = 19,
+            }),
+        ],
+        Allowances = [new EInvoiceAllowanceCharge { Reason = "Partner discount 3 %", Percent = 3, VatRate = 19 }],
+    };
 
     internal static PdfDocument Create()
     {

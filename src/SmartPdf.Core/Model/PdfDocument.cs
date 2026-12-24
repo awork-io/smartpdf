@@ -1,4 +1,5 @@
 using SmartPdf.Core.Conformance;
+using SmartPdf.Core.Diagnostics;
 
 namespace SmartPdf.Core.Model;
 
@@ -35,4 +36,8 @@ public sealed record PdfDocument
 
     /// <summary>Page sequences in reading order.</summary>
     public NodeList<Section> Sections { get; init => field = value ?? []; } = [];
+
+    // Problems found while a package built a part of the document, such as the e-invoice XML. The renderer reports them
+    // with its own. Not part of the JSON form.
+    internal NodeList<Diagnostic> AttachedDiagnostics { get; init => field = value ?? []; } = [];
 }

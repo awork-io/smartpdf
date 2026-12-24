@@ -23,7 +23,7 @@ SmartPdf is **spec-driven and validator-driven**. External open-source validator
 
 ### Missing Validator Behavior
 - **In CI (`SMARTPDF_REQUIRE_VALIDATORS=true`):** A missing validator **fails** the test run.
-- **Locally (default):** If a CLI validator (`qpdf`, `verapdf`, `pdftotext`, `mutool`) is not on `PATH`, the test skips with a clear message pointing to `tools/validators/Dockerfile`.
+- **Locally (default):** If a CLI validator (`qpdf`, `verapdf`, `pdftotext`, `mutool`, `mustang`) is not on `PATH`, the test skips with a clear message pointing to `tools/validators/Dockerfile`.
 
 ## Negative Preflight Tests
 
@@ -38,7 +38,7 @@ For every conformance rule our preflight engine enforces, we test both sides:
 
 ## Pinned Versions
 
-`tools/validators/Dockerfile` pins veraPDF by version (`VERAPDF_VERSION`, currently 1.30.4, greenfield parser) and by the SHA-256 of its installer (`VERAPDF_SHA256`). The image build fails when either does not match. Update both together. `qpdf`, Poppler, and MuPDF come from the Ubuntu 24.04 base image's packages. That MuPDF has no ICC support, so render tests use `mutool draw -N` (no colour management).
+`tools/validators/Dockerfile` pins the Mustangproject CLI (e-invoice validator, Apache-2.0) by version (`MUSTANG_VERSION`, currently 2.27.0, the Maven Central jar) and SHA-256 (`MUSTANG_SHA256`), installed as `mustang`. It pins veraPDF by version (`VERAPDF_VERSION`, currently 1.30.4, greenfield parser) and by the SHA-256 of its installer (`VERAPDF_SHA256`). The image build fails when either does not match. Update both together. `qpdf`, Poppler, and MuPDF come from the Ubuntu 24.04 base image's packages. That MuPDF has no ICC support, so render tests use `mutool draw -N` (no colour management).
 
 ## Running Validators Locally
 

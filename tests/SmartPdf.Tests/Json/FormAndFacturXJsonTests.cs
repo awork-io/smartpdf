@@ -96,7 +96,7 @@ public sealed class FormAndFacturXJsonTests
         Assert.Equal(["type", "name"], Required(definitions.GetProperty("Dropdown")).Order(StringComparer.Ordinal).Reverse());
         Assert.Equal(["conformanceLevel"], Required(definitions.GetProperty("FacturXMetadata")));
         Assert.Equal(
-            ["Minimum", "BasicWL", "Basic", "EN16931", "Extended"],
+            ["Minimum", "BasicWL", "Basic", "EN16931", "Extended", "XRechnung"],
             definitions.GetProperty("FacturXConformanceLevel").GetProperty("enum").EnumerateArray().Select(static e => e.GetString()!));
 
         static IEnumerable<string> Required(JsonElement schema) => schema.GetProperty("required").EnumerateArray().Select(static e => e.GetString()!);

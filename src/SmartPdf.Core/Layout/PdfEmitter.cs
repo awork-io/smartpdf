@@ -88,6 +88,7 @@ internal sealed class PdfEmitter
             FacturXConformanceLevel.Basic => "BASIC",
             FacturXConformanceLevel.EN16931 => "EN 16931",
             FacturXConformanceLevel.Extended => "EXTENDED",
+            FacturXConformanceLevel.XRechnung => "XRECHNUNG",
             _ => null,
         };
         return new FacturXIdentification(invoice.DocumentFileName, level, invoice.Version, invoice.DocumentType);

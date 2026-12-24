@@ -5,6 +5,9 @@ FROM mcr.microsoft.com/dotnet/sdk:10.0-noble
 # Update both together: the release is pinned by version and by the checksum of its installer zip.
 ARG VERAPDF_VERSION=1.30.4
 ARG VERAPDF_SHA256=04415ef3f149526a3048b9889723e81320ddf013bd891bcc7f0f297f3eadcc23
+# Mustangproject CLI (Apache-2.0), the Maven Central jar. Also update both together.
+ARG MUSTANG_VERSION=2.27.0
+ARG MUSTANG_SHA256=b1e6b4acc5ff0ea9458d3c57f21291f2614560a10e9ac9bb47df826b5b7641b0
 
 RUN apt-get update && apt-get install -y --no-install-recommends \
         ca-certificates \
@@ -27,6 +30,14 @@ RUN curl -fsSL "https://software.verapdf.org/releases/${VERAPDF_VERSION%.*}/vera
     && ln -s /opt/verapdf/verapdf /usr/local/bin/verapdf \
     && rm -rf /tmp/verapdf /tmp/verapdf.zip /tmp/verapdf-auto.xml \
     && verapdf --version | grep -F "veraPDF ${VERAPDF_VERSION}"
+
+# Install Mustangproject CLI (Factur-X / ZUGFeRD / XRechnung validator)
+RUN mkdir -p /opt/mustang \
+    && curl -fsSL "https://repo1.maven.org/maven2/org/mustangproject/Mustang-CLI/${MUSTANG_VERSION}/Mustang-CLI-${MUSTANG_VERSION}.jar" -o /opt/mustang/Mustang-CLI.jar \
+    && echo "${MUSTANG_SHA256}  /opt/mustang/Mustang-CLI.jar" | sha256sum -c - \
+    && printf '#!/bin/sh\nexec java -jar /opt/mustang/Mustang-CLI.jar "$@"\n' > /usr/local/bin/mustang \
+    && chmod 0755 /usr/local/bin/mustang \
+    && mustang --help | grep -F -- "--action"
 
 ENV SMARTPDF_REQUIRE_VALIDATORS=true
 WORKDIR /workspace

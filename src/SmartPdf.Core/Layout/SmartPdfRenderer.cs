@@ -15,6 +15,7 @@ public static class SmartPdfRenderer
     {
         ArgumentNullException.ThrowIfNull(document);
         var diagnostics = new DiagnosticBag();
+        diagnostics.AddRange(document.AttachedDiagnostics);
         options ??= new RenderOptions();
         var fragments = Paginator.Layout(document, options, diagnostics);
         var emitter = PdfEmitter.Emit(document, fragments, options.ResourceResolver);

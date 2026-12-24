@@ -27,6 +27,28 @@ The same document as JSON, for `Pdf.RenderJson(json)`:
 For archival and accessible output, set `Conformance = [ConformanceProfile.PdfA2b, ConformanceProfile.PdfUA1]`
 (namespace `SmartPdf.Core.Conformance`). Problems with the document are returned in `Diagnostics`, not thrown.
 
+## E-Invoices
+
+Reference `src/SmartPdf.EInvoice` to turn a document into a ZUGFeRD / Factur-X or XRechnung invoice:
+
+```csharp
+using SmartPdf.EInvoice;
+
+var invoice = new EInvoice
+{
+    Profile = EInvoiceProfile.FacturXEN16931,
+    InvoiceNumber = "RE-1", IssueDate = new(2026, 12, 1), DueDate = new(2026, 12, 31), CurrencyCode = "EUR",
+    Seller = new() { Name = "Seller GmbH", VatId = "DE123456789", Address = new() { CountryCode = "DE", PostalCode = "20095", City = "Hamburg" } },
+    Buyer = new() { Name = "Buyer AG", Address = new() { CountryCode = "DE", PostalCode = "28195", City = "Bremen" } },
+    Lines = [new() { Id = "1", Name = "Consulting", Quantity = 3, UnitCode = "HUR", NetUnitPrice = 120, VatRate = 19 }],
+};
+
+doc.WithEInvoice(invoice).Save("invoice.pdf");   // hybrid PDF/A-3b with factur-x.xml
+var xml = CiiXmlWriter.Write(invoice);           // or only the XML: xml.Xml, xml.Diagnostics
+```
+
+The pages of `doc` are yours: they must show the same invoice as the data.
+
 ## Principles
 
 - **Pure managed .NET (BCL only):** Zero native binaries (no SkiaSharp, HarfBuzz, libpng, or QPDF at runtime). NativeAOT-compatible, runs anywhere .NET runs.
@@ -42,7 +64,7 @@ For archival and accessible output, set `Conformance = [ConformanceProfile.PdfA2
 - [Architecture](docs/architecture.md) — Single-core layered design, namespace DAG, and rendering pipeline.
 - [API Design](docs/api-design.md) — Declarative AST conventions, styling, JSON parity, diagnostics, and layout telemetry.
 - [Testing & Validators](docs/testing-and-validators.md) — Spec-driven development, `[Spec]` traceability, and the 4-gate validator harness.
-- [Roadmap](docs/roadmap.md) — Vertical milestones (M0–M6) and explicit non-goals.
+- [Roadmap](docs/roadmap.md) — Vertical milestones (M0–M7) and explicit non-goals.
 - [Specifications](docs/specs/README.md) — Requirement IDs, spec format, and traceability matrix.
 
 ## Quick Commands

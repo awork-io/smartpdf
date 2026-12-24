@@ -13,6 +13,7 @@ Every milestone is a **vertical slice** that ends **validator-green** (`qpdf --c
 | **M4 — E-Invoicing & PDF 2.0** | Embedded files & Associated Files (`/AF`), PDF/A-3b, Factur-X / ZUGFeRD profile, PDF 2.0, PDF/A-4, PDF/UA-2. | `CNF-002`, `DOC-002` | `veraPDF` PDF/A-3b/4 & PDF/UA-2 green + Mustang Factur-X validator green + Arlington grammar check. |
 | **M5 — Security & Interactive Forms** | AES-256 encryption (PDF 2.0), permissions, AcroForms (text, checkbox, radio, dropdown, appearance streams). | `COS-002`, `DOC-003` | `qpdf --check` + decryption round-trip + AcroForm validator checks. |
 | **M6 — Signatures, BiDi & SVG** | `SmartPdf.Signatures` (PAdES B-B/B-T/B-LT/B-LTA via incremental updates), UAX #9 BiDi + Hebrew & Arabic shaping, `SmartPdf.Svg` (SVG -> Canvas display list). | `SIG-001`, `TXT-003`, `SVG-001` | `pdfsig` valid signatures + `BidiTest.txt` + `hb-shape` Arabic/Hebrew parity. |
+| **M7 — End-to-End E-Invoicing** | `SmartPdf.EInvoice`: typed invoice, CII XML (Factur-X / ZUGFeRD / XRechnung), one-line hybrid PDF/A-3b. | `EINV-001` | Mustang valid for hybrid PDF and XML + `veraPDF` 3b/UA-1 + `qpdf --check`. |
 
 ## Explicit Non-Goals (v1.0)
 

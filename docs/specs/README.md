@@ -16,6 +16,7 @@ Every feature in SmartPdf starts as a concise Markdown specification in `docs/sp
 | `layout/` | `LAY` | Measure/paginate engine, Fragment Tree, tables, lists, headers/footers |
 | `api/` | `API` | Public AST records, `NodeList<T>`, JSON Schema parity, diagnostics, `LayoutReport` |
 | `signatures/` | `SIG` | PAdES digital signatures via incremental updates (`SmartPdf.Signatures`) |
+| `einvoice/` | `EINV` | ZUGFeRD / Factur-X / XRechnung CII XML and hybrid invoices (`SmartPdf.EInvoice`) |
 
 ## Requirement ID Format
 

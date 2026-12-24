@@ -22,6 +22,7 @@ public sealed class FacturXTests
     [InlineData(FacturXConformanceLevel.Basic, "BASIC")]
     [InlineData(FacturXConformanceLevel.EN16931, "EN 16931")]
     [InlineData(FacturXConformanceLevel.Extended, "EXTENDED")]
+    [InlineData(FacturXConformanceLevel.XRechnung, "XRECHNUNG")]
     public void Xmp_IdentifiesTheInvoice(FacturXConformanceLevel level, string expected)
     {
         var xmp = Xmp(Invoice() with { FacturX = new FacturXMetadata { ConformanceLevel = level } });

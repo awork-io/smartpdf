@@ -33,7 +33,7 @@ internal static class FacturXPreflight
 
         if (invoice.ConformanceLevel is null)
         {
-            Report("SPDF-FX-003", "/facturX/conformanceLevel", "The conformance level is unknown.", "Use Minimum, BasicWL, Basic, EN16931 or Extended.");
+            Report("SPDF-FX-003", "/facturX/conformanceLevel", "The conformance level is unknown.", "Use Minimum, BasicWL, Basic, EN16931, Extended or XRechnung.");
         }
 
         if (string.IsNullOrWhiteSpace(invoice.Version))

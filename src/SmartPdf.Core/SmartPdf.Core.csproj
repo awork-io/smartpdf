@@ -9,5 +9,7 @@
   <ItemGroup>
     <InternalsVisibleTo Include="SmartPdf.Tests" />
     <InternalsVisibleTo Include="SmartPdf.Conformance" />
+    <!-- Reports invoice problems through PdfDocument.AttachedDiagnostics. -->
+    <InternalsVisibleTo Include="SmartPdf.EInvoice" />
   </ItemGroup>
 </Project>

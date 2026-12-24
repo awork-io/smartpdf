@@ -6,6 +6,7 @@
   <ItemGroup>
     <ProjectReference Include="..\..\src\SmartPdf.Core\SmartPdf.Core.csproj" />
     <ProjectReference Include="..\..\src\SmartPdf\SmartPdf.csproj" />
+    <ProjectReference Include="..\..\src\SmartPdf.EInvoice\SmartPdf.EInvoice.csproj" />
     <ProjectReference Include="..\..\src\SmartPdf.Signatures\SmartPdf.Signatures.csproj" />
     <ProjectReference Include="..\..\src\SmartPdf.Svg\SmartPdf.Svg.csproj" />
   </ItemGroup>
@@ -24,6 +25,7 @@
     <Compile Include="..\SmartPdf.Tests\Imaging\TestJpeg.cs" Link="Shared\TestJpeg.cs" />
     <Compile Include="..\SmartPdf.Tests\Imaging\TestPng.cs" Link="Shared\TestPng.cs" />
     <Compile Include="..\SmartPdf.Tests\Showcase\InvoiceShowcase.cs" Link="Shared\InvoiceShowcase.cs" />
+    <Compile Include="..\SmartPdf.Tests\EInvoicing\EInvoiceSamples.cs" Link="Shared\EInvoiceSamples.cs" />
   </ItemGroup>
   <ItemGroup>
     <PackageReference Include="Microsoft.NET.Test.Sdk" />

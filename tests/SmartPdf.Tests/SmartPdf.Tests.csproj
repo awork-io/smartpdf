@@ -6,6 +6,7 @@
   <ItemGroup>
     <ProjectReference Include="..\..\src\SmartPdf.Core\SmartPdf.Core.csproj" />
     <ProjectReference Include="..\..\src\SmartPdf\SmartPdf.csproj" />
+    <ProjectReference Include="..\..\src\SmartPdf.EInvoice\SmartPdf.EInvoice.csproj" />
     <ProjectReference Include="..\..\src\SmartPdf.Signatures\SmartPdf.Signatures.csproj" />
     <ProjectReference Include="..\..\src\SmartPdf.Svg\SmartPdf.Svg.csproj" />
     <!-- Referenced so SpecTraceabilityTests can reflect over its [Spec] attributes. -->

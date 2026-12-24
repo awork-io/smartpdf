@@ -41,14 +41,16 @@
   - `TXT-003` (`verified`): Pure-C# UAX #9 BiDi (all 91,707 `BidiCharacterTest` + 770,241 `BidiTest` Unicode 18 cases!) + Arabic joining + `GPOS` MarkToBase/MarkToLigature/MarkToMark + contextual `GSUB 6`/`GPOS 8`, matching `hb-shape` on Hebrew & Arabic.
   - `SVG-001` (`verified`): `SmartPdf.Svg` pure-C# SVG-to-vector Form XObject importer (paths/arcs/transforms/transparency groups/`use`-bomb guard), verified with `qpdf`, `veraPDF 2b + ua1`, and `mutool`.
 
+- [x] **M7 — E-Invoicing (`SmartPdf.EInvoice` + Mustang Validator)** *(this commit)*
+  - `EINV-001` (`verified`): typed `EInvoice` model, pure-C# CII D16B writer (Factur-X Minimum, Basic WL, Basic, EN 16931, XRechnung 3.0) with business-rule diagnostics, one-line `doc.WithEInvoice(invoice)` for hybrid PDF/A-3b, verified with Mustang 2.27.0 (pinned), `veraPDF 3b + ua1` and `qpdf`.
+
 ## Next Up (Active Queue)
 
-- [ ] **M7 — End-to-End E-Invoicing (`SmartPdf.EInvoice` + Mustang Validator)**
-  - Pin Apache-2.0 Mustangproject CLI in `tools/validators/Dockerfile`.
-  - Pure-C# `SmartPdf.EInvoice` (AOT + WASM safe) generating EN 16931 / ZUGFeRD 2.3 / Factur-X 1.0 / XRechnung 3.0 UN/CEFACT CII XML from a typed C# `EInvoice` model, with one-line `doc.WithFacturX(invoice)` verified by Mustang + `veraPDF 3b` + `qpdf`.
+Nothing is scheduled. Pick from the backlog.
 
 ## Backlog & Polish Notes
 
+- E-invoicing: invoice period, preceding invoice reference (corrections), prepaid amount, line-level allowances, seller tax number without VAT ID, VAT categories `K`/`G`/`O`.
 - Wire `PdfEncryption` into `RenderOptions` / `DocumentBuilder` (selecting PDF 2.0 and rejecting PDF/A + encryption).
 - Fix empty compressed `CosStream` writing 0 bytes (so `mutool` accepts empty Flate streams).
 - Add a real `dotnet publish -p:PublishAot=true` smoke check job to `.github/workflows/ci.yml`.

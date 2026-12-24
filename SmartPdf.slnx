@@ -2,6 +2,7 @@
   <Folder Name="/src/">
     <Project Path="src/SmartPdf/SmartPdf.csproj" />
     <Project Path="src/SmartPdf.Core/SmartPdf.Core.csproj" />
+    <Project Path="src/SmartPdf.EInvoice/SmartPdf.EInvoice.csproj" />
     <Project Path="src/SmartPdf.Fonts.Default/SmartPdf.Fonts.Default.csproj" />
     <Project Path="src/SmartPdf.Signatures/SmartPdf.Signatures.csproj" />
     <Project Path="src/SmartPdf.Svg/SmartPdf.Svg.csproj" />

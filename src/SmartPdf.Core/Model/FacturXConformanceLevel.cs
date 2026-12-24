@@ -19,4 +19,7 @@ public enum FacturXConformanceLevel
 
     /// <summary><c>EXTENDED</c>.</summary>
     Extended,
+
+    /// <summary><c>XRECHNUNG</c>: the German XRechnung, attached as <c>xrechnung.xml</c>.</summary>
+    XRechnung,
 }
