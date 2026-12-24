@@ -17,16 +17,21 @@ internal static class PdfObjects
 
     internal static byte[] Stream(CosRevision revision, int number)
     {
-        var body = Body(CosText.Latin1(revision.Bytes), number);
-        var start = body.IndexOf("\nstream\n", StringComparison.Ordinal) + 8;
-        var data = CosText.Bytes(body[start..body.LastIndexOf("\nendstream", StringComparison.Ordinal)]);
         using var inflated = new MemoryStream();
-        using (var zlib = new ZLibStream(new MemoryStream(data), CompressionMode.Decompress))
+        using (var zlib = new ZLibStream(new MemoryStream(RawStream(revision, number)), CompressionMode.Decompress))
         {
             zlib.CopyTo(inflated);
         }
 
         return inflated.ToArray();
+    }
+
+    /// <summary>The stream bytes as stored, before any filter is undone.</summary>
+    internal static byte[] RawStream(CosRevision revision, int number)
+    {
+        var body = Body(CosText.Latin1(revision.Bytes), number);
+        var start = body.IndexOf("\nstream\n", StringComparison.Ordinal) + 8;
+        return CosText.Bytes(body[start..body.LastIndexOf("\nendstream", StringComparison.Ordinal)]);
     }
 
     /// <summary>Follows <c>/Key n 0 R</c> or <c>/Key [n 0 R]</c>.</summary>

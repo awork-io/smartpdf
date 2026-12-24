@@ -1,17 +1,20 @@
 using SmartPdf.Core.Content;
 using SmartPdf.Core.Cos;
 using SmartPdf.Core.Fonts;
+using SmartPdf.Core.Imaging;
 
 namespace SmartPdf.Core.Document;
 
 /// <summary>
-/// Collects pages, fonts, structure and metadata, and writes them as one PDF 1.7 file.
+/// Collects pages, fonts, images, structure and metadata, and writes them as one PDF 1.7 file.
 /// </summary>
 internal sealed class DocumentBuilder
 {
     private readonly List<DocumentPage> _pages = [];
     private readonly Dictionary<TrueTypeFont, int> _fontIndices = [];
     private readonly List<EmbeddedFont> _fonts = [];
+    private readonly Dictionary<RasterImage, int> _imageIndices = [];
+    private readonly List<RasterImage> _images = [];
 
     internal DocumentBuilder() => Structure = new StructureElement(this, StructureRole.Document, alternateText: null);
 
@@ -53,7 +56,20 @@ internal sealed class DocumentBuilder
             _fonts.Add(new EmbeddedFont(font));
         }
 
-        return (index, ResourceName(index), _fonts[index]);
+        return (index, FontName(index), _fonts[index]);
+    }
+
+    /// <summary>Returns the document-wide index and name of an image, adding it on first use.</summary>
+    internal (int Index, CosName ResourceName) Image(RasterImage image)
+    {
+        if (!_imageIndices.TryGetValue(image, out var index))
+        {
+            index = _images.Count;
+            _imageIndices.Add(image, index);
+            _images.Add(image);
+        }
+
+        return (index, ImageName(index));
     }
 
     internal CosRevision Write(DocumentSettings settings)
@@ -63,16 +79,22 @@ internal sealed class DocumentBuilder
         var pageTree = writer.Reserve();
         CosIndirectReference[] pages = [.. _pages.Select(_ => writer.Reserve())];
         CosIndirectReference[] fonts = [.. _fonts.Select(_ => writer.Reserve())];
+        CosIndirectReference[] images = [.. _images.Select(_ => writer.Reserve())];
         var tagged = settings.PdfUA1 || Structure.Kids.Count > 0;
 
         for (var i = 0; i < _pages.Count; i++)
         {
-            WritePage(writer, _pages[i], pages[i], pageTree, fonts, tagged);
+            WritePage(writer, _pages[i], pages[i], pageTree, fonts, images, tagged);
         }
 
         for (var i = 0; i < _fonts.Count; i++)
         {
             _fonts[i].WriteTo(writer, fonts[i]);
+        }
+
+        for (var i = 0; i < _images.Count; i++)
+        {
+            ImageXObject.Write(writer, images[i], _images[i]);
         }
 
         // Uncompressed, so that tools can find the metadata without a PDF parser.
@@ -119,7 +141,9 @@ internal sealed class DocumentBuilder
         return writer.Finish(new CosDictionary { ["Root"] = catalog });
     }
 
-    private static CosName ResourceName(int fontIndex) => new($"F{fontIndex + 1}");
+    private static CosName FontName(int index) => new($"F{index + 1}");
+
+    private static CosName ImageName(int index) => new($"Im{index + 1}");
 
     private static void WritePage(
         CosWriter writer,
@@ -127,6 +151,7 @@ internal sealed class DocumentBuilder
         CosIndirectReference reference,
         CosIndirectReference pageTree,
         CosIndirectReference[] fonts,
+        CosIndirectReference[] images,
         bool tagged)
     {
         var resources = new CosDictionary();
@@ -135,10 +160,21 @@ internal sealed class DocumentBuilder
             var used = new CosDictionary();
             foreach (var index in page.FontIndices)
             {
-                used[ResourceName(index)] = fonts[index];
+                used[FontName(index)] = fonts[index];
             }
 
             resources["Font"] = used;
+        }
+
+        if (page.ImageIndices.Count > 0)
+        {
+            var used = new CosDictionary();
+            foreach (var index in page.ImageIndices)
+            {
+                used[ImageName(index)] = images[index];
+            }
+
+            resources["XObject"] = used;
         }
 
         var dictionary = new CosDictionary

@@ -14,6 +14,10 @@
     <Compile Include="..\SmartPdf.Tests\Fonts\TestFonts.cs" Link="Shared\TestFonts.cs" />
     <Compile Include="..\SmartPdf.Tests\Content\TextDocument.cs" Link="Shared\TextDocument.cs" />
     <Compile Include="..\SmartPdf.Tests\Conformance\SampleReport.cs" Link="Shared\SampleReport.cs" />
+    <Compile Include="..\SmartPdf.Tests\Imaging\TestIcc.cs" Link="Shared\TestIcc.cs" />
+    <Compile Include="..\SmartPdf.Tests\Imaging\TestImages.cs" Link="Shared\TestImages.cs" />
+    <Compile Include="..\SmartPdf.Tests\Imaging\TestJpeg.cs" Link="Shared\TestJpeg.cs" />
+    <Compile Include="..\SmartPdf.Tests\Imaging\TestPng.cs" Link="Shared\TestPng.cs" />
   </ItemGroup>
   <ItemGroup>
     <PackageReference Include="Microsoft.NET.Test.Sdk" />

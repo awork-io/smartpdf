@@ -15,5 +15,6 @@ public sealed class ConformanceHarnessTests
         Assert.NotNull(ValidatorToolchain.FindTool("qpdf"));
         Assert.NotNull(ValidatorToolchain.FindTool("verapdf"));
         Assert.NotNull(ValidatorToolchain.FindTool("pdftotext"));
+        Assert.NotNull(ValidatorToolchain.FindTool("mutool"));
     }
 }

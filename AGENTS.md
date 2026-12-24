@@ -1,6 +1,6 @@
 # AGENTS.md — SmartPdf Contributor & Agent Guide
 
-Read this file before changing code or specifications.
+Read this file and [TODO.md](TODO.md) before changing code or specifications.
 
 ## Core Invariants
 

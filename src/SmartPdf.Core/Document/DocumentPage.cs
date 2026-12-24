@@ -1,4 +1,5 @@
 using SmartPdf.Core.Content;
+using SmartPdf.Core.Imaging;
 using SmartPdf.Core.Text;
 
 namespace SmartPdf.Core.Document;
@@ -13,6 +14,7 @@ internal sealed class DocumentPage
     private readonly ContentStreamBuilder _content = new();
     private readonly List<StructureElement> _elements = [];
     private readonly SortedSet<int> _fonts = [];
+    private readonly SortedSet<int> _images = [];
 
     internal DocumentPage(DocumentBuilder document, int index, double width, double height)
     {
@@ -38,6 +40,9 @@ internal sealed class DocumentPage
     /// <summary>Gets the indices of the document fonts used on this page.</summary>
     internal IReadOnlyCollection<int> FontIndices => _fonts;
 
+    /// <summary>Gets the indices of the document images drawn on this page.</summary>
+    internal IReadOnlyCollection<int> ImageIndices => _images;
+
     internal void BeginElement(StructureElement element)
     {
         if (element.Document != _document)
@@ -61,6 +66,14 @@ internal sealed class DocumentPage
         var (index, name, font) = _document.Font(run.Font);
         _fonts.Add(index);
         _content.ShowGlyphRun(run, font, name, fontSize, x, y);
+    }
+
+    /// <summary>Draws an image into a box given by its lower left corner and size.</summary>
+    internal void DrawImage(RasterImage image, double x, double y, double width, double height)
+    {
+        var (index, name) = _document.Image(image);
+        _images.Add(index);
+        _content.DrawImage(image, name, x, y, width, height);
     }
 
     internal void FillRectangle(double x, double y, double width, double height) => _content.FillRectangle(x, y, width, height);

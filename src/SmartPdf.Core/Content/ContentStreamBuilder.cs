@@ -2,12 +2,13 @@ using System.Buffers;
 using System.Buffers.Binary;
 using System.Text;
 using SmartPdf.Core.Cos;
+using SmartPdf.Core.Imaging;
 using SmartPdf.Core.Text;
 
 namespace SmartPdf.Core.Content;
 
 /// <summary>
-/// Builds page content streams from positioned glyph runs and filled rectangles, with marked content.
+/// Builds page content streams from positioned glyph runs, images and filled rectangles, with marked content.
 /// It records what is painted so that tagging can be checked.
 /// </summary>
 internal sealed class ContentStreamBuilder
@@ -63,6 +64,34 @@ internal sealed class ContentStreamBuilder
         _painted.Add(new PaintedContent(Run: null, _marked));
         Operands(Number(x), Number(y), Number(width), Number(height));
         _buffer.Write("re\nf\n"u8);
+    }
+
+    /// <summary>
+    /// Draws an image upright into the box with its lower left corner at (<paramref name="x"/>, <paramref name="y"/>).
+    /// </summary>
+    internal void DrawImage(RasterImage image, CosName resourceName, double x, double y, double width, double height)
+    {
+        _painted.Add(new PaintedContent(Run: null, _marked, image));
+
+        // An image fills the unit square with its first row at the top. The matrix places that square so that
+        // the stored rows and columns end up where the orientation says.
+        var (a, b, c, d, e, f) = image.Orientation switch
+        {
+            ImageOrientation.MirrorHorizontal => (-width, 0.0, 0.0, height, x + width, y),
+            ImageOrientation.Rotate180 => (-width, 0.0, 0.0, -height, x + width, y + height),
+            ImageOrientation.MirrorVertical => (width, 0.0, 0.0, -height, x, y + height),
+            ImageOrientation.Transpose => (0.0, -height, -width, 0.0, x + width, y + height),
+            ImageOrientation.Rotate90 => (0.0, -height, width, 0.0, x, y + height),
+            ImageOrientation.Transverse => (0.0, height, width, 0.0, x, y),
+            ImageOrientation.Rotate270 => (0.0, height, -width, 0.0, x + width, y),
+            _ => (width, 0.0, 0.0, height, x, y),
+        };
+
+        _buffer.Write("q\n"u8);
+        Operands(Number(a), Number(b), Number(c), Number(d), Number(e), Number(f));
+        _buffer.Write("cm\n"u8);
+        Operands(resourceName);
+        _buffer.Write("Do\nQ\n"u8);
     }
 
     /// <summary>Shows a run with its baseline origin at (<paramref name="x"/>, <paramref name="y"/>).</summary>

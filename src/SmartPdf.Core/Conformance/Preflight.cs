@@ -5,6 +5,7 @@ using SmartPdf.Core.Content;
 using SmartPdf.Core.Diagnostics;
 using SmartPdf.Core.Document;
 using SmartPdf.Core.Fonts;
+using SmartPdf.Core.Imaging;
 
 namespace SmartPdf.Core.Conformance;
 
@@ -48,10 +49,7 @@ internal static partial class Preflight
             CheckElements(document.Structure, "/structure", ref headingLevel, diagnostics);
         }
 
-        if (pdfA || pdfUA)
-        {
-            CheckPages(document, pdfUA, diagnostics);
-        }
+        CheckPages(document, pdfA, pdfUA, diagnostics);
 
         return diagnostics;
     }
@@ -84,9 +82,10 @@ internal static partial class Preflight
         }
     }
 
-    private static void CheckPages(DocumentBuilder document, bool pdfUA, List<Diagnostic> diagnostics)
+    private static void CheckPages(DocumentBuilder document, bool pdfA, bool pdfUA, List<Diagnostic> diagnostics)
     {
         var restricted = new HashSet<TrueTypeFont>();
+        var images = new HashSet<RasterImage>();
         foreach (var page in document.Pages)
         {
             for (var i = 0; i < page.Painted.Count; i++)
@@ -100,8 +99,42 @@ internal static partial class Preflight
                         "SPDF-UA-003", path, "Content is neither tagged nor marked as an artifact.", "Paint it inside a structure element or an artifact."));
                 }
 
-                CheckText(content, path, pdfUA, restricted, diagnostics);
+                if (content.Image is { } image && images.Add(image))
+                {
+                    CheckImage(image, path, pdfA, diagnostics);
+                }
+
+                if (pdfA || pdfUA)
+                {
+                    CheckText(content, path, pdfUA, restricted, diagnostics);
+                }
             }
+        }
+    }
+
+    // Reported once per image, at its first use.
+    private static void CheckImage(RasterImage image, string path, bool pdfA, List<Diagnostic> diagnostics)
+    {
+        if (pdfA && image.ColorSpace == ImageColorSpace.Cmyk && image.IccProfile.IsEmpty)
+        {
+            diagnostics.Add(Error(
+                "SPDF-IMG-001", path, "PDF/A-2b does not allow a CMYK image without an ICC profile.", "Use an image with an embedded CMYK profile, or an RGB image.") with
+            {
+                RequirementId = "IMG-001/R4",
+            });
+        }
+
+        if (image.HasIgnoredIccProfile)
+        {
+            diagnostics.Add(new Diagnostic
+            {
+                Code = "SPDF-IMG-002",
+                Severity = DiagnosticSeverity.Warning,
+                Path = path,
+                Message = "The image's ICC profile is damaged, too new or for another color model, so it was not embedded.",
+                FixHint = "Save the image again with a matching version 2 or 4 profile.",
+                RequirementId = "IMG-001/R4",
+            });
         }
     }
 

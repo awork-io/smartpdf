@@ -12,6 +12,7 @@ A **100% pure managed .NET** PDF creation library with an agent-friendly declara
 
 ## Documentation
 
+- [TODO.md](TODO.md) — Living progress log, active milestone queue, and agent handoff notes.
 - [AGENTS.md](AGENTS.md) — Rules, commands, and workflow for contributors and AI coding agents.
 - [Architecture](docs/architecture.md) — Single-core layered design, namespace DAG, and rendering pipeline.
 - [API Design](docs/api-design.md) — Declarative AST conventions, styling, JSON parity, diagnostics, and layout telemetry.
