@@ -1,0 +1,87 @@
+using System.Globalization;
+using System.Text.Json;
+using System.Text.Json.Serialization.Metadata;
+using SmartPdf.Core.Conformance;
+using SmartPdf.Core.Model;
+
+namespace SmartPdf.Core.Json;
+
+/// <summary>
+/// Contracts for <see cref="NodeList{T}"/> and <see cref="ResourceMap"/>. The built-in collection converters
+/// handle them, so error paths include the array index or resource name.
+/// </summary>
+internal sealed class NodeCollectionResolver : IJsonTypeInfoResolver
+{
+    /// <summary>
+    /// Key in <see cref="Exception.Data"/> for the index or name of a null entry. A collection is checked when it
+    /// is complete, so the exception path ends at the last entry instead.
+    /// </summary>
+    internal const string NullEntry = "SmartPdf.NullEntry";
+
+    public JsonTypeInfo? GetTypeInfo(Type type, JsonSerializerOptions options)
+    {
+        if (type == typeof(NodeList<BlockNode>))
+        {
+            return List<BlockNode>(options);
+        }
+
+        if (type == typeof(NodeList<InlineNode>))
+        {
+            return List<InlineNode>(options);
+        }
+
+        if (type == typeof(NodeList<Section>))
+        {
+            return List<Section>(options);
+        }
+
+        if (type == typeof(NodeList<ConformanceProfile>))
+        {
+            return List<ConformanceProfile>(options);
+        }
+
+        return type == typeof(ResourceMap)
+            ? JsonMetadataServices.CreateImmutableDictionaryInfo<ResourceMap, string, ResourceSource>(
+                options,
+                new JsonCollectionInfoValues<ResourceMap>(),
+                CreateMap)
+            : null;
+    }
+
+    private static JsonTypeInfo<NodeList<T>> List<T>(JsonSerializerOptions options) =>
+        JsonMetadataServices.CreateImmutableEnumerableInfo<NodeList<T>, T>(
+            options,
+            new JsonCollectionInfoValues<NodeList<T>>(),
+            CreateList);
+
+    private static NodeList<T> CreateList<T>(IEnumerable<T> items)
+    {
+        var array = items.ToArray();
+        var index = Array.FindIndex(array, static item => item is null);
+        if (index >= 0)
+        {
+            throw NullValue("Array items must not be null.", index.ToString(CultureInfo.InvariantCulture));
+        }
+
+        return NodeList.Create<T>(array);
+    }
+
+    private static ResourceMap CreateMap(IEnumerable<KeyValuePair<string, ResourceSource>> items)
+    {
+        var array = items.ToArray();
+        var index = Array.FindIndex(array, static item => item.Value is null);
+        if (index >= 0)
+        {
+            throw NullValue("Resources must not be null.", array[index].Key);
+        }
+
+        return ResourceMap.Create(array);
+    }
+
+    private static JsonException NullValue(string message, string entry)
+    {
+        var exception = new JsonException(message);
+        exception.Data[NullEntry] = entry;
+        return exception;
+    }
+}

@@ -177,6 +177,11 @@ internal sealed class DocumentBuilder
             resources["XObject"] = used;
         }
 
+        if (page.Content.GraphicsStates.Count > 0)
+        {
+            resources["ExtGState"] = page.Content.GraphicsStates;
+        }
+
         var dictionary = new CosDictionary
         {
             ["Type"] = new CosName("Page"),

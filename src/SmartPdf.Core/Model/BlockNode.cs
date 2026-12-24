@@ -1,0 +1,34 @@
+using System.Text.Json.Serialization;
+
+namespace SmartPdf.Core.Model;
+
+/// <summary>
+/// A node that is stacked vertically in a section or container.
+/// </summary>
+[JsonPolymorphic(TypeDiscriminatorPropertyName = "type")]
+[JsonDerivedType(typeof(Heading), "heading")]
+[JsonDerivedType(typeof(Paragraph), "paragraph")]
+[JsonDerivedType(typeof(Row), "row")]
+[JsonDerivedType(typeof(Column), "column")]
+[JsonDerivedType(typeof(Box), "box")]
+[JsonDerivedType(typeof(Spacer), "spacer")]
+[JsonDerivedType(typeof(Divider), "divider")]
+[JsonDerivedType(typeof(Image), "image")]
+public abstract record BlockNode
+{
+    private protected BlockNode()
+    {
+    }
+
+    /// <summary>Do not split this block across pages.</summary>
+    [JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingDefault)]
+    public bool KeepTogether { get; init; }
+
+    /// <summary>Keep this block on the same page as the next one.</summary>
+    [JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingDefault)]
+    public bool KeepWithNext { get; init; }
+
+    /// <summary>Start a new page before this block.</summary>
+    [JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingDefault)]
+    public bool BreakBefore { get; init; }
+}

@@ -1,0 +1,703 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "title": "SmartPdf document",
+  "type": "object",
+  "properties": {
+    "title": {
+      "type": "string"
+    },
+    "language": {
+      "type": "string"
+    },
+    "author": {
+      "type": "string"
+    },
+    "conformance": {
+      "type": "array",
+      "items": {
+        "$ref": "#/$defs/ConformanceProfile"
+      }
+    },
+    "theme": {
+      "$ref": "#/$defs/Theme"
+    },
+    "resources": {
+      "type": "object",
+      "additionalProperties": {
+        "$ref": "#/$defs/ResourceSource"
+      }
+    },
+    "sections": {
+      "type": "array",
+      "items": {
+        "$ref": "#/$defs/Section"
+      }
+    }
+  },
+  "required": [
+    "title",
+    "language"
+  ],
+  "additionalProperties": false,
+  "$defs": {
+    "AltText": {
+      "anyOf": [
+        {
+          "type": "string"
+        },
+        {
+          "type": "object",
+          "properties": {
+            "decorative": {
+              "const": true
+            }
+          },
+          "required": [
+            "decorative"
+          ],
+          "additionalProperties": false
+        }
+      ]
+    },
+    "BlockNode": {
+      "anyOf": [
+        {
+          "$ref": "#/$defs/Heading"
+        },
+        {
+          "$ref": "#/$defs/Paragraph"
+        },
+        {
+          "$ref": "#/$defs/Row"
+        },
+        {
+          "$ref": "#/$defs/Column"
+        },
+        {
+          "$ref": "#/$defs/Box"
+        },
+        {
+          "$ref": "#/$defs/Spacer"
+        },
+        {
+          "$ref": "#/$defs/Divider"
+        },
+        {
+          "$ref": "#/$defs/Image"
+        }
+      ]
+    },
+    "Border": {
+      "type": "object",
+      "properties": {
+        "width": {
+          "$ref": "#/$defs/Length"
+        },
+        "color": {
+          "$ref": "#/$defs/Color"
+        }
+      },
+      "required": [
+        "width"
+      ],
+      "additionalProperties": false
+    },
+    "Box": {
+      "type": "object",
+      "properties": {
+        "type": {
+          "const": "box"
+        },
+        "children": {
+          "type": "array",
+          "items": {
+            "$ref": "#/$defs/BlockNode"
+          }
+        },
+        "style": {
+          "$ref": "#/$defs/BoxStyle"
+        },
+        "keepTogether": {
+          "type": "boolean"
+        },
+        "keepWithNext": {
+          "type": "boolean"
+        },
+        "breakBefore": {
+          "type": "boolean"
+        }
+      },
+      "required": [
+        "type",
+        "children"
+      ],
+      "additionalProperties": false
+    },
+    "BoxStyle": {
+      "type": "object",
+      "properties": {
+        "padding": {
+          "$ref": "#/$defs/Edges"
+        },
+        "margin": {
+          "$ref": "#/$defs/Edges"
+        },
+        "background": {
+          "$ref": "#/$defs/Color"
+        },
+        "border": {
+          "$ref": "#/$defs/Border"
+        },
+        "cornerRadius": {
+          "$ref": "#/$defs/Length"
+        },
+        "width": {
+          "$ref": "#/$defs/Length"
+        },
+        "height": {
+          "$ref": "#/$defs/Length"
+        }
+      },
+      "additionalProperties": false
+    },
+    "Color": {
+      "type": "string",
+      "pattern": "^#([0-9A-Fa-f]{6}|[0-9A-Fa-f]{8})$"
+    },
+    "Column": {
+      "type": "object",
+      "properties": {
+        "type": {
+          "const": "column"
+        },
+        "children": {
+          "type": "array",
+          "items": {
+            "$ref": "#/$defs/BlockNode"
+          }
+        },
+        "gap": {
+          "$ref": "#/$defs/Length"
+        },
+        "keepTogether": {
+          "type": "boolean"
+        },
+        "keepWithNext": {
+          "type": "boolean"
+        },
+        "breakBefore": {
+          "type": "boolean"
+        }
+      },
+      "required": [
+        "type",
+        "children"
+      ],
+      "additionalProperties": false
+    },
+    "ConformanceProfile": {
+      "type": "string",
+      "enum": [
+        "PdfA2b",
+        "PdfUA1"
+      ]
+    },
+    "Divider": {
+      "type": "object",
+      "properties": {
+        "type": {
+          "const": "divider"
+        },
+        "color": {
+          "$ref": "#/$defs/Color"
+        },
+        "thickness": {
+          "$ref": "#/$defs/Length"
+        },
+        "keepTogether": {
+          "type": "boolean"
+        },
+        "keepWithNext": {
+          "type": "boolean"
+        },
+        "breakBefore": {
+          "type": "boolean"
+        }
+      },
+      "required": [
+        "type"
+      ],
+      "additionalProperties": false
+    },
+    "Edges": {
+      "anyOf": [
+        {
+          "$ref": "#/$defs/Length"
+        },
+        {
+          "type": "object",
+          "properties": {
+            "top": {
+              "$ref": "#/$defs/Length"
+            },
+            "right": {
+              "$ref": "#/$defs/Length"
+            },
+            "bottom": {
+              "$ref": "#/$defs/Length"
+            },
+            "left": {
+              "$ref": "#/$defs/Length"
+            }
+          },
+          "additionalProperties": false
+        }
+      ]
+    },
+    "Emphasis": {
+      "type": "object",
+      "properties": {
+        "type": {
+          "const": "emphasis"
+        },
+        "inlines": {
+          "type": "array",
+          "items": {
+            "$ref": "#/$defs/InlineNode"
+          }
+        }
+      },
+      "required": [
+        "type",
+        "inlines"
+      ],
+      "additionalProperties": false
+    },
+    "ExternalResource": {
+      "type": "object",
+      "properties": {
+        "type": {
+          "const": "external"
+        },
+        "location": {
+          "type": "string"
+        }
+      },
+      "required": [
+        "type",
+        "location"
+      ],
+      "additionalProperties": false
+    },
+    "Heading": {
+      "type": "object",
+      "properties": {
+        "type": {
+          "const": "heading"
+        },
+        "level": {
+          "type": "integer",
+          "minimum": 1,
+          "maximum": 6
+        },
+        "inlines": {
+          "type": "array",
+          "items": {
+            "$ref": "#/$defs/InlineNode"
+          }
+        },
+        "style": {
+          "$ref": "#/$defs/TextStyle"
+        },
+        "keepTogether": {
+          "type": "boolean"
+        },
+        "keepWithNext": {
+          "type": "boolean"
+        },
+        "breakBefore": {
+          "type": "boolean"
+        }
+      },
+      "required": [
+        "type",
+        "level",
+        "inlines"
+      ],
+      "additionalProperties": false
+    },
+    "Image": {
+      "type": "object",
+      "properties": {
+        "type": {
+          "const": "image"
+        },
+        "resourceName": {
+          "type": "string"
+        },
+        "alt": {
+          "$ref": "#/$defs/AltText"
+        },
+        "width": {
+          "$ref": "#/$defs/Length"
+        },
+        "height": {
+          "$ref": "#/$defs/Length"
+        },
+        "keepTogether": {
+          "type": "boolean"
+        },
+        "keepWithNext": {
+          "type": "boolean"
+        },
+        "breakBefore": {
+          "type": "boolean"
+        }
+      },
+      "required": [
+        "type",
+        "resourceName",
+        "alt"
+      ],
+      "additionalProperties": false
+    },
+    "InlineNode": {
+      "anyOf": [
+        {
+          "$ref": "#/$defs/TextRun"
+        },
+        {
+          "$ref": "#/$defs/Strong"
+        },
+        {
+          "$ref": "#/$defs/Emphasis"
+        },
+        {
+          "$ref": "#/$defs/PageNumber"
+        },
+        {
+          "$ref": "#/$defs/PageCount"
+        }
+      ]
+    },
+    "InlineResource": {
+      "type": "object",
+      "properties": {
+        "type": {
+          "const": "inline"
+        },
+        "data": {
+          "type": "string",
+          "contentEncoding": "base64"
+        }
+      },
+      "required": [
+        "type",
+        "data"
+      ],
+      "additionalProperties": false
+    },
+    "Length": {
+      "anyOf": [
+        {
+          "type": "number"
+        },
+        {
+          "type": "string",
+          "pattern": "^(-?[0-9]+(?:\\.[0-9]+)?)(pt|mm|cm|in)$"
+        }
+      ]
+    },
+    "PageCount": {
+      "type": "object",
+      "properties": {
+        "type": {
+          "const": "pageCount"
+        }
+      },
+      "required": [
+        "type"
+      ],
+      "additionalProperties": false
+    },
+    "PageNumber": {
+      "type": "object",
+      "properties": {
+        "type": {
+          "const": "pageNumber"
+        }
+      },
+      "required": [
+        "type"
+      ],
+      "additionalProperties": false
+    },
+    "PageSetup": {
+      "type": "object",
+      "properties": {
+        "size": {
+          "$ref": "#/$defs/PageSize"
+        },
+        "margin": {
+          "$ref": "#/$defs/Edges"
+        }
+      },
+      "additionalProperties": false
+    },
+    "PageSize": {
+      "anyOf": [
+        {
+          "type": "string",
+          "enum": [
+            "A3",
+            "A4",
+            "A5",
+            "Letter",
+            "Legal"
+          ]
+        },
+        {
+          "type": "object",
+          "properties": {
+            "width": {
+              "$ref": "#/$defs/Length"
+            },
+            "height": {
+              "$ref": "#/$defs/Length"
+            }
+          },
+          "required": [
+            "width",
+            "height"
+          ],
+          "additionalProperties": false
+        }
+      ]
+    },
+    "Paragraph": {
+      "type": "object",
+      "properties": {
+        "type": {
+          "const": "paragraph"
+        },
+        "inlines": {
+          "type": "array",
+          "items": {
+            "$ref": "#/$defs/InlineNode"
+          }
+        },
+        "style": {
+          "$ref": "#/$defs/TextStyle"
+        },
+        "keepTogether": {
+          "type": "boolean"
+        },
+        "keepWithNext": {
+          "type": "boolean"
+        },
+        "breakBefore": {
+          "type": "boolean"
+        }
+      },
+      "required": [
+        "type",
+        "inlines"
+      ],
+      "additionalProperties": false
+    },
+    "ResourceSource": {
+      "anyOf": [
+        {
+          "$ref": "#/$defs/InlineResource"
+        },
+        {
+          "$ref": "#/$defs/ExternalResource"
+        }
+      ]
+    },
+    "Row": {
+      "type": "object",
+      "properties": {
+        "type": {
+          "const": "row"
+        },
+        "children": {
+          "type": "array",
+          "items": {
+            "$ref": "#/$defs/BlockNode"
+          }
+        },
+        "gap": {
+          "$ref": "#/$defs/Length"
+        },
+        "keepTogether": {
+          "type": "boolean"
+        },
+        "keepWithNext": {
+          "type": "boolean"
+        },
+        "breakBefore": {
+          "type": "boolean"
+        }
+      },
+      "required": [
+        "type",
+        "children"
+      ],
+      "additionalProperties": false
+    },
+    "Section": {
+      "type": "object",
+      "properties": {
+        "page": {
+          "$ref": "#/$defs/PageSetup"
+        },
+        "header": {
+          "$ref": "#/$defs/BlockNode"
+        },
+        "footer": {
+          "$ref": "#/$defs/BlockNode"
+        },
+        "content": {
+          "type": "array",
+          "items": {
+            "$ref": "#/$defs/BlockNode"
+          }
+        }
+      },
+      "additionalProperties": false
+    },
+    "Spacer": {
+      "type": "object",
+      "properties": {
+        "type": {
+          "const": "spacer"
+        },
+        "size": {
+          "$ref": "#/$defs/Length"
+        },
+        "keepTogether": {
+          "type": "boolean"
+        },
+        "keepWithNext": {
+          "type": "boolean"
+        },
+        "breakBefore": {
+          "type": "boolean"
+        }
+      },
+      "required": [
+        "type",
+        "size"
+      ],
+      "additionalProperties": false
+    },
+    "Strong": {
+      "type": "object",
+      "properties": {
+        "type": {
+          "const": "strong"
+        },
+        "inlines": {
+          "type": "array",
+          "items": {
+            "$ref": "#/$defs/InlineNode"
+          }
+        }
+      },
+      "required": [
+        "type",
+        "inlines"
+      ],
+      "additionalProperties": false
+    },
+    "TextAlign": {
+      "type": "string",
+      "enum": [
+        "Start",
+        "Center",
+        "End",
+        "Justify"
+      ]
+    },
+    "TextRun": {
+      "type": "object",
+      "properties": {
+        "type": {
+          "const": "text"
+        },
+        "text": {
+          "type": "string"
+        },
+        "style": {
+          "$ref": "#/$defs/TextStyle"
+        }
+      },
+      "required": [
+        "type",
+        "text"
+      ],
+      "additionalProperties": false
+    },
+    "TextStyle": {
+      "type": "object",
+      "properties": {
+        "fontFamily": {
+          "type": "string"
+        },
+        "fontSize": {
+          "$ref": "#/$defs/Length"
+        },
+        "color": {
+          "$ref": "#/$defs/Color"
+        },
+        "lineHeight": {
+          "type": "number"
+        },
+        "letterSpacing": {
+          "$ref": "#/$defs/Length"
+        },
+        "align": {
+          "$ref": "#/$defs/TextAlign"
+        }
+      },
+      "additionalProperties": false
+    },
+    "Theme": {
+      "type": "object",
+      "properties": {
+        "text": {
+          "$ref": "#/$defs/TextStyle"
+        },
+        "paragraph": {
+          "$ref": "#/$defs/TextStyle"
+        },
+        "heading1": {
+          "$ref": "#/$defs/TextStyle"
+        },
+        "heading2": {
+          "$ref": "#/$defs/TextStyle"
+        },
+        "heading3": {
+          "$ref": "#/$defs/TextStyle"
+        },
+        "heading4": {
+          "$ref": "#/$defs/TextStyle"
+        },
+        "heading5": {
+          "$ref": "#/$defs/TextStyle"
+        },
+        "heading6": {
+          "$ref": "#/$defs/TextStyle"
+        },
+        "strong": {
+          "$ref": "#/$defs/TextStyle"
+        },
+        "emphasis": {
+          "$ref": "#/$defs/TextStyle"
+        }
+      },
+      "additionalProperties": false
+    }
+  }
+}

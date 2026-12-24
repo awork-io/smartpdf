@@ -1,0 +1,87 @@
+using SmartPdf.Core.Conformance;
+using SmartPdf.Core.Model;
+
+namespace SmartPdf.Tests.Json;
+
+internal static class SampleDocuments
+{
+    /// <summary>A document that uses every node type and sets every property.</summary>
+    internal static PdfDocument Full()
+    {
+        var style = new TextStyle
+        {
+            FontFamily = "body",
+            FontSize = Length.Pt(11),
+            Color = Color.Rgba(1, 2, 3, 4),
+            LineHeight = 1.4,
+            LetterSpacing = Length.Mm(0.1),
+            Align = TextAlign.Justify,
+        };
+
+        return new PdfDocument
+        {
+            Title = "Rechnung 2026 – €",
+            Language = "de-DE",
+            Author = "SmartPdf",
+            Conformance = [ConformanceProfile.PdfA2b, ConformanceProfile.PdfUA1],
+            Theme = new Theme
+            {
+                Text = style,
+                Paragraph = style,
+                Heading1 = style,
+                Heading2 = style,
+                Heading3 = style,
+                Heading4 = style,
+                Heading5 = style,
+                Heading6 = style,
+                Strong = style,
+                Emphasis = style,
+            },
+            Resources =
+            [
+                new("logo", ResourceSource.External("logo.png")),
+                new("body.font", ResourceSource.Inline(new byte[] { 0, 1, 254, 255 })),
+            ],
+            Sections =
+            [
+                new Section
+                {
+                    Page = new PageSetup
+                    {
+                        Size = new PageSize { Width = Length.Mm(100), Height = Length.Mm(200.5) },
+                        Margin = new Edges { Top = Length.Pt(1), Right = Length.Pt(2), Bottom = Length.Pt(3), Left = Length.Pt(4) },
+                    },
+                    Header = new Paragraph("header"),
+                    Footer = new Paragraph(["Page ", new PageNumber(), " of ", new PageCount()]),
+                    Content =
+                    [
+                        new Heading(1, "Title") { Style = style, KeepWithNext = true },
+                        new Paragraph([new Strong([new Emphasis("both")]), new TextRun("run") { Style = style }])
+                        {
+                            Style = style,
+                            KeepTogether = true,
+                            BreakBefore = true,
+                        },
+                        new Row([new Column([new Spacer(Length.Mm(3))]) { Gap = Length.Pt(2) }]) { Gap = Length.Mm(4) },
+                        new Box([new Divider { Color = Color.Parse("#FF0000"), Thickness = Length.Pt(0.5) }])
+                        {
+                            Style = new BoxStyle
+                            {
+                                Padding = Edges.All(Length.Pt(5)),
+                                Margin = Edges.Symmetric(Length.Pt(1), Length.Pt(2)),
+                                Background = Color.White,
+                                Border = new Border { Width = Length.Pt(1), Color = Color.Rgb(9, 9, 9) },
+                                CornerRadius = Length.Pt(3),
+                                Width = Length.Pt(100),
+                                Height = Length.Pt(50),
+                            },
+                        },
+                        new Image("logo") { Alt = "Logo", Width = Length.Mm(40), Height = Length.Mm(10) },
+                        new Image("logo") { Alt = AltText.Decorative },
+                    ],
+                },
+                new Section { Page = new PageSetup { Size = PageSize.Letter, Margin = Edges.All(Length.Zero) } },
+            ],
+        };
+    }
+}

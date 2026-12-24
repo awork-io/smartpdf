@@ -9,3 +9,5 @@
 | [CNF-001](conformance/CNF-001-pdfa2b-pdfua1-baseline.md) | M1 | verified | `CNF-001/R1` – `CNF-001/R6` |
 | [TXT-001](text/TXT-001-line-and-grapheme-breaking.md) | M2 | verified | `TXT-001/R1` – `TXT-001/R3` |
 | [IMG-001](imaging/IMG-001-jpeg-and-png.md) | M2 | verified | `IMG-001/R1` – `IMG-001/R5` |
+| [CNT-001](content/CNT-001-vector-drawing-primitives.md) | M2 | verified | `CNT-001/R1` – `CNT-001/R5` |
+| [API-001](api/API-001-declarative-ast-and-json.md) | M2 | implemented | `API-001/R1` – `API-001/R5` |

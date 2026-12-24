@@ -18,9 +18,9 @@
 
 ## Next Up (Active Queue)
 
-- [ ] **M2.2 Wave A — Public Declarative AST + JSON Schema (`API-001`) & Vector Content Primitives (`CNT-001`)** *(parallel)*
-  - `API-001`: Public immutable C# record AST (`PdfDocument`, `Section`, `PageSetup`, `PageSize`, `Edges`, `Color`, `TextStyle`, `Theme`, `Heading`, `Paragraph`, `TextRun`, `Strong`, `Emphasis`, `PageNumber`, `PageCount`, `Row`, `Column`, `Box`, `Spacer`, `Image`, `AltText`, `ResourceMap`, `IResourceResolver`), AOT-safe `System.Text.Json` source-gen serializer (deny-by-default resources), and generated drift-tested `schema/smartpdf.schema.json`.
-  - `CNT-001`: Vector drawing operators in `SmartPdf.Core.Content` (filled/stroked rectangles, borders, rules/lines, rounded corners, clipping, graphics state stack, RGB/Gray/CMYK colors) for styled layout boxes.
+- [x] **M2.2 Wave A — Public Declarative AST + JSON Schema (`API-001`) & Vector Content Primitives (`CNT-001`)** *(this commit)*
+  - `API-001` (`implemented`): Public immutable C# record AST, AOT-safe `System.Text.Json` source-gen serializer (deny-by-default resources), and drift-tested `schema/smartpdf.schema.json`.
+  - `CNT-001` (`verified`): Vector drawing operators (`SaveState`/`RestoreState`, clipping, RGB/Gray/CMYK, `/ExtGState` opacity wired into `DocumentBuilder`, rectangles, rounded rectangles, lines, per-side borders) verified with `qpdf`, `veraPDF 2b + ua1`, and `mutool`.
 - [ ] **M2.2 Wave B — Fragment Tree, Multi-Pass Layout Engine & `SmartPdfRenderer` (`LAY-001`)**
   - Measure → Paginate → Fixed-Point (`PageNumber`/`PageCount`) layout engine producing an immutable Fragment Tree + `LayoutReport` telemetry.
   - Headers/footers (`/Artifact`), `KeepTogether`, `KeepWithNext`, `BreakBefore`, backgrounds, borders, padding, gaps, alignment.
