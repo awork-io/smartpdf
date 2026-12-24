@@ -18,6 +18,7 @@
     <Compile Include="..\SmartPdf.Tests\Imaging\TestImages.cs" Link="Shared\TestImages.cs" />
     <Compile Include="..\SmartPdf.Tests\Imaging\TestJpeg.cs" Link="Shared\TestJpeg.cs" />
     <Compile Include="..\SmartPdf.Tests\Imaging\TestPng.cs" Link="Shared\TestPng.cs" />
+    <Compile Include="..\SmartPdf.Tests\Showcase\InvoiceShowcase.cs" Link="Shared\InvoiceShowcase.cs" />
   </ItemGroup>
   <ItemGroup>
     <PackageReference Include="Microsoft.NET.Test.Sdk" />

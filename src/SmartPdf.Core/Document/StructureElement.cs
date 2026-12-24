@@ -1,3 +1,5 @@
+using SmartPdf.Core.Cos;
+
 namespace SmartPdf.Core.Document;
 
 /// <summary>
@@ -21,7 +23,13 @@ internal sealed class StructureElement
     /// <summary>Gets the replacement text for content that is not text, such as a figure.</summary>
     internal string? AlternateText { get; }
 
-    /// <summary>Gets the kids: <see cref="StructureElement"/> or <see cref="MarkedContentReference"/>.</summary>
+    /// <summary>Gets or sets the attribute object, such as the scope of a table header.</summary>
+    internal CosDictionary? Attributes { get; set; }
+
+    /// <summary>
+    /// Gets the kids: <see cref="StructureElement"/>, <see cref="MarkedContentReference"/> or
+    /// <see cref="AnnotationReference"/>.
+    /// </summary>
     internal IReadOnlyList<object> Kids => _kids;
 
     internal StructureElement Add(StructureRole role, string? alternateText = null)
@@ -32,4 +40,6 @@ internal sealed class StructureElement
     }
 
     internal void AddContent(MarkedContentReference content) => _kids.Add(content);
+
+    internal void AddAnnotation(AnnotationReference annotation) => _kids.Add(annotation);
 }

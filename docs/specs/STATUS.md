@@ -13,3 +13,4 @@
 | [API-001](api/API-001-declarative-ast-and-json.md) | M2 | implemented | `API-001/R1` – `API-001/R5` |
 | [LAY-001](layout/LAY-001-core-layout-and-pagination.md) | M2 | verified | `LAY-001/R1` – `LAY-001/R6` |
 | [TXT-002](text/TXT-002-opentype-shaping.md) | M3 | verified | `TXT-002/R1` – `TXT-002/R4` |
+| [LAY-002](layout/LAY-002-tables-lists-links-outlines.md) | M3 | verified | `LAY-002/R1` – `LAY-002/R5` |

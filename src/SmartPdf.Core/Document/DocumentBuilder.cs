@@ -39,6 +39,9 @@ internal sealed class DocumentBuilder
 
     internal IReadOnlyList<DocumentPage> Pages => _pages;
 
+    /// <summary>Gets the bookmarks in reading order.</summary>
+    internal List<OutlineEntry> Outlines { get; } = [];
+
     internal DocumentPage AddPage(double width, double height)
     {
         var page = new DocumentPage(this, _pages.Count, width, height);
@@ -81,10 +84,17 @@ internal sealed class DocumentBuilder
         CosIndirectReference[] fonts = [.. _fonts.Select(_ => writer.Reserve())];
         CosIndirectReference[] images = [.. _images.Select(_ => writer.Reserve())];
         var tagged = settings.PdfUA1 || Structure.Kids.Count > 0;
+        CosIndirectReference[][] annotations = [.. _pages.Select(p => p.Links.Select(_ => writer.Reserve()).ToArray())];
 
+        // Pages take the first keys of the parent tree, annotations the ones after them.
+        var annotationKey = _pages.Count;
         for (var i = 0; i < _pages.Count; i++)
         {
-            WritePage(writer, _pages[i], pages[i], pageTree, fonts, images, tagged);
+            WritePage(writer, _pages[i], pages[i], pageTree, fonts, images, annotations[i], tagged);
+            for (var link = 0; link < _pages[i].Links.Count; link++)
+            {
+                WriteLink(writer, _pages[i].Links[link], annotations[i][link], tagged ? annotationKey++ : null);
+            }
         }
 
         for (var i = 0; i < _fonts.Count; i++)
@@ -121,7 +131,12 @@ internal sealed class DocumentBuilder
         if (tagged)
         {
             root["MarkInfo"] = new CosDictionary { ["Marked"] = CosBoolean.True };
-            root["StructTreeRoot"] = StructureTreeWriter.Write(writer, Structure, _pages, pages);
+            root["StructTreeRoot"] = StructureTreeWriter.Write(writer, Structure, _pages, pages, annotations);
+        }
+
+        if (Outlines.Count > 0)
+        {
+            root["Outlines"] = OutlineWriter.Write(writer, Outlines, pages);
         }
 
         // Without a title there is nothing to show in the window title bar.
@@ -152,6 +167,7 @@ internal sealed class DocumentBuilder
         CosIndirectReference pageTree,
         CosIndirectReference[] fonts,
         CosIndirectReference[] images,
+        CosIndirectReference[] annotations,
         bool tagged)
     {
         var resources = new CosDictionary();
@@ -190,10 +206,43 @@ internal sealed class DocumentBuilder
             ["Resources"] = resources,
             ["Contents"] = writer.WriteObject(page.Content.ToStream()),
         };
+        if (annotations.Length > 0)
+        {
+            dictionary["Annots"] = new CosArray(annotations);
+        }
+
         if (tagged && page.MarkedElements.Count > 0)
         {
             dictionary["StructParents"] = new CosInteger(page.Index);
+        }
+
+        if (tagged && (page.MarkedElements.Count > 0 || annotations.Length > 0))
+        {
             dictionary["Tabs"] = new CosName("S");
+        }
+
+        writer.WriteObject(reference, dictionary);
+    }
+
+    // PDF/A requires the Print flag (4); PDF/UA requires /Contents and the link element.
+    private static void WriteLink(CosWriter writer, LinkAnnotation link, CosIndirectReference reference, int? structParent)
+    {
+        var dictionary = new CosDictionary
+        {
+            ["Type"] = new CosName("Annot"),
+            ["Subtype"] = new CosName("Link"),
+            ["Rect"] = new CosArray
+            {
+                new CosReal(link.X), new CosReal(link.Y), new CosReal(link.X + link.Width), new CosReal(link.Y + link.Height),
+            },
+            ["F"] = new CosInteger(4),
+            ["Border"] = new CosArray { new CosInteger(0), new CosInteger(0), new CosInteger(0) },
+            ["A"] = new CosDictionary { ["S"] = new CosName("URI"), ["URI"] = CosString.FromText(link.Uri) },
+            ["Contents"] = CosString.FromText(link.Contents),
+        };
+        if (structParent is { } key)
+        {
+            dictionary["StructParent"] = new CosInteger(key);
         }
 
         writer.WriteObject(reference, dictionary);

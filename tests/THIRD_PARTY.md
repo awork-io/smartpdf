@@ -24,12 +24,13 @@ where SmartPdf serializes differently (compact dictionaries, parentheses always 
 
 ## Test fonts (`tests/fixtures/fonts/`)
 
-Unmodified copies taken from the `assets/fonts` folder of <https://github.com/LaurenzV/krilla>
+Unmodified copies taken from the `assets/fonts` folder (and `assets/svg_fonts` for the bold face) of <https://github.com/LaurenzV/krilla>
 at commit `8b288fdbc79a672290dbe133789a09bb86d6a87e`. Test-only; not shipped in any package.
 
 | File | Copyright | License |
 |---|---|---|
 | `NotoSans-Regular.ttf` | 2022 The Noto Project Authors | SIL OFL 1.1 (`NotoSans-LICENSE.txt`) |
+| `NotoSans-Bold.ttf` (from `assets/svg_fonts`) | 2015 Google Inc. | SIL OFL 1.1 (`NotoSans-Bold-LICENSE.txt`) |
 | `DejaVuSansMono.ttf` | Bitstream, Inc.; Tavmjong Bah; DejaVu changes are public domain | Bitstream Vera and Arev font licenses (`DejaVuSansMono-LICENSE.txt`) |
 
 `typst/subsetter` and `LaurenzV/krilla` were read as behaviour references for subsetting, CID font embedding,

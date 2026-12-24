@@ -102,6 +102,11 @@ internal sealed class JsonSchemaGenerator(JsonSerializerOptions options)
             return Define(type.Name, AltTextSchema);
         }
 
+        if (type == typeof(TableTrack))
+        {
+            return Define(type.Name, TableTrackSchema);
+        }
+
         if (type == typeof(TextAlign))
         {
             return Define(type.Name, static () => Enumeration(Enum.GetNames<TextAlign>()));
@@ -181,6 +186,25 @@ internal sealed class JsonSchemaGenerator(JsonSerializerOptions options)
 
         schema["additionalProperties"] = false;
         return schema;
+    }
+
+    private JsonObject TableTrackSchema()
+    {
+        var width = Define("TableWidth", static () => new JsonObject
+        {
+            ["anyOf"] = new JsonArray(
+                Primitive("number"),
+                new JsonObject { ["type"] = "string", ["pattern"] = "^(auto|[0-9]+(\\.[0-9]+)?fr|" + Length.Pattern + ")$" }),
+        });
+        var properties = new JsonObject { ["width"] = width.DeepClone(), ["align"] = SchemaFor(typeof(TextAlign)) };
+        var aligned = new JsonObject
+        {
+            ["type"] = "object",
+            ["properties"] = properties,
+            ["required"] = new JsonArray((JsonNode)"width"),
+            ["additionalProperties"] = false,
+        };
+        return new JsonObject { ["anyOf"] = new JsonArray(width, aligned) };
     }
 
     private static JsonObject Primitive(string type) => new() { ["type"] = type };

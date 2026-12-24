@@ -44,6 +44,6 @@
 
 ## Non-Goals
 
-- Tables, lists, links, canvas, named styles, widows and orphans.
+- Canvas, named styles, widows and orphans. Tables, lists and links are in LAY-002.
 - Synthetic bold or italic: a theme or run style names the bold or italic font.
 - Right-to-left layout and hyphenation (a soft hyphen (U+00AD) does show a hyphen where a line breaks).

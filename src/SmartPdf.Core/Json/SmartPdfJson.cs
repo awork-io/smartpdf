@@ -101,6 +101,7 @@ public static class SmartPdfJson
         options.Converters.Add(new EdgesJsonConverter());
         options.Converters.Add(new PageSizeJsonConverter());
         options.Converters.Add(new AltTextJsonConverter());
+        options.Converters.Add(new TableTrackJsonConverter());
         options.Converters.Add(new JsonStringEnumConverter<ConformanceProfile>(namingPolicy: null, allowIntegerValues: false));
         options.Converters.Add(new JsonStringEnumConverter<TextAlign>(namingPolicy: null, allowIntegerValues: false));
         options.MakeReadOnly();

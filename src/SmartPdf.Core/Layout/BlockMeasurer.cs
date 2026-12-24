@@ -10,7 +10,7 @@ internal sealed class BlockMeasurer(PdfDocument document, RenderOptions options,
     // PDF allows nothing larger than a page of this size.
     internal const double Limit = 14_400;
 
-    private const int MaximumDepth = 64;
+    internal const int MaximumDepth = 64;
 
     // CSS pixels: 96 per inch.
     private const double PointsPerPixel = 0.75;
@@ -27,6 +27,14 @@ internal sealed class BlockMeasurer(PdfDocument document, RenderOptions options,
     internal IReadOnlyDictionary<string, int> BodyPageNumbers { get; set; } = new Dictionary<string, int>();
 
     internal bool UsedPageCount { get; private set; }
+
+    /// <summary>The text styles of the enclosing tables and lists.</summary>
+    internal IReadOnlyList<TextLayer> Layers { get; set; } = [];
+
+    /// <summary>How many lists enclose the block being measured.</summary>
+    internal int ListDepth { get; set; }
+
+    internal DiagnosticBag Diagnostics => diagnostics;
 
     /// <summary>Measures sibling blocks; missing and unusable ones are left out.</summary>
     internal List<MeasuredBlock> Blocks(NodeList<BlockNode>? nodes, string path, double width, double maxHeight, int depth)
@@ -58,8 +66,7 @@ internal sealed class BlockMeasurer(PdfDocument document, RenderOptions options,
         MeasuredBlock? block = node switch
         {
             Heading heading => Heading(heading, path, width),
-            Paragraph paragraph => Text(
-                "paragraph", StructureRole.P, paragraph.Inlines, StyleResolver.Paragraph(document.Theme, paragraph, path, diagnostics), path, width),
+            Paragraph paragraph => Text("paragraph", StructureRole.P, paragraph.Inlines, ParagraphStyle(paragraph, path), path, width),
             Row row => Row(row, path, width, maxHeight, depth),
             Column column => new MeasuredStack
             {
@@ -80,6 +87,8 @@ internal sealed class BlockMeasurer(PdfDocument document, RenderOptions options,
                 Color = divider.Color ?? DividerColor,
             },
             Image image => Image(image, path, width, maxHeight),
+            Table table => new TableMeasurer(this, diagnostics).Table(table, path, width, maxHeight, depth),
+            List list => new ListMeasurer(this, diagnostics).List(list, path, width, maxHeight, depth),
             _ => null,
         };
 
@@ -100,7 +109,7 @@ internal sealed class BlockMeasurer(PdfDocument document, RenderOptions options,
         return 0;
     }
 
-    private Spacing Sides(Edges? edges, string path) => edges is null
+    internal Spacing Sides(Edges? edges, string path) => edges is null
         ? default
         : new Spacing(Size(edges.Top, path), Size(edges.Right, path), Size(edges.Bottom, path), Size(edges.Left, path));
 
@@ -112,8 +121,90 @@ internal sealed class BlockMeasurer(PdfDocument document, RenderOptions options,
             diagnostics.Error("SPDF-LAY-002", path + "/level", $"There is no heading level {heading.Level}.", "Use a level from 1 to 6.");
         }
 
-        var style = StyleResolver.Heading(document.Theme, heading, level, path, diagnostics);
-        return Text("heading", StructureRole.H1 + level - 1, heading.Inlines, style, path, width);
+        var text = Text("heading", StructureRole.H1 + level - 1, heading.Inlines, HeadingStyle(heading, level, path), path, width);
+        return text with { OutlineTitle = Title(heading.Inlines) };
+    }
+
+    internal ResolvedStyle HeadingStyle(Heading heading, int level, string path) =>
+        StyleResolver.Heading(document.Theme, heading, level, path, Layers, diagnostics);
+
+    internal ResolvedStyle ParagraphStyle(Paragraph paragraph, string path) =>
+        StyleResolver.Paragraph(document.Theme, paragraph, path, Layers, diagnostics);
+
+    internal TextWrapper Wrapper(IReadOnlyList<InlineSpan> spans) => new(spans, options.TextShaper);
+
+    internal List<InlineSpan> Spans(NodeList<InlineNode>? inlines, string path, ResolvedStyle style)
+    {
+        var spans = new List<InlineSpan>();
+        Flatten(inlines, path, style, [], spans, depth: 0, inLink: false);
+        return spans;
+    }
+
+    /// <summary>A list marker: one short text in a column of its own.</summary>
+    internal MeasuredText Label(string text, ResolvedStyle style, string path, double width)
+    {
+        var spans = new List<InlineSpan>();
+        Add(text, style, path, [], spans, isPageNumber: false);
+        var label = Wrapped("listLabel", StructureRole.Lbl, spans, style, path, width);
+        return label with { KeepTogether = true };
+    }
+
+    internal double LabelWidth(string text, ResolvedStyle style, string path)
+    {
+        var spans = new List<InlineSpan>();
+        Add(text, style, path, [], spans, isPageNumber: false);
+        return spans.Count == 0 ? 0 : Wrapper(spans).Widths().Maximum;
+    }
+
+    /// <summary>The width an image asks for; zero if it cannot be used.</summary>
+    internal double ImageWidth(Image node)
+    {
+        if (node.Width is { Points: >= 0 and <= Limit } width)
+        {
+            return width.Points;
+        }
+
+        return resources.Image(node.ResourceName ?? string.Empty, out _) is { } image ? image.DisplayWidth * PointsPerPixel : 0;
+    }
+
+    // The text of a heading for its bookmark, on one line.
+    private static string Title(NodeList<InlineNode>? inlines)
+    {
+        var title = new System.Text.StringBuilder();
+        Append(inlines, depth: 0);
+        return title.ToString().Trim();
+
+        void Append(NodeList<InlineNode>? nodes, int depth)
+        {
+            foreach (var node in depth > MaximumDepth ? [] : nodes ?? [])
+            {
+                switch (node)
+                {
+                    case TextRun run:
+                        foreach (var c in run.Text ?? string.Empty)
+                        {
+                            if (c is not ('\u00AD' or '\u200B'))
+                            {
+                                title.Append(char.IsControl(c) || c is '\u2028' or '\u2029' ? ' ' : c);
+                            }
+                        }
+
+                        break;
+                    case Strong strong:
+                        Append(strong.Inlines, depth + 1);
+                        break;
+                    case Emphasis emphasis:
+                        Append(emphasis.Inlines, depth + 1);
+                        break;
+                    case Link link when link.Inlines is { Count: > 0 }:
+                        Append(link.Inlines, depth + 1);
+                        break;
+                    case Link link:
+                        title.Append(link.Uri);
+                        break;
+                }
+            }
+        }
     }
 
     private MeasuredText Text(
@@ -124,10 +215,19 @@ internal sealed class BlockMeasurer(PdfDocument document, RenderOptions options,
         string path,
         double width)
     {
-        var spans = new List<InlineSpan>();
-        Flatten(inlines, path + "/inlines", style, [], spans, depth: 0);
+        return Wrapped(kind, role, Spans(inlines, path + "/inlines", style), style, path, width);
+    }
+
+    private MeasuredText Wrapped(
+        string kind,
+        StructureRole role,
+        List<InlineSpan> spans,
+        ResolvedStyle style,
+        string path,
+        double width)
+    {
         var overflow = false;
-        var lines = spans.Count == 0 ? [] : new TextWrapper(spans, options.TextShaper).Wrap(width, style, out overflow);
+        var lines = spans.Count == 0 ? [] : Wrapper(spans).Wrap(width, style, out overflow);
         return new MeasuredText
         {
             Path = path,
@@ -147,9 +247,10 @@ internal sealed class BlockMeasurer(PdfDocument document, RenderOptions options,
         NodeList<InlineNode>? inlines,
         string path,
         ResolvedStyle style,
-        IReadOnlyList<string> owners,
+        IReadOnlyList<InlineOwner> owners,
         List<InlineSpan> spans,
-        int depth)
+        int depth,
+        bool inLink)
     {
         inlines ??= [];
         for (var i = 0; i < inlines.Count; i++)
@@ -165,12 +266,15 @@ internal sealed class BlockMeasurer(PdfDocument document, RenderOptions options,
                 case Strong strong:
                     Flatten(
                         strong.Inlines, nodePath + "/inlines", StyleResolver.Apply(style, document.Theme?.Strong, "/theme/strong", diagnostics),
-                        [.. owners, nodePath], spans, depth + 1);
+                        [.. owners, new InlineOwner(nodePath, StructureRole.Span)], spans, depth + 1, inLink);
                     break;
                 case Emphasis emphasis:
                     Flatten(
                         emphasis.Inlines, nodePath + "/inlines", StyleResolver.Apply(style, document.Theme?.Emphasis, "/theme/emphasis", diagnostics),
-                        [.. owners, nodePath], spans, depth + 1);
+                        [.. owners, new InlineOwner(nodePath, StructureRole.Span)], spans, depth + 1, inLink);
+                    break;
+                case Link link:
+                    Link(link, nodePath, style, owners, spans, depth, inLink);
                     break;
                 case PageNumber:
                     var page = RepeatedPage ?? BodyPageNumbers.GetValueOrDefault(nodePath, 1);
@@ -187,7 +291,49 @@ internal sealed class BlockMeasurer(PdfDocument document, RenderOptions options,
         }
     }
 
-    private void Add(string? text, ResolvedStyle style, string path, IReadOnlyList<string> owners, List<InlineSpan> spans, bool isPageNumber)
+    private void Link(
+        Link link,
+        string path,
+        ResolvedStyle style,
+        IReadOnlyList<InlineOwner> owners,
+        List<InlineSpan> spans,
+        int depth,
+        bool inLink)
+    {
+        var usable = LinkUri.TryEncode(link.Uri, out var uri);
+        if (inLink || !usable)
+        {
+            diagnostics.Error(
+                "SPDF-LNK-001", inLink ? path : path + "/uri",
+                inLink ? "A link cannot contain a link." : $"'{link.Uri}' is not a supported link target.",
+                inLink ? "Put the links next to each other." : "Use an http, https, mailto or tel URI.", "LAY-002/R3");
+            Flatten(link.Inlines, path + "/inlines", style, owners, spans, depth + 1, inLink);
+            return;
+        }
+
+        var linkStyle = StyleResolver.Link(style, document.Theme, diagnostics);
+        IReadOnlyList<InlineOwner> inner = [.. owners, new InlineOwner(path, StructureRole.Link)];
+        var first = spans.Count;
+        if (link.Inlines is { Count: > 0 })
+        {
+            Flatten(link.Inlines, path + "/inlines", linkStyle, inner, spans, depth + 1, inLink: true);
+        }
+        else
+        {
+            Add(link.Uri, linkStyle, path, inner, spans, isPageNumber: false);
+        }
+
+        var contents = string.IsNullOrWhiteSpace(link.Alt)
+            ? string.Concat(spans.Skip(first).Select(static s => s.Text)).Trim()
+            : link.Alt;
+        var target = new LinkTarget(path, uri, contents.Length > 0 ? contents : uri);
+        for (var i = first; i < spans.Count; i++)
+        {
+            spans[i] = spans[i] with { Link = target };
+        }
+    }
+
+    private void Add(string? text, ResolvedStyle style, string path, IReadOnlyList<InlineOwner> owners, List<InlineSpan> spans, bool isPageNumber)
     {
         if (string.IsNullOrEmpty(text))
         {

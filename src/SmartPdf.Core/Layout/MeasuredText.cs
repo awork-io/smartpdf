@@ -11,6 +11,12 @@ internal sealed record MeasuredText : MeasuredBlock
 
     internal ResolvedFont? Font { get; init; }
 
+    /// <summary>The element of the text, if it is not the one of its node.</summary>
+    internal StructureTag? Tag { get; init; }
+
+    /// <summary>The bookmark of a heading.</summary>
+    internal string? OutlineTitle { get; init; }
+
     internal required IReadOnlyList<LineFragment> Lines { get; init; }
 
     internal override double Height => Lines.Sum(static l => l.Height);
@@ -33,6 +39,8 @@ internal sealed record MeasuredText : MeasuredBlock
             BreakReason = Reason,
             Overflow = Overflow,
             Role = Role,
+            Tag = Tag,
+            OutlineTitle = OutlineTitle,
             Style = Style,
             Font = Font,
             Lines = lines,

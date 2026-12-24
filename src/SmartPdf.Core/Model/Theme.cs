@@ -34,4 +34,7 @@ public sealed record Theme
 
     /// <summary>Style of emphasized text.</summary>
     public TextStyle? Emphasis { get; init; }
+
+    /// <summary>Style of links; they are blue if no color is set.</summary>
+    public TextStyle? Link { get; init; }
 }

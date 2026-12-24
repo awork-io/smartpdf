@@ -93,6 +93,35 @@ internal sealed class TextWrapper
         return lines;
     }
 
+    /// <summary>The width of the longest unbreakable piece and of the longest line without wrapping.</summary>
+    internal (double Minimum, double Maximum) Widths()
+    {
+        var (minimum, maximum) = (0.0, 0.0);
+        var (from, lineStart, pieces) = (0, 0, 0.0);
+        foreach (var opportunity in LineBreaker.Opportunities(_text))
+        {
+            var visible = VisibleEnd(from, opportunity.Index);
+            var piece = Measure(from, visible, !opportunity.IsMandatory);
+            minimum = Math.Max(minimum, piece);
+
+            // Wrapping adds up the pieces before it measures a line, so both must fit the width.
+            maximum = Math.Max(maximum, pieces + piece);
+            if (opportunity.IsMandatory)
+            {
+                maximum = Math.Max(maximum, Measure(lineStart, VisibleEnd(lineStart, opportunity.Index), lineEnd: false));
+                (lineStart, pieces) = (opportunity.Index, 0);
+            }
+            else
+            {
+                pieces += Measure(from, opportunity.Index, lineEnd: false);
+            }
+
+            from = opportunity.Index;
+        }
+
+        return (minimum, maximum);
+    }
+
     private static bool IsHangingSpace(char c) =>
         c is ' ' or '\u1680' or (>= '\u2000' and <= '\u2006') or (>= '\u2008' and <= '\u200A') or '\u205F' or '\u3000';
 

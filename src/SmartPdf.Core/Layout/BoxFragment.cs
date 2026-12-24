@@ -6,4 +6,12 @@ internal sealed record BoxFragment : Fragment
     internal BoxDecoration Decoration { get; init; } = BoxDecoration.None;
 
     internal IReadOnlyList<Fragment> Children { get; init; } = [];
+
+    internal StructureTag? Tag { get; init; }
+
+    /// <summary>Whether this repeats content of an earlier page, which is then not tagged again.</summary>
+    internal bool Repeated { get; init; }
+
+    /// <summary>Lines painted over the children.</summary>
+    internal IReadOnlyList<RuleLine> Rules { get; init; } = [];
 }

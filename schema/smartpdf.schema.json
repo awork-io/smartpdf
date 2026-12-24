@@ -84,6 +84,12 @@
         },
         {
           "$ref": "#/$defs/Image"
+        },
+        {
+          "$ref": "#/$defs/Table"
+        },
+        {
+          "$ref": "#/$defs/List"
         }
       ]
     },
@@ -373,6 +379,9 @@
           "$ref": "#/$defs/Emphasis"
         },
         {
+          "$ref": "#/$defs/Link"
+        },
+        {
           "$ref": "#/$defs/PageNumber"
         },
         {
@@ -407,6 +416,90 @@
           "pattern": "^(-?[0-9]+(?:\\.[0-9]+)?)(pt|mm|cm|in)$"
         }
       ]
+    },
+    "Link": {
+      "type": "object",
+      "properties": {
+        "type": {
+          "const": "link"
+        },
+        "inlines": {
+          "type": "array",
+          "items": {
+            "$ref": "#/$defs/InlineNode"
+          }
+        },
+        "uri": {
+          "type": "string"
+        },
+        "alt": {
+          "type": "string"
+        }
+      },
+      "required": [
+        "type",
+        "inlines",
+        "uri"
+      ],
+      "additionalProperties": false
+    },
+    "List": {
+      "type": "object",
+      "properties": {
+        "type": {
+          "const": "list"
+        },
+        "items": {
+          "type": "array",
+          "items": {
+            "$ref": "#/$defs/ListItem"
+          }
+        },
+        "ordered": {
+          "type": "boolean"
+        },
+        "start": {
+          "type": "integer"
+        },
+        "indent": {
+          "$ref": "#/$defs/Length"
+        },
+        "gap": {
+          "$ref": "#/$defs/Length"
+        },
+        "style": {
+          "$ref": "#/$defs/TextStyle"
+        },
+        "keepTogether": {
+          "type": "boolean"
+        },
+        "keepWithNext": {
+          "type": "boolean"
+        },
+        "breakBefore": {
+          "type": "boolean"
+        }
+      },
+      "required": [
+        "type",
+        "items"
+      ],
+      "additionalProperties": false
+    },
+    "ListItem": {
+      "type": "object",
+      "properties": {
+        "content": {
+          "type": "array",
+          "items": {
+            "$ref": "#/$defs/BlockNode"
+          }
+        }
+      },
+      "required": [
+        "content"
+      ],
+      "additionalProperties": false
     },
     "PageCount": {
       "type": "object",
@@ -611,6 +704,160 @@
       ],
       "additionalProperties": false
     },
+    "Table": {
+      "type": "object",
+      "properties": {
+        "type": {
+          "const": "table"
+        },
+        "rows": {
+          "type": "array",
+          "items": {
+            "$ref": "#/$defs/TableRow"
+          }
+        },
+        "columns": {
+          "type": "array",
+          "items": {
+            "$ref": "#/$defs/TableTrack"
+          }
+        },
+        "headerRows": {
+          "type": "integer"
+        },
+        "headerColumns": {
+          "type": "integer"
+        },
+        "style": {
+          "$ref": "#/$defs/TableStyle"
+        },
+        "keepTogether": {
+          "type": "boolean"
+        },
+        "keepWithNext": {
+          "type": "boolean"
+        },
+        "breakBefore": {
+          "type": "boolean"
+        }
+      },
+      "required": [
+        "type",
+        "rows"
+      ],
+      "additionalProperties": false
+    },
+    "TableCell": {
+      "type": "object",
+      "properties": {
+        "content": {
+          "type": "array",
+          "items": {
+            "$ref": "#/$defs/BlockNode"
+          }
+        },
+        "colSpan": {
+          "type": "integer"
+        },
+        "rowSpan": {
+          "type": "integer"
+        },
+        "background": {
+          "$ref": "#/$defs/Color"
+        },
+        "style": {
+          "$ref": "#/$defs/TextStyle"
+        }
+      },
+      "required": [
+        "content"
+      ],
+      "additionalProperties": false
+    },
+    "TableRow": {
+      "type": "object",
+      "properties": {
+        "cells": {
+          "type": "array",
+          "items": {
+            "$ref": "#/$defs/TableCell"
+          }
+        },
+        "background": {
+          "$ref": "#/$defs/Color"
+        },
+        "style": {
+          "$ref": "#/$defs/TextStyle"
+        }
+      },
+      "required": [
+        "cells"
+      ],
+      "additionalProperties": false
+    },
+    "TableStyle": {
+      "type": "object",
+      "properties": {
+        "cellPadding": {
+          "$ref": "#/$defs/Edges"
+        },
+        "border": {
+          "$ref": "#/$defs/Border"
+        },
+        "rowBorder": {
+          "$ref": "#/$defs/Border"
+        },
+        "columnBorder": {
+          "$ref": "#/$defs/Border"
+        },
+        "headerBackground": {
+          "$ref": "#/$defs/Color"
+        },
+        "alternateRowBackground": {
+          "$ref": "#/$defs/Color"
+        },
+        "text": {
+          "$ref": "#/$defs/TextStyle"
+        },
+        "headerText": {
+          "$ref": "#/$defs/TextStyle"
+        }
+      },
+      "additionalProperties": false
+    },
+    "TableTrack": {
+      "anyOf": [
+        {
+          "$ref": "#/$defs/TableWidth"
+        },
+        {
+          "type": "object",
+          "properties": {
+            "width": {
+              "$ref": "#/$defs/TableWidth"
+            },
+            "align": {
+              "$ref": "#/$defs/TextAlign"
+            }
+          },
+          "required": [
+            "width"
+          ],
+          "additionalProperties": false
+        }
+      ]
+    },
+    "TableWidth": {
+      "anyOf": [
+        {
+          "type": "number"
+        },
+        {
+          "type": "string",
+          "pattern": "^(auto|[0-9]+(\\.[0-9]+)?fr|(-?[0-9]+(?:\\.[0-9]+)?)(pt|mm|cm|in))$"
+        }
+      ]
+    },
     "TextAlign": {
       "type": "string",
       "enum": [
@@ -694,6 +941,9 @@
           "$ref": "#/$defs/TextStyle"
         },
         "emphasis": {
+          "$ref": "#/$defs/TextStyle"
+        },
+        "link": {
           "$ref": "#/$defs/TextStyle"
         }
       },

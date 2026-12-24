@@ -16,6 +16,8 @@ internal sealed record MeasuredStack : MeasuredBlock
 
     internal double? FixedHeight { get; init; }
 
+    internal StructureTag? Tag { get; init; }
+
     internal override double Height => Margin.Vertical + (FixedHeight ?? (Padding.Vertical + ContentHeight));
 
     internal override bool BreaksBefore => BreakBefore || (FixedHeight is null && Children.Count > 0 && Children[0].BreaksBefore);
@@ -44,6 +46,7 @@ internal sealed record MeasuredStack : MeasuredBlock
             BreakReason = Reason,
             Overflow = Overflow || (FixedHeight is { } height && Padding.Vertical + ContentHeight > height + Tolerance),
             Decoration = Decoration,
+            Tag = Tag,
             Children = children,
         };
     }

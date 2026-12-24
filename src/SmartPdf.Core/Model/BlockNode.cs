@@ -14,6 +14,8 @@ namespace SmartPdf.Core.Model;
 [JsonDerivedType(typeof(Spacer), "spacer")]
 [JsonDerivedType(typeof(Divider), "divider")]
 [JsonDerivedType(typeof(Image), "image")]
+[JsonDerivedType(typeof(Table), "table")]
+[JsonDerivedType(typeof(List), "list")]
 public abstract record BlockNode
 {
     private protected BlockNode()

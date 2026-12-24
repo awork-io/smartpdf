@@ -36,6 +36,7 @@ internal static class SampleDocuments
                 Heading6 = style,
                 Strong = style,
                 Emphasis = style,
+                Link = style,
             },
             Resources =
             [
@@ -78,6 +79,39 @@ internal static class SampleDocuments
                         },
                         new Image("logo") { Alt = "Logo", Width = Length.Mm(40), Height = Length.Mm(10) },
                         new Image("logo") { Alt = AltText.Decorative },
+                        new Paragraph([new Link("site") { Uri = "https://example.com", Alt = "Our site" }]),
+                        new Table(
+                        [
+                            new TableRow([new TableCell("head") { ColSpan = 2, RowSpan = 1, Background = Color.White, Style = style }])
+                            {
+                                Background = Color.White,
+                                Style = style,
+                            },
+                        ])
+                        {
+                            Columns = [TableTrack.Auto, TableTrack.Fr(2) with { Align = TextAlign.End }],
+                            HeaderRows = 1,
+                            HeaderColumns = 1,
+                            Style = new TableStyle
+                            {
+                                CellPadding = Edges.All(Length.Pt(1)),
+                                Border = new Border { Width = Length.Pt(1) },
+                                RowBorder = new Border { Width = Length.Pt(1) },
+                                ColumnBorder = new Border { Width = Length.Pt(1) },
+                                HeaderBackground = Color.White,
+                                AlternateRowBackground = Color.White,
+                                Text = style,
+                                HeaderText = style,
+                            },
+                        },
+                        new List([new ListItem("item")])
+                        {
+                            Ordered = true,
+                            Start = 3,
+                            Indent = Length.Pt(20),
+                            Gap = Length.Pt(2),
+                            Style = style,
+                        },
                     ],
                 },
                 new Section { Page = new PageSetup { Size = PageSize.Letter, Margin = Edges.All(Length.Zero) } },

@@ -16,6 +16,7 @@ internal sealed class PdfEmitter
     // The paths preflight uses for painted content, mapped to document paths.
     private readonly Dictionary<string, string> _contentPaths = new(StringComparer.Ordinal);
     private readonly List<(DocumentPage Page, int Index, string Path)> _painted = [];
+    private readonly HashSet<string> _bookmarked = new(StringComparer.Ordinal);
 
     private PdfEmitter(DocumentBuilder document) => Document = document;
 
@@ -29,17 +30,17 @@ internal sealed class PdfEmitter
             var target = emitter.Document.AddPage(page.Width, page.Height);
             foreach (var fragment in page.Header)
             {
-                emitter.Paint(target, fragment, artifact: true);
+                emitter.Paint(target, fragment, artifact: true, emitter.Document.Structure);
             }
 
             foreach (var fragment in page.Body)
             {
-                emitter.Paint(target, fragment, artifact: false);
+                emitter.Paint(target, fragment, artifact: false, emitter.Document.Structure);
             }
 
             foreach (var fragment in page.Footer)
             {
-                emitter.Paint(target, fragment, artifact: true);
+                emitter.Paint(target, fragment, artifact: true, emitter.Document.Structure);
             }
         }
 
@@ -97,38 +98,50 @@ internal sealed class PdfEmitter
         page.End();
     }
 
-    private void Paint(DocumentPage page, Fragment fragment, bool artifact)
+    private void Paint(DocumentPage page, Fragment fragment, bool artifact, StructureElement parent)
     {
         var before = page.Painted.Count;
         switch (fragment)
         {
             case BoxFragment box:
+                var repeated = artifact || box.Repeated;
+                var element = !repeated && box.Tag is { } tag ? Element(tag, parent) : parent;
                 Decorate(page, box);
                 Record(page, before, box.NodePath);
                 foreach (var child in box.Children)
                 {
-                    Paint(page, child, artifact);
+                    Paint(page, child, repeated, element);
                 }
 
+                before = page.Painted.Count;
+                foreach (var rule in box.Rules)
+                {
+                    Fill(page, rule.Bounds, rule.Color);
+                }
+
+                Record(page, before, box.NodePath);
                 break;
             case TextFragment text:
-                Text(page, text, artifact);
+                Text(page, text, artifact, parent);
                 break;
             case ImageFragment image:
-                Image(page, image, artifact);
+                Image(page, image, artifact, parent);
                 Record(page, before, image.NodePath);
                 break;
             case DividerFragment divider:
-                var bounds = divider.Bounds;
-                if (bounds.Width > 0 && bounds.Height > 0)
-                {
-                    Artifact(page, () => WithColor(
-                        page, divider.Color, stroke: false,
-                        () => page.FillRectangle(bounds.X, page.Height - bounds.Y - bounds.Height, bounds.Width, bounds.Height)));
-                }
-
+                Fill(page, divider.Bounds, divider.Color);
                 Record(page, before, divider.NodePath);
                 break;
+        }
+    }
+
+    private static void Fill(DocumentPage page, LayoutRect bounds, Color color)
+    {
+        if (bounds.Width > 0 && bounds.Height > 0)
+        {
+            Artifact(page, () => WithColor(
+                page, color, stroke: false,
+                () => page.FillRectangle(bounds.X, page.Height - bounds.Y - bounds.Height, bounds.Width, bounds.Height)));
         }
     }
 
@@ -162,7 +175,7 @@ internal sealed class PdfEmitter
         }
     }
 
-    private void Image(DocumentPage page, ImageFragment image, bool artifact)
+    private void Image(DocumentPage page, ImageFragment image, bool artifact, StructureElement parent)
     {
         var bounds = image.Bounds;
         if (bounds.Width <= 0 || bounds.Height <= 0)
@@ -176,66 +189,124 @@ internal sealed class PdfEmitter
         }
         else
         {
-            page.BeginElement(Element(image.NodePath, StructureRole.Figure, Document.Structure, image.AlternateText));
+            page.BeginElement(Element(new StructureTag(image.NodePath, image.NodePath, StructureRole.Figure), parent, image.AlternateText));
         }
 
         page.DrawImage(image.Image, bounds.X, page.Height - bounds.Y - bounds.Height, bounds.Width, bounds.Height);
         page.End();
     }
 
-    private void Text(DocumentPage page, TextFragment text, bool artifact)
+    private void Text(DocumentPage page, TextFragment text, bool artifact, StructureElement parent)
     {
         StructureElement? open = null;
         var inArtifact = false;
-        foreach (var span in text.Lines.SelectMany(static l => l.Spans))
+        var links = new List<(LinkTarget Target, double Left, double Right, double Bottom, double Height)>();
+        var top = text.Bounds.Y;
+        foreach (var line in text.Lines)
         {
-            if (artifact)
+            var firstOfLine = links.Count;
+            foreach (var span in line.Spans)
             {
-                if (!inArtifact)
+                if (artifact)
                 {
-                    page.BeginArtifact();
-                    inArtifact = true;
-                }
-            }
-            else
-            {
-                var element = Element(text.NodePath, text.Role, Document.Structure);
-                foreach (var owner in span.Source.Owners)
-                {
-                    element = Element(owner, StructureRole.Span, element);
-                }
-
-                // Consecutive text of one element shares one marked content sequence.
-                if (element != open)
-                {
-                    if (open is not null)
+                    if (!inArtifact)
                     {
-                        page.End();
+                        page.BeginArtifact();
+                        inArtifact = true;
+                    }
+                }
+                else
+                {
+                    var element = Element(text.Tag ?? new StructureTag(text.NodePath, text.NodePath, text.Role), parent);
+                    foreach (var owner in span.Source.Owners)
+                    {
+                        element = Element(new StructureTag(owner.Path, owner.Path, owner.Role), element);
                     }
 
-                    page.BeginElement(element);
-                    open = element;
+                    // Consecutive text of one element shares one marked content sequence.
+                    if (element != open)
+                    {
+                        if (open is not null)
+                        {
+                            page.End();
+                        }
+
+                        page.BeginElement(element);
+                        open = element;
+                    }
+                }
+
+                var before = page.Painted.Count;
+                WithColor(page, span.Color, stroke: false, () => page.ShowText(span.Run, span.FontSize, span.X, page.Height - span.Baseline));
+                Record(page, before, span.Source.Path);
+
+                if (span.Source.Link is { } target)
+                {
+                    var right = span.X + VisibleWidth(span);
+                    if (links.Count > firstOfLine && links[^1].Target == target)
+                    {
+                        links[^1] = links[^1] with { Right = right };
+                    }
+                    else
+                    {
+                        links.Add((target, span.X, right, page.Height - top - line.Height, line.Height));
+                    }
                 }
             }
 
-            var before = page.Painted.Count;
-            WithColor(page, span.Color, stroke: false, () => page.ShowText(span.Run, span.FontSize, span.X, page.Height - span.Baseline));
-            Record(page, before, span.Source.Path);
+            top += line.Height;
         }
 
         if (open is not null || inArtifact)
         {
             page.End();
         }
+
+        // A line that only holds the space before a wrap has nothing to click.
+        foreach (var (target, left, right, bottom, height) in links.Where(static l => l.Right > l.Left))
+        {
+            page.AddLink(new LinkAnnotation(left, bottom, right - left, height, target.Uri, target.Contents, LinkElement(target)));
+        }
+
+        if (!artifact && !string.IsNullOrEmpty(text.OutlineTitle) && open is not null && _bookmarked.Add(text.NodePath))
+        {
+            Document.Outlines.Add(new OutlineEntry(
+                text.Role - StructureRole.H1 + 1, text.OutlineTitle, page.Index, text.Bounds.X, page.Height - text.Bounds.Y));
+        }
     }
 
-    private StructureElement Element(string path, StructureRole role, StructureElement parent, string? alternateText = null)
+    // Without spaces at the end, which are not visible.
+    private static double VisibleWidth(SpanFragment span)
     {
-        if (!_elements.TryGetValue(path, out var element))
+        var glyphs = span.Run.Glyphs;
+        var count = glyphs.Count;
+        while (count > 0 && span.Run.Text[glyphs[count - 1].ClusterIndex] == ' ')
         {
-            element = parent.Add(role, alternateText);
-            _elements.Add(path, element);
-            _elementPaths.Add(element, path);
+            count--;
+        }
+
+        return glyphs.Take(count).Sum(static g => (long)g.AdvanceX) * span.FontSize / span.Run.Font.UnitsPerEm;
+    }
+
+    // Text of the body has made the element. A link that only appears in repeated content gets one of its own, once.
+    private StructureElement LinkElement(LinkTarget target) => _elements.TryGetValue(target.Path, out var element)
+        ? element
+        : Element(
+            new StructureTag(target.Path, target.Path, StructureRole.Link)
+            {
+                Parent = new StructureTag(target.Path + "#block", target.Path, StructureRole.P),
+            },
+            Document.Structure);
+
+    private StructureElement Element(StructureTag tag, StructureElement parent, string? alternateText = null)
+    {
+        if (!_elements.TryGetValue(tag.Key, out var element))
+        {
+            var owner = tag.Parent is null ? parent : Element(tag.Parent, parent);
+            element = owner.Add(tag.Role, alternateText);
+            element.Attributes = tag.Attributes;
+            _elements.Add(tag.Key, element);
+            _elementPaths.Add(element, tag.NodePath);
         }
 
         return element;

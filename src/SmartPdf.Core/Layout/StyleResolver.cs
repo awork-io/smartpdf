@@ -5,10 +5,18 @@ namespace SmartPdf.Core.Layout;
 /// <summary>Applies the style layers of a document, from the theme down to a text run.</summary>
 internal static class StyleResolver
 {
+    private static readonly Color LinkColor = Color.Rgb(11, 87, 208);
+
     // PDF allows nothing larger than a page of this size, so no text or spacing needs to be.
     private const double Limit = 14_400;
 
-    internal static ResolvedStyle Heading(Theme? theme, Heading heading, int level, string path, DiagnosticBag diagnostics)
+    internal static ResolvedStyle Heading(
+        Theme? theme,
+        Heading heading,
+        int level,
+        string path,
+        IReadOnlyList<TextLayer> inherited,
+        DiagnosticBag diagnostics)
     {
         var (size, themed) = level switch
         {
@@ -21,15 +29,25 @@ internal static class StyleResolver
         };
         var style = Apply(new ResolvedStyle(), theme?.Text, "/theme/text", diagnostics) with { FontSize = Length.Pt(size) };
         style = Apply(style, themed, $"/theme/heading{level}", diagnostics);
+        style = Inherit(style, inherited, diagnostics);
         return Apply(style, heading.Style, path + "/style", diagnostics);
     }
 
-    internal static ResolvedStyle Paragraph(Theme? theme, Paragraph paragraph, string path, DiagnosticBag diagnostics)
+    internal static ResolvedStyle Paragraph(
+        Theme? theme,
+        Paragraph paragraph,
+        string path,
+        IReadOnlyList<TextLayer> inherited,
+        DiagnosticBag diagnostics)
     {
         var style = Apply(new ResolvedStyle(), theme?.Text, "/theme/text", diagnostics);
         style = Apply(style, theme?.Paragraph, "/theme/paragraph", diagnostics);
+        style = Inherit(style, inherited, diagnostics);
         return Apply(style, paragraph.Style, path + "/style", diagnostics);
     }
+
+    internal static ResolvedStyle Link(ResolvedStyle inherited, Theme? theme, DiagnosticBag diagnostics) =>
+        Apply(inherited with { Color = LinkColor }, theme?.Link, "/theme/link", diagnostics);
 
     internal static ResolvedStyle Apply(ResolvedStyle inherited, TextStyle? layer, string path, DiagnosticBag diagnostics)
     {
@@ -82,6 +100,10 @@ internal static class StyleResolver
 
         return style with { Color = layer.Color ?? style.Color, Align = layer.Align ?? style.Align };
     }
+
+    // The styles of enclosing tables and lists, outermost first.
+    private static ResolvedStyle Inherit(ResolvedStyle style, IReadOnlyList<TextLayer> layers, DiagnosticBag diagnostics) =>
+        layers.Aggregate(style, (current, layer) => Apply(current, layer.Style, layer.Path, diagnostics));
 
     private static void Report(DiagnosticBag diagnostics, string path, string rule) =>
         diagnostics.Error("SPDF-LAY-003", path, "The value cannot be used.", rule);

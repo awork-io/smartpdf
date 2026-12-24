@@ -40,6 +40,26 @@ internal sealed class NodeCollectionResolver : IJsonTypeInfoResolver
             return List<ConformanceProfile>(options);
         }
 
+        if (type == typeof(NodeList<TableRow>))
+        {
+            return List<TableRow>(options);
+        }
+
+        if (type == typeof(NodeList<TableCell>))
+        {
+            return List<TableCell>(options);
+        }
+
+        if (type == typeof(NodeList<TableTrack>))
+        {
+            return List<TableTrack>(options);
+        }
+
+        if (type == typeof(NodeList<ListItem>))
+        {
+            return List<ListItem>(options);
+        }
+
         return type == typeof(ResourceMap)
             ? JsonMetadataServices.CreateImmutableDictionaryInfo<ResourceMap, string, ResourceSource>(
                 options,

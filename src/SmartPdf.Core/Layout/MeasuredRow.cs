@@ -7,6 +7,8 @@ internal sealed record MeasuredRow : MeasuredBlock
 
     internal double Gap { get; init; }
 
+    internal StructureTag? Tag { get; init; }
+
     internal override double Height => Children.Count == 0 ? 0 : Children.Max(static c => c.Height);
 
     internal override Fragment Place(double x, double y)
@@ -31,6 +33,7 @@ internal sealed record MeasuredRow : MeasuredBlock
             Bounds = new LayoutRect { X = x, Y = y, Width = Width, Height = Height },
             BreakReason = Reason,
             Overflow = Overflow,
+            Tag = Tag,
             Children = children,
         };
     }

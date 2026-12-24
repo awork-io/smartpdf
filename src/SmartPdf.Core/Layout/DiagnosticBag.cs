@@ -26,8 +26,8 @@ internal sealed class DiagnosticBag
         }
     }
 
-    internal void Error(string code, string path, string message, string fixHint) =>
-        Add(Create(code, DiagnosticSeverity.Error, path, message, fixHint));
+    internal void Error(string code, string path, string message, string fixHint, string requirement = "LAY-001/R4") =>
+        Add(Create(code, DiagnosticSeverity.Error, path, message, fixHint) with { RequirementId = requirement });
 
     internal void Warning(string code, string path, string message, string fixHint) =>
         Add(Create(code, DiagnosticSeverity.Warning, path, message, fixHint));

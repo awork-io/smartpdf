@@ -15,6 +15,7 @@ internal sealed class DocumentPage
     private readonly List<StructureElement> _elements = [];
     private readonly SortedSet<int> _fonts = [];
     private readonly SortedSet<int> _images = [];
+    private readonly List<LinkAnnotation> _links = [];
 
     internal DocumentPage(DocumentBuilder document, int index, double width, double height)
     {
@@ -42,6 +43,21 @@ internal sealed class DocumentPage
 
     /// <summary>Gets the indices of the document images drawn on this page.</summary>
     internal IReadOnlyCollection<int> ImageIndices => _images;
+
+    /// <summary>Gets the link annotations of this page.</summary>
+    internal IReadOnlyList<LinkAnnotation> Links => _links;
+
+    /// <summary>Adds a clickable area that belongs to the given <c>/Link</c> element.</summary>
+    internal void AddLink(LinkAnnotation link)
+    {
+        if (link.Element.Document != _document)
+        {
+            throw new ArgumentException("The element belongs to another document.", nameof(link));
+        }
+
+        link.Element.AddAnnotation(new AnnotationReference(Index, _links.Count));
+        _links.Add(link);
+    }
 
     internal void BeginElement(StructureElement element)
     {

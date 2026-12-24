@@ -12,7 +12,7 @@ SmartPdf is designed to be **equally ergonomic for C# developers and AI coding a
    - `Theme` sets defaults per semantic node type.
    - Named styles and inline overrides win last.
    - Style properties are nullable (`null` = inherit); resolved values live in a separate non-nullable `ResolvedStyle` shown in `LayoutReport`.
-5. **Typed units.** `Length` struct (`Length.Pt(12)`, `Length.Mm(20)`, `Length.In(1)`). In JSON, a number means points (`12`) and a string supports units (`"20mm"`). Grid/table tracks use `Track.Fr(1)`, `Track.Pt(80)`, `Track.Auto`.
+5. **Typed units.** `Length` struct (`Length.Pt(12)`, `Length.Mm(20)`, `Length.In(1)`). In JSON, a number means points (`12`) and a string supports units (`"20mm"`). Table columns use `TableTrack.Fr(1)`, `TableTrack.Pt(80)`, `TableTrack.Auto`; in JSON `"1fr"`, `80`, `"auto"` or `{"width": "1fr", "align": "End"}`.
 6. **Semantic nodes drive PDF/UA tagging.**
    - Tagged nodes: `Heading`, `Paragraph`, `List`, `Table`, `Figure` / `Image`, `Link`, `Strong`, `Emphasis`, `Code`.
    - Layout-only containers (no structure tag): `Row`, `Column`, `Box`, `Spacer`.
@@ -40,16 +40,17 @@ var doc = new PdfDocument
             [
                 new Heading(1, "Invoice 2026-0042"),
                 new Paragraph(["Due ", new Strong("31 Jan 2027")]),
-                new Table
+                new Table(
+                [
+                    new TableRow(["Item", "Qty", "Amount"]),
+                    new TableRow(["Consulting", "12", "1,440.00 €"]),
+                ])
                 {
-                    Columns = [Track.Fr(1), Track.Pt(60), Track.Pt(80)],
+                    Columns = [TableTrack.Fr(1), TableTrack.Pt(60), TableTrack.Pt(80) with { Align = TextAlign.End }],
                     HeaderRows = 1,
-                    Rows =
-                    [
-                        new TableRow(["Item", "Qty", "Amount"]),
-                        new TableRow(["Consulting", "12", "1,440.00 €"]),
-                    ],
                 },
+                new List(["Payable within 14 days", "Quote the invoice number"]) { Ordered = true },
+                new Paragraph(["Questions? ", new Link("billing@example.com") { Uri = "mailto:billing@example.com" }]),
                 new Image("logo") { Alt = "Company logo", Width = Length.Mm(40) },
             ],
         },

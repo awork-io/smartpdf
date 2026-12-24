@@ -12,4 +12,8 @@ internal sealed record TextFragment : Fragment
     internal ResolvedFont? Font { get; init; }
 
     internal required IReadOnlyList<LineFragment> Lines { get; init; }
+
+    internal StructureTag? Tag { get; init; }
+
+    internal string? OutlineTitle { get; init; }
 }

@@ -9,6 +9,7 @@ namespace SmartPdf.Core.Model;
 [JsonDerivedType(typeof(TextRun), "text")]
 [JsonDerivedType(typeof(Strong), "strong")]
 [JsonDerivedType(typeof(Emphasis), "emphasis")]
+[JsonDerivedType(typeof(Link), "link")]
 [JsonDerivedType(typeof(PageNumber), "pageNumber")]
 [JsonDerivedType(typeof(PageCount), "pageCount")]
 public abstract record InlineNode
