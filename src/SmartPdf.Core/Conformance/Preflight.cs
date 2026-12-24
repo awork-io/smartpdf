@@ -69,6 +69,8 @@ internal static partial class Preflight
 
         CheckPages(document, pdfA, pdfUA, diagnostics);
         AttachmentPreflight.Check(document.Attachments, profile, diagnostics);
+        FormPreflight.Check(document, pdfUA, diagnostics);
+        FacturXPreflight.Check(document, profile, diagnostics);
 
         return diagnostics;
     }
@@ -97,7 +99,13 @@ internal static partial class Preflight
             CheckPrivateUse(element.AlternateText, path, diagnostics);
             foreach (var annotation in element.Kids.OfType<AnnotationReference>())
             {
-                CheckPrivateUse(element.Document.Pages[annotation.PageIndex].Links[annotation.Index].Contents, path, diagnostics);
+                var description = element.Document.Pages[annotation.PageIndex].Annotations[annotation.Index] switch
+                {
+                    LinkAnnotation link => link.Contents,
+                    FormWidget widget => widget.Tooltip,
+                    _ => null,
+                };
+                CheckPrivateUse(description, path, diagnostics);
             }
         }
 
@@ -154,6 +162,26 @@ internal static partial class Preflight
                     CheckText(content, path, pdfUA, restricted, diagnostics);
                 }
             }
+
+            if ((pdfA | pdfUA) == ConformanceProfile.None)
+            {
+                continue;
+            }
+
+            // The text of a field's appearance, which is not part of the page's content.
+            foreach (var widget in page.Annotations.OfType<FormWidget>())
+            {
+                // An empty field embeds its font too, for what a reader types.
+                if (widget is VariableTextWidget field)
+                {
+                    CheckLicense(field.Font, widget.Path, restricted, diagnostics);
+                }
+
+                foreach (var content in widget.Appearance!.Normal.Painted)
+                {
+                    CheckText(content, widget.Path, pdfUA, restricted, diagnostics);
+                }
+            }
         }
     }
 
@@ -195,11 +223,7 @@ internal static partial class Preflight
             return;
         }
 
-        if (run.Font.IsRestrictedLicense && restricted.Add(run.Font))
-        {
-            diagnostics.Add(Error(
-                "SPDF-FNT-002", path, $"The licence of font '{run.Font.PostScriptName}' forbids embedding.", "Use a font that may be embedded."));
-        }
+        CheckLicense(run.Font, path, restricted, diagnostics);
 
         // /ToUnicode must not contain these (ISO 14289-1 §7.21.7, ISO 14289-2 §8.4.5.8).
         var unmappable = run.Text.AsSpan().IndexOfAny('\0', '\uFEFF', '\uFFFE');
@@ -224,6 +248,16 @@ internal static partial class Preflight
         {
             diagnostics.Add(Error(
                 "SPDF-FNT-001", path, $"The font has no glyph for {string.Join(", ", missing)}.", "Use a font that covers these characters, or remove them."));
+        }
+    }
+
+    // Reported once per font, at its first use.
+    private static void CheckLicense(TrueTypeFont font, string path, HashSet<TrueTypeFont> restricted, List<Diagnostic> diagnostics)
+    {
+        if (font.IsRestrictedLicense && restricted.Add(font))
+        {
+            diagnostics.Add(Error(
+                "SPDF-FNT-002", path, $"The licence of font '{font.PostScriptName}' forbids embedding.", "Use a font that may be embedded."));
         }
     }
 

@@ -65,6 +65,11 @@ internal sealed class NodeCollectionResolver : IJsonTypeInfoResolver
             return List<ListItem>(options);
         }
 
+        if (type == typeof(NodeList<string>))
+        {
+            return List<string>(options);
+        }
+
         if (type == typeof(StyleMap))
         {
             return JsonMetadataServices.CreateImmutableDictionaryInfo<StyleMap, string, TextStyle>(

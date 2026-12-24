@@ -15,7 +15,7 @@ internal sealed class DocumentPage
     private readonly List<StructureElement> _elements = [];
     private readonly SortedSet<int> _fonts = [];
     private readonly SortedSet<int> _images = [];
-    private readonly List<LinkAnnotation> _links = [];
+    private readonly List<PageAnnotation> _annotations = [];
 
     internal DocumentPage(DocumentBuilder document, int index, double width, double height)
     {
@@ -44,20 +44,14 @@ internal sealed class DocumentPage
     /// <summary>Gets the indices of the document images drawn on this page.</summary>
     internal IReadOnlyCollection<int> ImageIndices => _images;
 
-    /// <summary>Gets the link annotations of this page.</summary>
-    internal IReadOnlyList<LinkAnnotation> Links => _links;
+    /// <summary>Gets the links and form fields of this page, in the order of <c>/Annots</c>.</summary>
+    internal IReadOnlyList<PageAnnotation> Annotations => _annotations;
 
     /// <summary>Adds a clickable area that belongs to the given <c>/Link</c> element.</summary>
-    internal void AddLink(LinkAnnotation link)
-    {
-        if (link.Element.Document != _document)
-        {
-            throw new ArgumentException("The element belongs to another document.", nameof(link));
-        }
+    internal void AddLink(LinkAnnotation link) => Add(link);
 
-        link.Element.AddAnnotation(new AnnotationReference(Index, _links.Count));
-        _links.Add(link);
-    }
+    /// <summary>Adds a form field that belongs to the given <c>/Form</c> element, and draws it.</summary>
+    internal void AddWidget(FormWidget widget) => Add(widget with { Appearance = AppearanceBuilder.Build(widget, _document) });
 
     internal void BeginElement(StructureElement element)
     {
@@ -93,4 +87,15 @@ internal sealed class DocumentPage
     }
 
     internal void FillRectangle(double x, double y, double width, double height) => _content.FillRectangle(x, y, width, height);
+
+    private void Add(PageAnnotation annotation)
+    {
+        if (annotation.Element.Document != _document)
+        {
+            throw new ArgumentException("The element belongs to another document.", nameof(annotation));
+        }
+
+        annotation.Element.AddAnnotation(new AnnotationReference(Index, _annotations.Count));
+        _annotations.Add(annotation);
+    }
 }

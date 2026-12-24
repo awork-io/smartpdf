@@ -11,10 +11,22 @@ internal static class XmpMetadata
 {
     private const string Producer = "SmartPdf";
 
+    private const string FacturXNamespace = "urn:factur-x:pdfa:CrossIndustryDocument:invoice:1p0#";
+
     // PDF/A rejects properties from schemas XMP 2004 does not define unless the packet describes them.
-    private const string PdfUASchemaStart = """
+    private const string SchemasStart = """
          <pdfaExtension:schemas>
           <rdf:Bag>
+
+        """;
+
+    private const string SchemasEnd = """
+          </rdf:Bag>
+         </pdfaExtension:schemas>
+
+        """;
+
+    private const string PdfUASchemaStart = """
            <rdf:li rdf:parseType="Resource">
             <pdfaSchema:schema>PDF/UA identification schema</pdfaSchema:schema>
             <pdfaSchema:namespaceURI>http://www.aiim.org/pdfua/ns/id/</pdfaSchema:namespaceURI>
@@ -24,12 +36,20 @@ internal static class XmpMetadata
 
         """;
 
-    private const string PdfUASchemaEnd = """
+    private const string FacturXSchemaStart = """
+           <rdf:li rdf:parseType="Resource">
+            <pdfaSchema:schema>Factur-X PDFA Extension Schema</pdfaSchema:schema>
+            <pdfaSchema:namespaceURI>urn:factur-x:pdfa:CrossIndustryDocument:invoice:1p0#</pdfaSchema:namespaceURI>
+            <pdfaSchema:prefix>fx</pdfaSchema:prefix>
+            <pdfaSchema:property>
+             <rdf:Seq>
+
+        """;
+
+    private const string SchemaEnd = """
              </rdf:Seq>
             </pdfaSchema:property>
            </rdf:li>
-          </rdf:Bag>
-         </pdfaExtension:schemas>
 
         """;
 
@@ -47,7 +67,13 @@ internal static class XmpMetadata
             + " xmlns:pdfuaid=\"http://www.aiim.org/pdfua/ns/id/\"\n"
             + " xmlns:pdfaExtension=\"http://www.aiim.org/pdfa/ns/extension/\"\n"
             + " xmlns:pdfaSchema=\"http://www.aiim.org/pdfa/ns/schema#\"\n"
-            + " xmlns:pdfaProperty=\"http://www.aiim.org/pdfa/ns/property#\">\n");
+            + " xmlns:pdfaProperty=\"http://www.aiim.org/pdfa/ns/property#\"");
+        if (document.FacturX is not null)
+        {
+            xmp.Append("\n xmlns:fx=\"").Append(FacturXNamespace).Append('"');
+        }
+
+        xmp.Append(">\n");
 
         Property(xmp, "dc:format", "application/pdf");
         Container(xmp, "dc:title", "rdf:Alt", " xml:lang=\"x-default\"", document.Title);
@@ -79,29 +105,58 @@ internal static class XmpMetadata
             {
                 Property(xmp, "pdfuaid:rev", "2024");
             }
+        }
 
-            if (settings.PdfA)
-            {
-                xmp.Append(PdfUASchemaStart);
-                SchemaProperty(xmp, "part", "PDF/UA version identifier");
-                if (settings.PdfUA2)
-                {
-                    SchemaProperty(xmp, "rev", "PDF/UA revision year");
-                }
+        if (document.FacturX is { } invoice)
+        {
+            Property(xmp, "fx:DocumentType", invoice.DocumentType);
+            Property(xmp, "fx:DocumentFileName", invoice.DocumentFileName);
+            Property(xmp, "fx:Version", invoice.Version);
+            Property(xmp, "fx:ConformanceLevel", invoice.ConformanceLevel);
+        }
 
-                xmp.Append(PdfUASchemaEnd);
-            }
+        if (settings.PdfA && (settings.PdfUA || document.FacturX is not null))
+        {
+            ExtensionSchemas(xmp, document, settings);
         }
 
         xmp.Append("</rdf:Description>\n</rdf:RDF>\n</x:xmpmeta>\n<?xpacket end=\"w\"?>");
         return Encoding.UTF8.GetBytes(xmp.ToString());
     }
 
-    private static void SchemaProperty(StringBuilder xmp, string name, string description) => xmp
+    private static void ExtensionSchemas(StringBuilder xmp, DocumentBuilder document, DocumentSettings settings)
+    {
+        xmp.Append(SchemasStart);
+        if (settings.PdfUA)
+        {
+            xmp.Append(PdfUASchemaStart);
+            SchemaProperty(xmp, "part", "Integer", "internal", "PDF/UA version identifier");
+            if (settings.PdfUA2)
+            {
+                SchemaProperty(xmp, "rev", "Integer", "internal", "PDF/UA revision year");
+            }
+
+            xmp.Append(SchemaEnd);
+        }
+
+        if (document.FacturX is not null)
+        {
+            xmp.Append(FacturXSchemaStart);
+            SchemaProperty(xmp, "DocumentFileName", "Text", "external", "Name of the embedded XML invoice file");
+            SchemaProperty(xmp, "DocumentType", "Text", "external", "Type of the hybrid document");
+            SchemaProperty(xmp, "Version", "Text", "external", "Version of the Factur-X XML schema");
+            SchemaProperty(xmp, "ConformanceLevel", "Text", "external", "Conformance level of the Factur-X data");
+            xmp.Append(SchemaEnd);
+        }
+
+        xmp.Append(SchemasEnd);
+    }
+
+    private static void SchemaProperty(StringBuilder xmp, string name, string type, string category, string description) => xmp
         .Append("<rdf:li rdf:parseType=\"Resource\">\n")
         .Append("<pdfaProperty:name>").Append(name).Append("</pdfaProperty:name>\n")
-        .Append("<pdfaProperty:valueType>Integer</pdfaProperty:valueType>\n")
-        .Append("<pdfaProperty:category>internal</pdfaProperty:category>\n")
+        .Append("<pdfaProperty:valueType>").Append(type).Append("</pdfaProperty:valueType>\n")
+        .Append("<pdfaProperty:category>").Append(category).Append("</pdfaProperty:category>\n")
         .Append("<pdfaProperty:description>").Append(description).Append("</pdfaProperty:description>\n")
         .Append("</rdf:li>\n");
 

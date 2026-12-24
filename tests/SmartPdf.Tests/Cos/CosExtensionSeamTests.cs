@@ -160,7 +160,10 @@ public sealed partial class CosExtensionSeamTests
             return reversed;
         }
 
-        public ReadOnlyMemory<byte> TransformStreamData(CosIndirectReference owner, ReadOnlyMemory<byte> encodedData)
+        public ReadOnlyMemory<byte> TransformStreamData(
+            CosIndirectReference owner,
+            CosDictionary dictionary,
+            ReadOnlyMemory<byte> encodedData)
         {
             Streams.Add((owner, encodedData.ToArray()));
             return (byte[])[.. encodedData.Span, 0];

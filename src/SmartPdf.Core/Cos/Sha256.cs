@@ -4,8 +4,8 @@ using System.Numerics;
 namespace SmartPdf.Core.Cos;
 
 /// <summary>
-/// Managed SHA-256 (FIPS 180-4) for content-derived identifiers, so core generation needs no platform crypto.
-/// Not for security purposes.
+/// Managed SHA-256 (FIPS 180-4) for content-derived identifiers and encryption key derivation, so core
+/// generation needs no platform crypto.
 /// </summary>
 internal static class Sha256
 {

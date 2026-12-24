@@ -17,3 +17,5 @@
 | [LAY-002](layout/LAY-002-tables-lists-links-outlines.md) | M3 | verified | `LAY-002/R1` – `LAY-002/R5` |
 | [FNT-002](fonts/FNT-002-cff-otf-embedding.md) | M3 | verified | `FNT-002/R1` – `FNT-002/R4` |
 | [CNF-002](conformance/CNF-002-pdfa3-pdfa4-pdfua2-facturx.md) | M4 | verified | `CNF-002/R1` – `CNF-002/R6` |
+| [COS-002](cos/COS-002-aes256-encryption.md) | M5 | verified | `COS-002/R1` – `COS-002/R5` |
+| [DOC-003](document/DOC-003-acroforms-and-facturx.md) | M5 | verified | `DOC-003/R1` – `DOC-003/R5` |

@@ -29,19 +29,22 @@
 - [x] **M4 — Embedded Files /AF, PDF/A-3b, PDF 2.0, PDF/A-4 & PDF/UA-2 (`CNF-002`)** *(this commit)*
   - `CNF-002` (`verified`): `PdfDocument.Attachments` (`/Filespec`, `/EF`, `/AF`, `/AFRelationship`, pure-C# MD5 `/CheckSum`), `PdfA3b`, `PdfA4`, `PdfUA2` (PDF 2.0 + `http://iso.org/pdf2/ssn` namespaces + XMP extension schemas), verified with `veraPDF` `3b`, `4`, `ua2` (0 failed rules) and `qpdf --check`.
 
-- [x] **API Polish & Zero-Config Experience (`API-002`)** *(this commit)*
-  - `API-002` (`verified`): JSON string shorthand (`inlines`, `cells`, `"text"`), implicit `double` → `Length`, `Theme.Styles` + `StyleName`, `SmartPdf.Fonts.Default` and the `SmartPdf` package (`Pdf.Render` / `Pdf.RenderJson`), verified with `qpdf` and `veraPDF 2b + ua1`.
+- [x] **API Polish & Zero-Config Experience (`API-002`)** (`4363e7b`, `ec43a1a`)
+  - `API-002` (`verified`): JSON string shorthand (`inlines`, `cells`, `"text"`), implicit `double` → `Length`, `Theme.Styles` + `StyleName`, `SmartPdf.Fonts.Default` and `SmartPdf` (`doc.Save`, `doc.WriteTo`, `doc.Render`, `Pdf.Render`, `Pdf.RenderJson`), verified with `qpdf` and `veraPDF 2b + ua1`.
+- [x] **M5-A — Pure C# AES-256 PDF 2.0 Encryption (`COS-002`)** *(this commit)*
+  - `COS-002` (`verified`): Pure managed C# AES-256 + SHA-384/512 + ISO 32000-2 V=5/R=6 (`CosEncryptionTransform`, `PdfEncryption`, `PdfPermissions`), zero `System.Security.Cryptography` / Blazor WASM safe, verified with NIST FIPS 197, `qpdf --check`/`--decrypt`/`--show-encryption`, Poppler, and MuPDF.
+- [x] **M5-B & M4-B — Accessible AcroForms & Complete Factur-X XMP (`DOC-003`)** *(this commit)*
+  - `DOC-003` (`verified`): `TextField`, `CheckBox`, `Dropdown` with `/AP` normal appearance streams and PDF/UA `Form`/`OBJR` tags (`veraPDF 2b/3b/4/ua1/ua2`, `qpdf`, `mutool`), plus complete Factur-X 1.0 `fx:` XMP extension schema (`FacturXMetadata`, all 5 conformance levels, `veraPDF 3b + ua1`).
 
 ## Next Up (Active Queue)
 
-- [ ] **M4-B — Factur-X / ZUGFeRD XMP Extension Schema (`fx:` metadata) + Mustang Validator**
-- [ ] **M5 — Security & AcroForms (`COS-002`, `DOC-003`)**
-  - AES-256 encryption (PDF 2.0), AcroForms with appearance streams.
 - [ ] **M6 — Signatures, BiDi & SVG (`SIG-001`, `TXT-003`, `SVG-001`)**
-  - `SmartPdf.Signatures` (PAdES via incremental updates), UAX #9 BiDi + Hebrew/Arabic shaping, `SmartPdf.Svg`.
+  - `SmartPdf.Signatures` (PAdES B-B/B-T/B-LT/B-LTA via incremental updates), UAX #9 BiDi + Hebrew/Arabic shaping, `SmartPdf.Svg` (SVG -> Canvas display list).
 
 ## Backlog & Polish Notes
 
+- Wire `PdfEncryption` into `RenderOptions` / `DocumentBuilder` (selecting PDF 2.0 and rejecting PDF/A + encryption).
+- Fix empty compressed `CosStream` writing 0 bytes (so `mutool` accepts empty Flate streams).
 - Add a real `dotnet publish -p:PublishAot=true` smoke check job to `.github/workflows/ci.yml`.
 - Second showcase: a multi-page executive report in `tests/corpus/`.
 - Tables: split a row taller than a page, footer rows (`TFoot`), captions, vertical alignment.

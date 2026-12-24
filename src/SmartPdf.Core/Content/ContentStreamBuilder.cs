@@ -64,6 +64,14 @@ internal sealed class ContentStreamBuilder
         _buffer.Write("BMC\n"u8);
     }
 
+    /// <summary>Opens the text of a form field's appearance, which viewers replace when the value changes.</summary>
+    internal void BeginVariableText()
+    {
+        Open();
+        Operands(new CosName("Tx"));
+        _buffer.Write("BMC\n"u8);
+    }
+
     /// <summary>Closes the open sequence.</summary>
     internal void EndMarkedContent()
     {

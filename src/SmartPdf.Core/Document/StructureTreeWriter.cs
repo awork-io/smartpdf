@@ -46,10 +46,10 @@ internal static class StructureTreeWriter
         var key = pages.Count;
         for (var i = 0; i < pages.Count; i++)
         {
-            foreach (var link in pages[i].Links)
+            foreach (var annotation in pages[i].Annotations)
             {
                 numbers.Add(new CosInteger(key++));
-                numbers.Add(references[link.Element]);
+                numbers.Add(references[annotation.Element]);
             }
         }
 

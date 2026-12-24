@@ -17,4 +17,4 @@ internal sealed record LinkAnnotation(
     double Height,
     string Uri,
     string Contents,
-    StructureElement Element);
+    StructureElement Element) : PageAnnotation(Element);

@@ -12,13 +12,15 @@ public sealed class CosRevision
         int xrefOffset,
         int size,
         CosDictionary trailer,
-        IReadOnlyList<int> freeObjectNumbers)
+        IReadOnlyList<int> freeObjectNumbers,
+        ICosObjectTransform? transform = null)
     {
         Bytes = bytes;
         XRefOffset = xrefOffset;
         Size = size;
         Trailer = trailer;
         FreeObjectNumbers = freeObjectNumbers;
+        Transform = transform;
     }
 
     /// <summary>
@@ -34,6 +36,8 @@ public sealed class CosRevision
     internal CosDictionary Trailer { get; }
 
     internal IReadOnlyList<int> FreeObjectNumbers { get; }
+
+    internal ICosObjectTransform? Transform { get; }
 
     /// <summary>Writes the file to a stream.</summary>
     /// <param name="destination">The target stream.</param>

@@ -42,6 +42,9 @@ internal sealed class DocumentBuilder
     /// <summary>Gets the files to embed.</summary>
     internal List<EmbeddedFile> Attachments { get; } = [];
 
+    /// <summary>Gets or sets the Factur-X identification of an attached invoice.</summary>
+    internal FacturXIdentification? FacturX { get; set; }
+
     /// <summary>Gets the bookmarks in reading order.</summary>
     internal List<OutlineEntry> Outlines { get; } = [];
 
@@ -87,16 +90,28 @@ internal sealed class DocumentBuilder
         CosIndirectReference[] fonts = [.. _fonts.Select(_ => writer.Reserve())];
         CosIndirectReference[] images = [.. _images.Select(_ => writer.Reserve())];
         var tagged = settings.PdfUA || Structure.Kids.Count > 0;
-        CosIndirectReference[][] annotations = [.. _pages.Select(p => p.Links.Select(_ => writer.Reserve()).ToArray())];
+        CosIndirectReference[][] annotations = [.. _pages.Select(p => p.Annotations.Select(_ => writer.Reserve()).ToArray())];
 
         // Pages take the first keys of the parent tree, annotations the ones after them.
         var annotationKey = _pages.Count;
+        var fields = new CosArray();
+        var formFonts = new CosDictionary();
         for (var i = 0; i < _pages.Count; i++)
         {
             WritePage(writer, _pages[i], pages[i], pageTree, fonts, images, annotations[i], tagged);
-            for (var link = 0; link < _pages[i].Links.Count; link++)
+            for (var a = 0; a < _pages[i].Annotations.Count; a++)
             {
-                WriteLink(writer, _pages[i].Links[link], annotations[i][link], tagged ? annotationKey++ : null);
+                int? structParent = tagged ? annotationKey++ : null;
+                switch (_pages[i].Annotations[a])
+                {
+                    case LinkAnnotation link:
+                        WriteLink(writer, link, annotations[i][a], structParent);
+                        break;
+                    case FormWidget widget:
+                        WriteField(writer, widget, annotations[i][a], pages[i], fonts, formFonts, structParent);
+                        fields.Add(annotations[i][a]);
+                        break;
+                }
             }
         }
 
@@ -146,6 +161,17 @@ internal sealed class DocumentBuilder
         }
 
         EmbeddedFileWriter.Write(writer, root, Attachments, Modified);
+
+        if (fields.Count > 0)
+        {
+            var form = new CosDictionary { ["Fields"] = fields };
+            if (formFonts.Count > 0)
+            {
+                form["DR"] = new CosDictionary { ["Font"] = formFonts };
+            }
+
+            root["AcroForm"] = form;
+        }
 
         // Without a title there is nothing to show in the window title bar.
         if (!string.IsNullOrWhiteSpace(Title))
@@ -212,8 +238,15 @@ internal sealed class DocumentBuilder
             ["Parent"] = pageTree,
             ["MediaBox"] = new CosArray { new CosInteger(0), new CosInteger(0), new CosReal(page.Width), new CosReal(page.Height) },
             ["Resources"] = resources,
-            ["Contents"] = writer.WriteObject(page.Content.ToStream()),
         };
+
+        // A page with nothing painted, such as one that only holds form fields, has no content stream.
+        var contents = page.Content.ToStream();
+        if (!contents.Data.IsEmpty)
+        {
+            dictionary["Contents"] = writer.WriteObject(contents);
+        }
+
         if (annotations.Length > 0)
         {
             dictionary["Annots"] = new CosArray(annotations);
@@ -230,6 +263,30 @@ internal sealed class DocumentBuilder
         }
 
         writer.WriteObject(reference, dictionary);
+    }
+
+    // The font of a field goes into its appearance and into the form's default resources, which /DA names.
+    private void WriteField(
+        CosWriter writer,
+        FormWidget widget,
+        CosIndirectReference reference,
+        CosIndirectReference page,
+        CosIndirectReference[] fonts,
+        CosDictionary formFonts,
+        int? structParent)
+    {
+        var used = new CosDictionary();
+        CosName? fontName = null;
+        if (widget is VariableTextWidget field)
+        {
+            var (index, name, embedded) = Font(field.Font);
+            fontName = name;
+            used[name] = fonts[index];
+            formFonts[name] = fonts[index];
+            FormWriter.AddFillableGlyphs(field, embedded);
+        }
+
+        FormWriter.Write(writer, widget, reference, page, used, fontName, structParent);
     }
 
     // PDF/A requires the Print flag (4); PDF/UA requires /Contents and the link element.

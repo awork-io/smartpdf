@@ -16,9 +16,12 @@ internal static class SamplePdf
     /// </summary>
     internal static ParsingOptions Parsing(PdfVersion version) => new() { UseLenientParsing = version == PdfVersion.Pdf20 };
 
-    internal static CosRevision Create(PdfVersion version = PdfVersion.Pdf17, Action<CosWriter, CosDictionary>? extendCatalog = null)
+    internal static CosRevision Create(
+        PdfVersion version = PdfVersion.Pdf17,
+        Action<CosWriter, CosDictionary>? extendCatalog = null,
+        ICosObjectTransform? transform = null)
     {
-        var writer = new CosWriter(version);
+        var writer = new CosWriter(version, transform);
         var catalog = writer.Reserve();
         var pages = writer.Reserve();
         var page = writer.Reserve();

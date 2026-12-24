@@ -26,8 +26,14 @@ public sealed class CosWriter
     /// <summary>Starts a new PDF file.</summary>
     /// <param name="version">Version for the file header.</param>
     /// <param name="transform">Optional per-object transform.</param>
+    /// <exception cref="ArgumentException">An encrypting transform was given for a version below PDF 2.0.</exception>
     public CosWriter(PdfVersion version = PdfVersion.Pdf17, ICosObjectTransform? transform = null)
     {
+        if (version != PdfVersion.Pdf20 && transform?.EncryptDictionary is not null)
+        {
+            throw new ArgumentException("Encryption requires PDF 2.0.", nameof(transform));
+        }
+
         _transform = transform;
 
         // The second line holds four bytes above 127 so that tools treat the file as binary.
@@ -54,10 +60,23 @@ public sealed class CosWriter
     /// Starts an incremental update. The bytes of <paramref name="previous"/> are kept unchanged.
     /// </summary>
     /// <param name="previous">The revision to update.</param>
-    /// <param name="transform">Optional per-object transform.</param>
+    /// <param name="transform">
+    /// Optional per-object transform. An encrypted revision needs the same instance that wrote it.
+    /// </param>
+    /// <exception cref="ArgumentException">The update would mix encrypted and unencrypted objects.</exception>
     public static CosWriter CreateIncrementalUpdate(CosRevision previous, ICosObjectTransform? transform = null)
     {
         ArgumentNullException.ThrowIfNull(previous);
+        var mixesEncryption = previous.Transform?.EncryptDictionary is not null
+            ? !ReferenceEquals(transform, previous.Transform)
+            : transform?.EncryptDictionary is not null;
+        if (mixesEncryption)
+        {
+            throw new ArgumentException(
+                "An encrypted file is updated with the transform that wrote it; encryption cannot be added later.",
+                nameof(transform));
+        }
+
         return new CosWriter(previous, transform);
     }
 
@@ -82,7 +101,9 @@ public sealed class CosWriter
     /// <exception cref="InvalidOperationException">
     /// The writer is finished, an earlier write failed, or the object number was already written in this revision.
     /// </exception>
-    public void WriteObject(CosIndirectReference reference, CosObject value)
+    public void WriteObject(CosIndirectReference reference, CosObject value) => WriteObject(reference, value, _transform);
+
+    private void WriteObject(CosIndirectReference reference, CosObject value, ICosObjectTransform? transform)
     {
         ArgumentNullException.ThrowIfNull(reference);
         ArgumentNullException.ThrowIfNull(value);
@@ -95,7 +116,7 @@ public sealed class CosWriter
         _nextObjectNumber = Math.Max(_nextObjectNumber, reference.ObjectNumber + 1);
         _closed = true;
 
-        var serializer = CreateSerializer(reference);
+        var serializer = new CosSerializer(_buffer, transform, reference) { PlaceholderWriter = WritePlaceholder };
         serializer.WriteInteger(reference.ObjectNumber);
         _buffer.Write(" "u8);
         serializer.WriteInteger(reference.Generation);
@@ -115,7 +136,8 @@ public sealed class CosWriter
 
     /// <summary>
     /// Writes the cross-reference table and trailer. <c>/Size</c> and <c>/Prev</c> are set by the writer,
-    /// and a content-derived <c>/ID</c> is added when none is given.
+    /// a content-derived <c>/ID</c> is added when none is given, and an encrypting transform adds
+    /// <c>/Encrypt</c>.
     /// </summary>
     /// <param name="trailer">
     /// Trailer entries such as <c>/Root</c> and <c>/Info</c>. An incremental update starts from the previous entries.
@@ -131,6 +153,14 @@ public sealed class CosWriter
         if (!entries.ContainsKey("Root"))
         {
             throw new InvalidOperationException("The trailer needs a /Root entry.");
+        }
+
+        // An update carries /Encrypt over from the previous trailer.
+        if (_previous is null && _transform?.EncryptDictionary is { } encrypt)
+        {
+            var reference = Reserve();
+            WriteObject(reference, encrypt, transform: null);
+            entries["Encrypt"] = reference;
         }
 
         if (trailer is null || !trailer.ContainsKey("ID"))
@@ -159,7 +189,7 @@ public sealed class CosWriter
         serializer.WriteInteger(xrefOffset);
         _buffer.Write("\n%%EOF\n"u8);
 
-        return new CosRevision(_buffer.WrittenMemory, xrefOffset, size, entries, free);
+        return new CosRevision(_buffer.WrittenMemory, xrefOffset, size, entries, free, _transform);
     }
 
     /// <summary>Gets where a written placeholder is located in the file.</summary>
@@ -232,9 +262,6 @@ public sealed class CosWriter
         }
     }
 
-    private CosSerializer CreateSerializer(CosIndirectReference owner) =>
-        new(_buffer, _transform, owner) { PlaceholderWriter = WritePlaceholder };
-
     private void WritePlaceholder(CosPlaceholder placeholder)
     {
         if (!_placeholders.TryAdd(placeholder, _buffer.WrittenCount))
@@ -283,7 +310,7 @@ public sealed class CosWriter
 
         if (_transform is not null)
         {
-            data = _transform.TransformStreamData(reference, data);
+            data = _transform.TransformStreamData(reference, dictionary, data);
         }
 
         dictionary["Length"] = new CosInteger(data.Length);

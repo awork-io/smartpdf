@@ -122,6 +122,11 @@ internal sealed class JsonSchemaGenerator(JsonSerializerOptions options)
             return Define(type.Name, static () => Enumeration(Enum.GetNames<TextAlign>()));
         }
 
+        if (type == typeof(FacturXConformanceLevel))
+        {
+            return Define(type.Name, static () => Enumeration(Enum.GetNames<FacturXConformanceLevel>()));
+        }
+
         if (type == typeof(ConformanceProfile))
         {
             return Define(type.Name, static () => Enumeration(Enum.GetNames<ConformanceProfile>().Where(static n => n != nameof(ConformanceProfile.None))));

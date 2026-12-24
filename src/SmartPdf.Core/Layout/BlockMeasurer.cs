@@ -1,5 +1,6 @@
 using System.Globalization;
 using SmartPdf.Core.Document;
+using SmartPdf.Core.Fonts;
 using SmartPdf.Core.Model;
 
 namespace SmartPdf.Core.Layout;
@@ -89,6 +90,7 @@ internal sealed class BlockMeasurer(PdfDocument document, RenderOptions options,
             Image image => Image(image, path, width, maxHeight),
             Table table => new TableMeasurer(this, diagnostics).Table(table, path, width, maxHeight, depth),
             List list => new ListMeasurer(this, diagnostics).List(list, path, width, maxHeight, depth),
+            TextField or CheckBox or Dropdown => new FieldMeasurer(this, diagnostics).Field(node, path, width),
             _ => null,
         };
 
@@ -138,6 +140,39 @@ internal sealed class BlockMeasurer(PdfDocument document, RenderOptions options,
         var spans = new List<InlineSpan>();
         Flatten(inlines, path, style, [], spans, depth: 0, inLink: false);
         return spans;
+    }
+
+    /// <summary>One text in one style as a span; empty if there is no font for it.</summary>
+    internal List<InlineSpan> Span(string text, ResolvedStyle style, string path)
+    {
+        var spans = new List<InlineSpan>();
+        Add(text, style, path, [], spans, isPageNumber: false);
+        return spans;
+    }
+
+    /// <summary>The font of a style; <see langword="null"/>, and reported, if there is none.</summary>
+    internal TrueTypeFont? Font(ResolvedStyle style, string path)
+    {
+        var font = style.Bold ? options.DefaultBoldFont ?? options.DefaultFont : options.DefaultFont;
+        if (style.FontFamily is { } family)
+        {
+            var named = resources.Font(family, out var error);
+            if (named is null)
+            {
+                diagnostics.Error("SPDF-FNT-004", style.FontFamilyPath!, error, "Add a TrueType font with this name to Resources.");
+            }
+
+            font = named ?? font;
+        }
+
+        if (font is null)
+        {
+            diagnostics.Error(
+                "SPDF-FNT-003", path, "There is no font for this text, so it is left out.",
+                "Set Theme.Text.FontFamily to a font in Resources, or set RenderOptions.DefaultFont.");
+        }
+
+        return font;
     }
 
     /// <summary>A list marker: one short text in a column of its own.</summary>
@@ -218,7 +253,7 @@ internal sealed class BlockMeasurer(PdfDocument document, RenderOptions options,
         return Wrapped(kind, role, Spans(inlines, path + "/inlines", style), style, path, width);
     }
 
-    private MeasuredText Wrapped(
+    internal MeasuredText Wrapped(
         string kind,
         StructureRole role,
         List<InlineSpan> spans,
@@ -347,23 +382,8 @@ internal sealed class BlockMeasurer(PdfDocument document, RenderOptions options,
             return;
         }
 
-        var font = style.Bold ? options.DefaultBoldFont ?? options.DefaultFont : options.DefaultFont;
-        if (style.FontFamily is { } family)
+        if (Font(style, path) is not { } font)
         {
-            var named = resources.Font(family, out var error);
-            if (named is null)
-            {
-                diagnostics.Error("SPDF-FNT-004", style.FontFamilyPath!, error, "Add a TrueType font with this name to Resources.");
-            }
-
-            font = named ?? font;
-        }
-
-        if (font is null)
-        {
-            diagnostics.Error(
-                "SPDF-FNT-003", path, "There is no font for this text, so it is left out.",
-                "Set Theme.Text.FontFamily to a font in Resources, or set RenderOptions.DefaultFont.");
             return;
         }
 
@@ -402,7 +422,7 @@ internal sealed class BlockMeasurer(PdfDocument document, RenderOptions options,
         };
     }
 
-    // Boxes with a width, images with a width and spacers are fixed; everything else shares what is left.
+    // Boxes, images and fields with a width and spacers are fixed; everything else shares what is left.
     private MeasuredRow Row(Row row, string path, double width, double maxHeight, int depth)
     {
         var children = row.Children ?? [];
@@ -416,6 +436,8 @@ internal sealed class BlockMeasurer(PdfDocument document, RenderOptions options,
                 Box { Style: { Width: { } boxWidth } style } =>
                     Size(boxWidth, childPath + "/style/width") + Sides(style.Margin, childPath + "/style/margin").Horizontal,
                 Image { Width: { } imageWidth } => Math.Min(Size(imageWidth, childPath + "/width"), width),
+                TextField { Width: { } fieldWidth } => Math.Min(Size(fieldWidth, childPath + "/width"), width),
+                Dropdown { Width: { } fieldWidth } => Math.Min(Size(fieldWidth, childPath + "/width"), width),
                 Spacer spacer => Size(spacer.Size, childPath + "/size"),
                 _ => null,
             };

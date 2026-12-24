@@ -20,7 +20,9 @@ internal static class LayoutReportBuilder
 
     private static IEnumerable<LayoutBox> Boxes(Fragment fragment)
     {
-        var text = fragment as TextFragment;
+        // A field is one box, with the text of its label.
+        var field = fragment as FieldFragment;
+        var text = fragment as TextFragment ?? field?.Label;
         var box = new LayoutBox
         {
             NodePath = fragment.NodePath,
@@ -29,7 +31,7 @@ internal static class LayoutReportBuilder
             BreakReason = fragment.BreakReason,
             Overflow = fragment.Overflow,
             Text = text is null ? null : string.Join('\n', text.Lines.Select(static l => l.Text)),
-            Style = text?.Style,
+            Style = text?.Style ?? field?.Style,
             Font = text?.Font,
         };
         return fragment is BoxFragment container ? container.Children.SelectMany(Boxes).Prepend(box) : [box];

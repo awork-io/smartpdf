@@ -33,6 +33,9 @@
         "$ref": "#/$defs/Attachment"
       }
     },
+    "facturX": {
+      "$ref": "#/$defs/FacturXMetadata"
+    },
     "sections": {
       "type": "array",
       "items": {
@@ -137,6 +140,15 @@
         },
         {
           "$ref": "#/$defs/List"
+        },
+        {
+          "$ref": "#/$defs/TextField"
+        },
+        {
+          "$ref": "#/$defs/CheckBox"
+        },
+        {
+          "$ref": "#/$defs/Dropdown"
         }
       ]
     },
@@ -213,6 +225,43 @@
       },
       "additionalProperties": false
     },
+    "CheckBox": {
+      "type": "object",
+      "properties": {
+        "type": {
+          "const": "checkBox"
+        },
+        "name": {
+          "type": "string"
+        },
+        "label": {
+          "type": "string"
+        },
+        "checked": {
+          "type": "boolean"
+        },
+        "size": {
+          "$ref": "#/$defs/Length"
+        },
+        "readOnly": {
+          "type": "boolean"
+        },
+        "keepTogether": {
+          "type": "boolean"
+        },
+        "keepWithNext": {
+          "type": "boolean"
+        },
+        "breakBefore": {
+          "type": "boolean"
+        }
+      },
+      "required": [
+        "type",
+        "name"
+      ],
+      "additionalProperties": false
+    },
     "Color": {
       "type": "string",
       "pattern": "^#([0-9A-Fa-f]{6}|[0-9A-Fa-f]{8})$"
@@ -285,6 +334,52 @@
       ],
       "additionalProperties": false
     },
+    "Dropdown": {
+      "type": "object",
+      "properties": {
+        "type": {
+          "const": "dropdown"
+        },
+        "name": {
+          "type": "string"
+        },
+        "label": {
+          "type": "string"
+        },
+        "options": {
+          "type": "array",
+          "items": {
+            "type": "string"
+          }
+        },
+        "selected": {
+          "type": "string"
+        },
+        "width": {
+          "$ref": "#/$defs/Length"
+        },
+        "height": {
+          "$ref": "#/$defs/Length"
+        },
+        "readOnly": {
+          "type": "boolean"
+        },
+        "keepTogether": {
+          "type": "boolean"
+        },
+        "keepWithNext": {
+          "type": "boolean"
+        },
+        "breakBefore": {
+          "type": "boolean"
+        }
+      },
+      "required": [
+        "type",
+        "name"
+      ],
+      "additionalProperties": false
+    },
     "Edges": {
       "anyOf": [
         {
@@ -352,6 +447,37 @@
       "required": [
         "type",
         "location"
+      ],
+      "additionalProperties": false
+    },
+    "FacturXConformanceLevel": {
+      "type": "string",
+      "enum": [
+        "Minimum",
+        "BasicWL",
+        "Basic",
+        "EN16931",
+        "Extended"
+      ]
+    },
+    "FacturXMetadata": {
+      "type": "object",
+      "properties": {
+        "conformanceLevel": {
+          "$ref": "#/$defs/FacturXConformanceLevel"
+        },
+        "documentFileName": {
+          "type": "string"
+        },
+        "version": {
+          "type": "string"
+        },
+        "documentType": {
+          "type": "string"
+        }
+      },
+      "required": [
+        "conformanceLevel"
       ],
       "additionalProperties": false
     },
@@ -1025,6 +1151,58 @@
         "End",
         "Justify"
       ]
+    },
+    "TextField": {
+      "type": "object",
+      "properties": {
+        "type": {
+          "const": "textField"
+        },
+        "name": {
+          "type": "string"
+        },
+        "label": {
+          "type": "string"
+        },
+        "value": {
+          "type": "string"
+        },
+        "placeholder": {
+          "type": "string"
+        },
+        "width": {
+          "$ref": "#/$defs/Length"
+        },
+        "height": {
+          "$ref": "#/$defs/Length"
+        },
+        "multiline": {
+          "type": "boolean"
+        },
+        "readOnly": {
+          "type": "boolean"
+        },
+        "required": {
+          "type": "boolean"
+        },
+        "maxLength": {
+          "type": "integer"
+        },
+        "keepTogether": {
+          "type": "boolean"
+        },
+        "keepWithNext": {
+          "type": "boolean"
+        },
+        "breakBefore": {
+          "type": "boolean"
+        }
+      },
+      "required": [
+        "type",
+        "name"
+      ],
+      "additionalProperties": false
     },
     "TextRun": {
       "type": "object",

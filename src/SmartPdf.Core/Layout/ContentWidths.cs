@@ -56,6 +56,8 @@ internal sealed class ContentWidths(BlockMeasurer measurer)
                 return new TableMeasurer(measurer, measurer.Diagnostics).Widths(table, path, depth + 1);
             case List list:
                 return new ListMeasurer(measurer, measurer.Diagnostics).Widths(list, path, depth + 1);
+            case TextField or CheckBox or Dropdown:
+                return new FieldMeasurer(measurer, measurer.Diagnostics).Widths(node, path);
             default:
                 return (0, 0);
         }
@@ -74,7 +76,7 @@ internal sealed class ContentWidths(BlockMeasurer measurer)
                 case Spacer spacer:
                     fixedWidth += Points(spacer.Size);
                     break;
-                case Box { Style.Width: not null } or Image { Width: not null }:
+                case Box { Style.Width: not null } or Image { Width: not null } or TextField { Width: not null } or Dropdown { Width: not null }:
                     fixedWidth += Of(children[i], childPath, depth + 1).Maximum;
                     break;
                 default:

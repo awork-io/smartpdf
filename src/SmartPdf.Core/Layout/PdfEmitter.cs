@@ -17,14 +17,24 @@ internal sealed class PdfEmitter
     private readonly Dictionary<string, string> _contentPaths = new(StringComparer.Ordinal);
     private readonly List<(DocumentPage Page, int Index, string Path)> _painted = [];
     private readonly HashSet<string> _bookmarked = new(StringComparer.Ordinal);
+    private readonly DiagnosticBag _problems = new();
 
     private PdfEmitter(DocumentBuilder document) => Document = document;
 
     internal DocumentBuilder Document { get; }
 
+    /// <summary>Gets what could not be written.</summary>
+    internal IReadOnlyList<Diagnostic> Problems => _problems.Items;
+
     internal static PdfEmitter Emit(PdfDocument source, DocumentFragment layout, IResourceResolver resolver)
     {
-        var emitter = new PdfEmitter(new DocumentBuilder { Title = source.Title, Language = source.Language, Author = source.Author });
+        var emitter = new PdfEmitter(new DocumentBuilder
+        {
+            Title = source.Title,
+            Language = source.Language,
+            Author = source.Author,
+            FacturX = source.FacturX is { } invoice ? Identification(invoice) : null,
+        });
         foreach (var page in layout.Pages)
         {
             var target = emitter.Document.AddPage(page.Width, page.Height);
@@ -56,13 +66,31 @@ internal sealed class PdfEmitter
 
     internal void ReportMissingGlyphs(DiagnosticBag diagnostics)
     {
-        foreach (var (page, index, path) in _painted)
+        var content = _painted.Select(static p => (p.Page.Painted[p.Index], p.Path));
+        var fields = Document.Pages.SelectMany(static p => p.Annotations)
+            .OfType<FormWidget>()
+            .SelectMany(static widget => widget.Appearance!.Normal.Painted.Select(painted => (painted, widget.Path)));
+        foreach (var (painted, path) in content.Concat(fields))
         {
-            if (page.Painted[index].Run is { } run && run.Glyphs.Any(static g => g.GlyphId == 0))
+            if (painted.Run is { } run && run.Glyphs.Any(static g => g.GlyphId == 0))
             {
                 diagnostics.Warning("SPDF-FNT-005", path, "The font has no glyph for some characters.", "Use a font that covers them.");
             }
         }
+    }
+
+    private static FacturXIdentification Identification(FacturXMetadata invoice)
+    {
+        var level = invoice.ConformanceLevel switch
+        {
+            FacturXConformanceLevel.Minimum => "MINIMUM",
+            FacturXConformanceLevel.BasicWL => "BASIC WL",
+            FacturXConformanceLevel.Basic => "BASIC",
+            FacturXConformanceLevel.EN16931 => "EN 16931",
+            FacturXConformanceLevel.Extended => "EXTENDED",
+            _ => null,
+        };
+        return new FacturXIdentification(invoice.DocumentFileName, level, invoice.Version, invoice.DocumentType);
     }
 
     // Every entry is kept, so that preflight reports the index the document has.
@@ -153,6 +181,9 @@ internal sealed class PdfEmitter
                 Fill(page, divider.Bounds, divider.Color);
                 Record(page, before, divider.NodePath);
                 break;
+            case FieldFragment field:
+                Field(page, field, artifact, parent);
+                break;
         }
     }
 
@@ -215,6 +246,100 @@ internal sealed class PdfEmitter
 
         page.DrawImage(image.Image, bounds.X, page.Height - bounds.Y - bounds.Height, bounds.Width, bounds.Height);
         page.End();
+    }
+
+    // The label is content of the page. The field is an annotation with a Form element that only refers to it.
+    private void Field(DocumentPage page, FieldFragment field, bool artifact, StructureElement parent)
+    {
+        if (field.Label is { } label)
+        {
+            Text(page, label, artifact, parent);
+        }
+
+        if (artifact)
+        {
+            _problems.Error(
+                "SPDF-FRM-005", field.NodePath, "A form field cannot be in content that repeats on pages, so it is left out.",
+                "Move the field into the content of a section.", "DOC-003/R1");
+            return;
+        }
+
+        var bounds = field.Field;
+        if (bounds.Width < 1 || bounds.Height < 1)
+        {
+            _problems.Error(
+                "SPDF-LAY-003", field.NodePath, "The field has no size, so it is left out.",
+                "Make it at least 1 pt wide and high.", "DOC-003/R1");
+            return;
+        }
+
+        var element = Element(new StructureTag(field.NodePath, field.NodePath, StructureRole.Form), parent);
+        page.AddWidget(Widget(field, element, page.Height - bounds.Y - bounds.Height));
+    }
+
+    private static FormWidget Widget(FieldFragment field, StructureElement element, double y)
+    {
+        var bounds = field.Field;
+        var color = ToContent(field.Style.Color);
+        var quadding = field.Style.Align switch { TextAlign.Center => 1, TextAlign.End => 2, _ => 0 };
+        AppearanceText[] text =
+        [
+            .. field.Text.Select(s => new AppearanceText(s.Run, s.FontSize, s.X, bounds.Height - s.Baseline, ToContent(s.Color))),
+        ];
+
+        return field.Node switch
+        {
+            TextField node => new TextWidget(element)
+            {
+                Name = node.Name ?? string.Empty,
+                Path = field.NodePath,
+                Tooltip = node.Label,
+                X = bounds.X,
+                Y = y,
+                Width = bounds.Width,
+                Height = bounds.Height,
+                ReadOnly = node.ReadOnly,
+                Required = node.Required,
+                Font = field.Font!,
+                FontSize = field.Style.FontSize.Points,
+                Color = color,
+                Quadding = quadding,
+                Text = text,
+                Value = node.Value?.ReplaceLineEndings("\r"),
+                Multiline = node.Multiline,
+                MaxLength = node.MaxLength,
+            },
+            Dropdown node => new ChoiceWidget(element)
+            {
+                Name = node.Name ?? string.Empty,
+                Path = field.NodePath,
+                Tooltip = node.Label,
+                X = bounds.X,
+                Y = y,
+                Width = bounds.Width,
+                Height = bounds.Height,
+                ReadOnly = node.ReadOnly,
+                Font = field.Font!,
+                FontSize = field.Style.FontSize.Points,
+                Color = color,
+                Quadding = quadding,
+                Text = text,
+                Options = [.. node.Options.Select(static option => option ?? string.Empty)],
+                Selected = node.Selected,
+            },
+            _ => new CheckBoxWidget(element)
+            {
+                Name = ((CheckBox)field.Node).Name ?? string.Empty,
+                Path = field.NodePath,
+                Tooltip = ((CheckBox)field.Node).Label,
+                X = bounds.X,
+                Y = y,
+                Width = bounds.Width,
+                Height = bounds.Height,
+                ReadOnly = ((CheckBox)field.Node).ReadOnly,
+                Checked = ((CheckBox)field.Node).Checked,
+            },
+        };
     }
 
     private void Text(DocumentPage page, TextFragment text, bool artifact, StructureElement parent)

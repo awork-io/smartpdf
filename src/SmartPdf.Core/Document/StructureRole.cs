@@ -16,6 +16,7 @@ internal enum StructureRole
     Span,
     Figure,
     Link,
+    Form,
     L,
     LI,
     Lbl,

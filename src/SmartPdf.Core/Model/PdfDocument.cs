@@ -30,6 +30,9 @@ public sealed record PdfDocument
     /// <summary>Files embedded in the document.</summary>
     public NodeList<Attachment> Attachments { get; init => field = value ?? []; } = [];
 
+    /// <summary>Identifies the document as a Factur-X invoice. Requires PDF/A-3b and the XML as an attachment.</summary>
+    public FacturXMetadata? FacturX { get; init; }
+
     /// <summary>Page sequences in reading order.</summary>
     public NodeList<Section> Sections { get; init => field = value ?? []; } = [];
 }

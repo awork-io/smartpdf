@@ -43,6 +43,13 @@ internal static class SampleDocuments
                 new("logo", ResourceSource.External("logo.png")),
                 new("body.font", ResourceSource.Inline(new byte[] { 0, 1, 254, 255 })),
             ],
+            FacturX = new FacturXMetadata
+            {
+                ConformanceLevel = FacturXConformanceLevel.Extended,
+                DocumentFileName = "xrechnung.xml",
+                Version = "2.0",
+                DocumentType = "ORDER",
+            },
             Attachments =
             [
                 new Attachment("body.font")
@@ -90,6 +97,28 @@ internal static class SampleDocuments
                         },
                         new Image("logo") { Alt = "Logo", Width = Length.Mm(40), Height = Length.Mm(10) },
                         new Image("logo") { Alt = AltText.Decorative },
+                        new TextField("text")
+                        {
+                            Label = "Text",
+                            Value = "value",
+                            Placeholder = "placeholder",
+                            Width = Length.Pt(100),
+                            Height = Length.Pt(30),
+                            Multiline = true,
+                            ReadOnly = true,
+                            Required = true,
+                            MaxLength = 10,
+                        },
+                        new CheckBox("check") { Label = "Check", Checked = true, Size = Length.Pt(10), ReadOnly = true },
+                        new Dropdown("drop")
+                        {
+                            Label = "Drop",
+                            Options = ["a", "b"],
+                            Selected = "a",
+                            Width = Length.Pt(80),
+                            Height = Length.Pt(20),
+                            ReadOnly = true,
+                        },
                         new Paragraph([new Link("site") { Uri = "https://example.com", Alt = "Our site" }]),
                         new Table(
                         [
