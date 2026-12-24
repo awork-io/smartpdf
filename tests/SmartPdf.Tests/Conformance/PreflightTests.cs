@@ -1,5 +1,6 @@
 using System.Buffers.Binary;
 using SmartPdf.Core.Conformance;
+using SmartPdf.Core.Cos;
 using SmartPdf.Core.Diagnostics;
 using SmartPdf.Core.Document;
 using SmartPdf.Tests.Fonts;
@@ -188,14 +189,20 @@ public sealed class PreflightTests
 
     [Fact]
     [Spec("CNF-001/R5")]
-    public void Encryption_IsForbiddenByPdfAAndNotYetSupportedOtherwise()
+    public void Encryption_IsForbiddenByPdfAAndPdfUA1()
     {
         var document = SampleReport.Create();
-        document.Encrypt = true;
+        document.Encryption = new PdfEncryption { Seed = new byte[32] };
 
-        AssertSingle(document, ConformanceProfile.PdfA2b, "SPDF-A-001", "/encryption");
-        AssertSingle(document, Both, "SPDF-A-001", "/encryption");
-        AssertSingle(document, ConformanceProfile.None, "SPDF-SEC-001", "/encryption");
+        foreach (var profile in (ConformanceProfile[])[ConformanceProfile.PdfA2b, ConformanceProfile.PdfA3b, ConformanceProfile.PdfA4])
+        {
+            AssertSingle(document, profile, "SPDF-A-001", "/encryption");
+        }
+
+        AssertSingle(document, ConformanceProfile.PdfUA1, "SPDF-SEC-001", "/encryption");
+        Assert.Equal(["SPDF-A-001", "SPDF-SEC-001"], Preflight.Check(document, Both).Select(static d => d.Code));
+        Assert.Empty(Preflight.Check(document, ConformanceProfile.None));
+        Assert.Empty(Preflight.Check(document, ConformanceProfile.PdfUA2));
     }
 
     [Fact]

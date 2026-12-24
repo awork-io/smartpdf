@@ -149,6 +149,9 @@
         },
         {
           "$ref": "#/$defs/Dropdown"
+        },
+        {
+          "$ref": "#/$defs/PageBreak"
         }
       ]
     },
@@ -482,6 +485,13 @@
       ],
       "additionalProperties": false
     },
+    "FontWeight": {
+      "type": "string",
+      "enum": [
+        "Normal",
+        "Bold"
+      ]
+    },
     "Heading": {
       "type": "object",
       "properties": {
@@ -731,6 +741,27 @@
             "text"
           ]
         }
+      ],
+      "additionalProperties": false
+    },
+    "PageBreak": {
+      "type": "object",
+      "properties": {
+        "type": {
+          "const": "pageBreak"
+        },
+        "keepTogether": {
+          "type": "boolean"
+        },
+        "keepWithNext": {
+          "type": "boolean"
+        },
+        "breakBefore": {
+          "type": "boolean"
+        }
+      },
+      "required": [
+        "type"
       ],
       "additionalProperties": false
     },
@@ -1232,6 +1263,9 @@
       "properties": {
         "fontFamily": {
           "type": "string"
+        },
+        "weight": {
+          "$ref": "#/$defs/FontWeight"
         },
         "fontSize": {
           "$ref": "#/$defs/Length"

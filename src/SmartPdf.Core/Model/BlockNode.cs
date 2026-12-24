@@ -19,6 +19,7 @@ namespace SmartPdf.Core.Model;
 [JsonDerivedType(typeof(TextField), "textField")]
 [JsonDerivedType(typeof(CheckBox), "checkBox")]
 [JsonDerivedType(typeof(Dropdown), "dropdown")]
+[JsonDerivedType(typeof(PageBreak), "pageBreak")]
 public abstract record BlockNode
 {
     private protected BlockNode()

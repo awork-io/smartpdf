@@ -8,6 +8,12 @@ public sealed record TextStyle
     /// <summary>Logical name of a font in <see cref="PdfDocument.Resources"/>.</summary>
     public string? FontFamily { get; init; }
 
+    /// <summary>
+    /// Normal or bold default font. It only applies to text without a <see cref="FontFamily"/>: a named font is
+    /// used as it is, and bold text is never synthesized.
+    /// </summary>
+    public FontWeight? Weight { get; init; }
+
     /// <summary>Font size.</summary>
     public Length? FontSize { get; init; }
 

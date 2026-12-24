@@ -66,11 +66,17 @@ internal sealed class ContentWidths(BlockMeasurer measurer)
     // Children with a width keep it; the others share the rest equally, so each needs as much as the widest one.
     private (double Minimum, double Maximum) Row(Row row, string path, int depth)
     {
-        var (fixedWidth, minimum, maximum, flexible) = (0.0, 0.0, 0.0, 0);
+        var (fixedWidth, minimum, maximum, flexible, columns) = (0.0, 0.0, 0.0, 0, 0);
         var children = row.Children ?? [];
         for (var i = 0; i < children.Count; i++)
         {
             var childPath = FormattableString.Invariant($"{path}/children/{i}");
+            if (children[i] is PageBreak)
+            {
+                continue;
+            }
+
+            columns++;
             switch (children[i])
             {
                 case Spacer spacer:
@@ -86,7 +92,7 @@ internal sealed class ContentWidths(BlockMeasurer measurer)
             }
         }
 
-        fixedWidth += Points(row.Gap) * Math.Max(0, children.Count - 1);
+        fixedWidth += Points(row.Gap) * Math.Max(0, columns - 1);
         return (fixedWidth + (minimum * flexible), fixedWidth + (maximum * flexible));
     }
 

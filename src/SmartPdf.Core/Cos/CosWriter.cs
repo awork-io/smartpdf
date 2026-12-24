@@ -13,6 +13,9 @@ public sealed class CosWriter
 {
     private const int FileIdLength = 16;
 
+    // Header, one empty final block and the Adler-32 checksum of no bytes (RFC 1950, RFC 1951).
+    private static readonly byte[] EmptyZlibStream = [0x78, 0x9C, 0x03, 0x00, 0x00, 0x00, 0x00, 0x01];
+
     private readonly ArrayBufferWriter<byte> _buffer = new();
     private readonly SortedDictionary<int, (int Offset, int Generation)> _written = [];
     private readonly Dictionary<CosPlaceholder, int> _placeholders = [];
@@ -322,6 +325,12 @@ public sealed class CosWriter
 
     private static ReadOnlyMemory<byte> Compress(ReadOnlySpan<byte> data)
     {
+        // ZLibStream writes nothing at all for no input, which is not a zlib stream.
+        if (data.IsEmpty)
+        {
+            return EmptyZlibStream;
+        }
+
         using var compressed = new MemoryStream();
         using (var zlib = new ZLibStream(compressed, CompressionLevel.Optimal, leaveOpen: true))
         {

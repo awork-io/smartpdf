@@ -1,0 +1,1937 @@
+{
+  "title": "Meridian Cloud Q4 2026 Executive Report",
+  "language": "en-GB",
+  "author": "Meridian Cloud SE",
+  "conformance": [
+    "PdfA2b",
+    "PdfUA1"
+  ],
+  "theme": {
+    "text": {
+      "fontFamily": "regular",
+      "fontSize": 9.5,
+      "color": "#334155",
+      "lineHeight": 1.45
+    },
+    "heading1": {
+      "fontFamily": "bold",
+      "fontSize": 29,
+      "color": "#FFFFFF",
+      "lineHeight": 1.15
+    },
+    "heading2": {
+      "fontFamily": "bold",
+      "fontSize": 13.5,
+      "color": "#1E1B4B",
+      "lineHeight": 1.3
+    },
+    "strong": {
+      "fontFamily": "bold",
+      "color": "#0F172A"
+    },
+    "emphasis": {
+      "color": "#4F46E5"
+    },
+    "link": {
+      "fontFamily": "bold",
+      "color": "#4F46E5"
+    },
+    "styles": {
+      "badge": {
+        "fontFamily": "bold",
+        "fontSize": 26,
+        "color": "#FFFFFF",
+        "lineHeight": 1.15,
+        "align": "Center"
+      },
+      "badge-year": {
+        "fontFamily": "bold",
+        "fontSize": 8,
+        "color": "#C7D2FE",
+        "letterSpacing": 0.8,
+        "align": "Center"
+      },
+      "bar-label": {
+        "fontSize": 8.5
+      },
+      "bar-value": {
+        "fontFamily": "bold",
+        "fontSize": 8.5,
+        "color": "#0F172A",
+        "align": "End"
+      },
+      "brand": {
+        "fontFamily": "bold",
+        "fontSize": 7.5,
+        "color": "#3730A3",
+        "letterSpacing": 0.8
+      },
+      "callout": {
+        "color": "#1E1B4B"
+      },
+      "caption": {
+        "fontSize": 7.5,
+        "color": "#64748B"
+      },
+      "eyebrow": {
+        "fontFamily": "bold",
+        "fontSize": 8,
+        "color": "#A5B4FC",
+        "letterSpacing": 1.2
+      },
+      "guidance": {
+        "fontFamily": "bold",
+        "fontSize": 14,
+        "color": "#1E1B4B"
+      },
+      "kpi": {
+        "fontFamily": "bold",
+        "fontSize": 26,
+        "color": "#0F172A",
+        "lineHeight": 1.25
+      },
+      "kpi-delta": {
+        "fontFamily": "bold",
+        "fontSize": 8.5,
+        "color": "#047857"
+      },
+      "kpi-label": {
+        "fontFamily": "bold",
+        "fontSize": 7,
+        "color": "#64748B",
+        "letterSpacing": 0.6
+      },
+      "lede": {
+        "fontSize": 10.5,
+        "color": "#C7D2FE"
+      },
+      "meta": {
+        "fontSize": 9,
+        "color": "#FFFFFF"
+      },
+      "meta-label": {
+        "fontFamily": "bold",
+        "fontSize": 7,
+        "color": "#A5B4FC",
+        "letterSpacing": 0.8
+      },
+      "running": {
+        "fontSize": 7.5,
+        "color": "#64748B"
+      }
+    }
+  },
+  "resources": {
+    "bold": {
+      "type": "external",
+      "location": "fonts/NotoSans-Bold.ttf"
+    },
+    "regular": {
+      "type": "external",
+      "location": "fonts/NotoSans-Regular.ttf"
+    }
+  },
+  "attachments": [],
+  "sections": [
+    {
+      "page": {
+        "size": "A4",
+        "margin": {
+          "top": 34.01574803149607,
+          "right": 45.35433070866142,
+          "bottom": 34.01574803149607,
+          "left": 45.35433070866142
+        }
+      },
+      "header": {
+        "type": "column",
+        "children": [
+          {
+            "type": "row",
+            "children": [
+              {
+                "type": "paragraph",
+                "inlines": [
+                  "MERIDIAN CLOUD"
+                ],
+                "styleName": "brand"
+              },
+              {
+                "type": "paragraph",
+                "inlines": [
+                  "Q4 2026 Executive Report · Confidential"
+                ],
+                "style": {
+                  "align": "End"
+                },
+                "styleName": "running"
+              }
+            ]
+          },
+          {
+            "type": "spacer",
+            "size": 5
+          },
+          {
+            "type": "divider",
+            "color": "#E2E8F0",
+            "thickness": 0.75
+          },
+          {
+            "type": "spacer",
+            "size": 12
+          }
+        ]
+      },
+      "footer": {
+        "type": "column",
+        "children": [
+          {
+            "type": "spacer",
+            "size": 10
+          },
+          {
+            "type": "divider",
+            "color": "#E2E8F0",
+            "thickness": 0.75
+          },
+          {
+            "type": "spacer",
+            "size": 5
+          },
+          {
+            "type": "row",
+            "children": [
+              {
+                "type": "paragraph",
+                "inlines": [
+                  "Meridian Cloud SE · For the Supervisory Board · Unaudited figures"
+                ],
+                "styleName": "running"
+              },
+              {
+                "type": "box",
+                "children": [
+                  {
+                    "type": "paragraph",
+                    "inlines": [
+                      "Page ",
+                      {
+                        "type": "pageNumber"
+                      },
+                      " of ",
+                      {
+                        "type": "pageCount"
+                      }
+                    ],
+                    "style": {
+                      "align": "End"
+                    },
+                    "styleName": "running"
+                  }
+                ],
+                "style": {
+                  "width": 90
+                }
+              }
+            ]
+          }
+        ]
+      },
+      "content": [
+        {
+          "type": "box",
+          "children": [
+            {
+              "type": "row",
+              "children": [
+                {
+                  "type": "column",
+                  "children": [
+                    {
+                      "type": "paragraph",
+                      "inlines": [
+                        "QUARTERLY BUSINESS REVIEW"
+                      ],
+                      "styleName": "eyebrow"
+                    },
+                    {
+                      "type": "spacer",
+                      "size": 6
+                    },
+                    {
+                      "type": "heading",
+                      "level": 1,
+                      "inlines": [
+                        "Q4 Executive Report"
+                      ]
+                    },
+                    {
+                      "type": "spacer",
+                      "size": 4
+                    },
+                    {
+                      "type": "paragraph",
+                      "inlines": [
+                        "Record recurring revenue, stronger retention and a clear path to durable profitability."
+                      ],
+                      "styleName": "lede"
+                    }
+                  ]
+                },
+                {
+                  "type": "box",
+                  "children": [
+                    {
+                      "type": "paragraph",
+                      "inlines": [
+                        "Q4"
+                      ],
+                      "styleName": "badge"
+                    },
+                    {
+                      "type": "paragraph",
+                      "inlines": [
+                        "FY 2026"
+                      ],
+                      "styleName": "badge-year"
+                    }
+                  ],
+                  "style": {
+                    "padding": {
+                      "top": 12,
+                      "right": 6,
+                      "bottom": 12,
+                      "left": 6
+                    },
+                    "background": "#4F46E5",
+                    "cornerRadius": 12,
+                    "width": 82
+                  }
+                }
+              ],
+              "gap": 22
+            },
+            {
+              "type": "spacer",
+              "size": 16
+            },
+            {
+              "type": "divider",
+              "color": "#3730A3",
+              "thickness": 0.75
+            },
+            {
+              "type": "spacer",
+              "size": 10
+            },
+            {
+              "type": "row",
+              "children": [
+                {
+                  "type": "column",
+                  "children": [
+                    {
+                      "type": "paragraph",
+                      "inlines": [
+                        "REPORTING PERIOD"
+                      ],
+                      "styleName": "meta-label"
+                    },
+                    {
+                      "type": "spacer",
+                      "size": 2
+                    },
+                    {
+                      "type": "paragraph",
+                      "inlines": [
+                        "1 October – 31 December 2026"
+                      ],
+                      "styleName": "meta"
+                    }
+                  ]
+                },
+                {
+                  "type": "column",
+                  "children": [
+                    {
+                      "type": "paragraph",
+                      "inlines": [
+                        "PREPARED BY"
+                      ],
+                      "styleName": "meta-label"
+                    },
+                    {
+                      "type": "spacer",
+                      "size": 2
+                    },
+                    {
+                      "type": "paragraph",
+                      "inlines": [
+                        "Office of the CEO and CFO"
+                      ],
+                      "styleName": "meta"
+                    }
+                  ]
+                },
+                {
+                  "type": "column",
+                  "children": [
+                    {
+                      "type": "paragraph",
+                      "inlines": [
+                        "PUBLISHED"
+                      ],
+                      "styleName": "meta-label"
+                    },
+                    {
+                      "type": "spacer",
+                      "size": 2
+                    },
+                    {
+                      "type": "paragraph",
+                      "inlines": [
+                        "14 January 2027"
+                      ],
+                      "styleName": "meta"
+                    }
+                  ]
+                }
+              ],
+              "gap": 16
+            }
+          ],
+          "style": {
+            "padding": {
+              "top": 20,
+              "right": 24,
+              "bottom": 20,
+              "left": 24
+            },
+            "background": "#1E1B4B",
+            "cornerRadius": 14
+          }
+        },
+        {
+          "type": "spacer",
+          "size": 14
+        },
+        {
+          "type": "row",
+          "children": [
+            {
+              "type": "box",
+              "children": [
+                {
+                  "type": "box",
+                  "children": [
+                    {
+                      "type": "paragraph",
+                      "inlines": [
+                        "ANNUAL RECURRING REVENUE"
+                      ],
+                      "styleName": "kpi-label"
+                    },
+                    {
+                      "type": "spacer",
+                      "size": 3
+                    },
+                    {
+                      "type": "paragraph",
+                      "inlines": [
+                        "€48.6M"
+                      ],
+                      "styleName": "kpi"
+                    },
+                    {
+                      "type": "paragraph",
+                      "inlines": [
+                        "+32 % year over year"
+                      ],
+                      "styleName": "kpi-delta"
+                    },
+                    {
+                      "type": "spacer",
+                      "size": 2
+                    },
+                    {
+                      "type": "paragraph",
+                      "inlines": [
+                        "Plan: €46.0M · 106 % attained"
+                      ],
+                      "styleName": "caption"
+                    }
+                  ],
+                  "style": {
+                    "padding": {
+                      "top": 10,
+                      "right": 12,
+                      "bottom": 10,
+                      "left": 12
+                    },
+                    "background": "#EEF2FF",
+                    "cornerRadius": 7
+                  }
+                }
+              ],
+              "style": {
+                "padding": {
+                  "top": 3,
+                  "right": 0,
+                  "bottom": 0,
+                  "left": 0
+                },
+                "background": "#4F46E5",
+                "cornerRadius": 8
+              }
+            },
+            {
+              "type": "box",
+              "children": [
+                {
+                  "type": "box",
+                  "children": [
+                    {
+                      "type": "paragraph",
+                      "inlines": [
+                        "NET REVENUE RETENTION"
+                      ],
+                      "styleName": "kpi-label"
+                    },
+                    {
+                      "type": "spacer",
+                      "size": 3
+                    },
+                    {
+                      "type": "paragraph",
+                      "inlines": [
+                        "118 %"
+                      ],
+                      "styleName": "kpi"
+                    },
+                    {
+                      "type": "paragraph",
+                      "inlines": [
+                        "+4 pts year over year"
+                      ],
+                      "styleName": "kpi-delta"
+                    },
+                    {
+                      "type": "spacer",
+                      "size": 2
+                    },
+                    {
+                      "type": "paragraph",
+                      "inlines": [
+                        "Trailing twelve months"
+                      ],
+                      "styleName": "caption"
+                    }
+                  ],
+                  "style": {
+                    "padding": {
+                      "top": 10,
+                      "right": 12,
+                      "bottom": 10,
+                      "left": 12
+                    },
+                    "background": "#F0FDFA",
+                    "cornerRadius": 7
+                  }
+                }
+              ],
+              "style": {
+                "padding": {
+                  "top": 3,
+                  "right": 0,
+                  "bottom": 0,
+                  "left": 0
+                },
+                "background": "#0D9488",
+                "cornerRadius": 8
+              }
+            },
+            {
+              "type": "box",
+              "children": [
+                {
+                  "type": "box",
+                  "children": [
+                    {
+                      "type": "paragraph",
+                      "inlines": [
+                        "GROSS MARGIN"
+                      ],
+                      "styleName": "kpi-label"
+                    },
+                    {
+                      "type": "spacer",
+                      "size": 3
+                    },
+                    {
+                      "type": "paragraph",
+                      "inlines": [
+                        "81.4 %"
+                      ],
+                      "styleName": "kpi"
+                    },
+                    {
+                      "type": "paragraph",
+                      "inlines": [
+                        "+2.6 pts year over year"
+                      ],
+                      "styleName": "kpi-delta"
+                    },
+                    {
+                      "type": "spacer",
+                      "size": 2
+                    },
+                    {
+                      "type": "paragraph",
+                      "inlines": [
+                        "Infrastructure cost per seat −18 %"
+                      ],
+                      "styleName": "caption"
+                    }
+                  ],
+                  "style": {
+                    "padding": {
+                      "top": 10,
+                      "right": 12,
+                      "bottom": 10,
+                      "left": 12
+                    },
+                    "background": "#FFFBEB",
+                    "cornerRadius": 7
+                  }
+                }
+              ],
+              "style": {
+                "padding": {
+                  "top": 3,
+                  "right": 0,
+                  "bottom": 0,
+                  "left": 0
+                },
+                "background": "#D97706",
+                "cornerRadius": 8
+              }
+            }
+          ],
+          "gap": 10
+        },
+        {
+          "type": "spacer",
+          "size": 18
+        },
+        {
+          "type": "heading",
+          "level": 2,
+          "inlines": [
+            "Executive summary"
+          ]
+        },
+        {
+          "type": "spacer",
+          "size": 5
+        },
+        {
+          "type": "paragraph",
+          "inlines": [
+            "Meridian closed the fourth quarter at ",
+            {
+              "type": "strong",
+              "inlines": [
+                "€48.6M annual recurring revenue"
+              ]
+            },
+            ", up 32 % on the prior year and ahead of plan for the sixth quarter in a row. Expansion in existing accounts did most of the work: net revenue retention reached ",
+            {
+              "type": "strong",
+              "inlines": [
+                "118 %"
+              ]
+            },
+            ", driven by workflow automation and the new analytics tier. ",
+            {
+              "type": "emphasis",
+              "inlines": [
+                "Enterprise customers now contribute more than half of new recurring revenue."
+              ]
+            }
+          ]
+        },
+        {
+          "type": "spacer",
+          "size": 7
+        },
+        {
+          "type": "paragraph",
+          "inlines": [
+            "Efficiency improved alongside growth. Gross margin rose to ",
+            {
+              "type": "strong",
+              "inlines": [
+                "81.4 %"
+              ]
+            },
+            " after the platform moved to a unified data layer, and free cash flow was positive for the full quarter. Our focus for 2027 is to keep this profile while we scale the North American field organisation and fulfil the regulatory commitments of our financial-services customers."
+          ]
+        },
+        {
+          "type": "spacer",
+          "size": 16
+        },
+        {
+          "type": "heading",
+          "level": 2,
+          "inlines": [
+            "Regional performance"
+          ]
+        },
+        {
+          "type": "spacer",
+          "size": 4
+        },
+        {
+          "type": "paragraph",
+          "inlines": [
+            "Annual recurring revenue at quarter end, growth against Q4 2025 and trailing twelve-month net revenue retention."
+          ],
+          "keepWithNext": true
+        },
+        {
+          "type": "spacer",
+          "size": 8
+        },
+        {
+          "type": "table",
+          "rows": [
+            {
+              "cells": [
+                "Market",
+                "ARR (€M)",
+                "Share",
+                "Growth",
+                "NRR",
+                "Customers"
+              ]
+            },
+            {
+              "cells": [
+                "Europe",
+                "25.4",
+                "52 %",
+                "+29 %",
+                "117 %",
+                "1,373"
+              ],
+              "style": {
+                "fontFamily": "bold",
+                "color": "#1E1B4B"
+              }
+            },
+            {
+              "cells": [
+                {
+                  "content": [
+                    {
+                      "type": "box",
+                      "children": [
+                        {
+                          "type": "paragraph",
+                          "inlines": [
+                            "DACH"
+                          ]
+                        }
+                      ],
+                      "style": {
+                        "padding": {
+                          "top": 0,
+                          "right": 0,
+                          "bottom": 0,
+                          "left": 10
+                        }
+                      }
+                    }
+                  ]
+                },
+                "9.8",
+                "20 %",
+                "+28 %",
+                "117 %",
+                "486"
+              ]
+            },
+            {
+              "cells": [
+                {
+                  "content": [
+                    {
+                      "type": "box",
+                      "children": [
+                        {
+                          "type": "paragraph",
+                          "inlines": [
+                            "United Kingdom & Ireland"
+                          ]
+                        }
+                      ],
+                      "style": {
+                        "padding": {
+                          "top": 0,
+                          "right": 0,
+                          "bottom": 0,
+                          "left": 10
+                        }
+                      }
+                    }
+                  ]
+                },
+                "4.9",
+                "10 %",
+                "+33 %",
+                "119 %",
+                "241"
+              ]
+            },
+            {
+              "cells": [
+                {
+                  "content": [
+                    {
+                      "type": "box",
+                      "children": [
+                        {
+                          "type": "paragraph",
+                          "inlines": [
+                            "Nordics"
+                          ]
+                        }
+                      ],
+                      "style": {
+                        "padding": {
+                          "top": 0,
+                          "right": 0,
+                          "bottom": 0,
+                          "left": 10
+                        }
+                      }
+                    }
+                  ]
+                },
+                "3.6",
+                "7 %",
+                "+29 %",
+                "121 %",
+                "198"
+              ]
+            },
+            {
+              "cells": [
+                {
+                  "content": [
+                    {
+                      "type": "box",
+                      "children": [
+                        {
+                          "type": "paragraph",
+                          "inlines": [
+                            "France"
+                          ]
+                        }
+                      ],
+                      "style": {
+                        "padding": {
+                          "top": 0,
+                          "right": 0,
+                          "bottom": 0,
+                          "left": 10
+                        }
+                      }
+                    }
+                  ]
+                },
+                "2.9",
+                "6 %",
+                "+26 %",
+                "114 %",
+                "152"
+              ]
+            },
+            {
+              "cells": [
+                {
+                  "content": [
+                    {
+                      "type": "box",
+                      "children": [
+                        {
+                          "type": "paragraph",
+                          "inlines": [
+                            "Benelux"
+                          ]
+                        }
+                      ],
+                      "style": {
+                        "padding": {
+                          "top": 0,
+                          "right": 0,
+                          "bottom": 0,
+                          "left": 10
+                        }
+                      }
+                    }
+                  ]
+                },
+                "1.9",
+                "4 %",
+                "+31 %",
+                "118 %",
+                "117"
+              ]
+            },
+            {
+              "cells": [
+                {
+                  "content": [
+                    {
+                      "type": "box",
+                      "children": [
+                        {
+                          "type": "paragraph",
+                          "inlines": [
+                            "Southern Europe"
+                          ]
+                        }
+                      ],
+                      "style": {
+                        "padding": {
+                          "top": 0,
+                          "right": 0,
+                          "bottom": 0,
+                          "left": 10
+                        }
+                      }
+                    }
+                  ]
+                },
+                "1.4",
+                "3 %",
+                "+22 %",
+                "111 %",
+                "96"
+              ]
+            },
+            {
+              "cells": [
+                {
+                  "content": [
+                    {
+                      "type": "box",
+                      "children": [
+                        {
+                          "type": "paragraph",
+                          "inlines": [
+                            "Central & Eastern Europe"
+                          ]
+                        }
+                      ],
+                      "style": {
+                        "padding": {
+                          "top": 0,
+                          "right": 0,
+                          "bottom": 0,
+                          "left": 10
+                        }
+                      }
+                    }
+                  ]
+                },
+                "0.9",
+                "2 %",
+                "+38 %",
+                "116 %",
+                "83"
+              ]
+            },
+            {
+              "cells": [
+                "North America",
+                "15.2",
+                "31 %",
+                "+33 %",
+                "121 %",
+                "576"
+              ],
+              "style": {
+                "fontFamily": "bold",
+                "color": "#1E1B4B"
+              }
+            },
+            {
+              "cells": [
+                {
+                  "content": [
+                    {
+                      "type": "box",
+                      "children": [
+                        {
+                          "type": "paragraph",
+                          "inlines": [
+                            "United States · East"
+                          ]
+                        }
+                      ],
+                      "style": {
+                        "padding": {
+                          "top": 0,
+                          "right": 0,
+                          "bottom": 0,
+                          "left": 10
+                        }
+                      }
+                    }
+                  ]
+                },
+                "6.1",
+                "13 %",
+                "+36 %",
+                "123 %",
+                "214"
+              ]
+            },
+            {
+              "cells": [
+                {
+                  "content": [
+                    {
+                      "type": "box",
+                      "children": [
+                        {
+                          "type": "paragraph",
+                          "inlines": [
+                            "United States · West"
+                          ]
+                        }
+                      ],
+                      "style": {
+                        "padding": {
+                          "top": 0,
+                          "right": 0,
+                          "bottom": 0,
+                          "left": 10
+                        }
+                      }
+                    }
+                  ]
+                },
+                "5.3",
+                "11 %",
+                "+34 %",
+                "122 %",
+                "187"
+              ]
+            },
+            {
+              "cells": [
+                {
+                  "content": [
+                    {
+                      "type": "box",
+                      "children": [
+                        {
+                          "type": "paragraph",
+                          "inlines": [
+                            "United States · Central"
+                          ]
+                        }
+                      ],
+                      "style": {
+                        "padding": {
+                          "top": 0,
+                          "right": 0,
+                          "bottom": 0,
+                          "left": 10
+                        }
+                      }
+                    }
+                  ]
+                },
+                "2.4",
+                "5 %",
+                "+29 %",
+                "117 %",
+                "104"
+              ]
+            },
+            {
+              "cells": [
+                {
+                  "content": [
+                    {
+                      "type": "box",
+                      "children": [
+                        {
+                          "type": "paragraph",
+                          "inlines": [
+                            "Canada"
+                          ]
+                        }
+                      ],
+                      "style": {
+                        "padding": {
+                          "top": 0,
+                          "right": 0,
+                          "bottom": 0,
+                          "left": 10
+                        }
+                      }
+                    }
+                  ]
+                },
+                "1.4",
+                "3 %",
+                "+27 %",
+                "115 %",
+                "71"
+              ]
+            },
+            {
+              "cells": [
+                "Asia-Pacific",
+                "5.7",
+                "12 %",
+                "+40 %",
+                "117 %",
+                "219"
+              ],
+              "style": {
+                "fontFamily": "bold",
+                "color": "#1E1B4B"
+              }
+            },
+            {
+              "cells": [
+                {
+                  "content": [
+                    {
+                      "type": "box",
+                      "children": [
+                        {
+                          "type": "paragraph",
+                          "inlines": [
+                            "Japan"
+                          ]
+                        }
+                      ],
+                      "style": {
+                        "padding": {
+                          "top": 0,
+                          "right": 0,
+                          "bottom": 0,
+                          "left": 10
+                        }
+                      }
+                    }
+                  ]
+                },
+                "2.1",
+                "4 %",
+                "+41 %",
+                "119 %",
+                "58"
+              ]
+            },
+            {
+              "cells": [
+                {
+                  "content": [
+                    {
+                      "type": "box",
+                      "children": [
+                        {
+                          "type": "paragraph",
+                          "inlines": [
+                            "Australia & New Zealand"
+                          ]
+                        }
+                      ],
+                      "style": {
+                        "padding": {
+                          "top": 0,
+                          "right": 0,
+                          "bottom": 0,
+                          "left": 10
+                        }
+                      }
+                    }
+                  ]
+                },
+                "1.8",
+                "4 %",
+                "+32 %",
+                "118 %",
+                "74"
+              ]
+            },
+            {
+              "cells": [
+                {
+                  "content": [
+                    {
+                      "type": "box",
+                      "children": [
+                        {
+                          "type": "paragraph",
+                          "inlines": [
+                            "Southeast Asia"
+                          ]
+                        }
+                      ],
+                      "style": {
+                        "padding": {
+                          "top": 0,
+                          "right": 0,
+                          "bottom": 0,
+                          "left": 10
+                        }
+                      }
+                    }
+                  ]
+                },
+                "1.1",
+                "2 %",
+                "+47 %",
+                "116 %",
+                "49"
+              ]
+            },
+            {
+              "cells": [
+                {
+                  "content": [
+                    {
+                      "type": "box",
+                      "children": [
+                        {
+                          "type": "paragraph",
+                          "inlines": [
+                            "India"
+                          ]
+                        }
+                      ],
+                      "style": {
+                        "padding": {
+                          "top": 0,
+                          "right": 0,
+                          "bottom": 0,
+                          "left": 10
+                        }
+                      }
+                    }
+                  ]
+                },
+                "0.7",
+                "1 %",
+                "+52 %",
+                "113 %",
+                "38"
+              ]
+            },
+            {
+              "cells": [
+                "Latin America & Middle East",
+                "2.3",
+                "5 %",
+                "+29 %",
+                "112 %",
+                "93"
+              ],
+              "style": {
+                "fontFamily": "bold",
+                "color": "#1E1B4B"
+              }
+            },
+            {
+              "cells": [
+                {
+                  "content": [
+                    {
+                      "type": "box",
+                      "children": [
+                        {
+                          "type": "paragraph",
+                          "inlines": [
+                            "Brazil"
+                          ]
+                        }
+                      ],
+                      "style": {
+                        "padding": {
+                          "top": 0,
+                          "right": 0,
+                          "bottom": 0,
+                          "left": 10
+                        }
+                      }
+                    }
+                  ]
+                },
+                "1.0",
+                "2 %",
+                "+24 %",
+                "109 %",
+                "44"
+              ]
+            },
+            {
+              "cells": [
+                {
+                  "content": [
+                    {
+                      "type": "box",
+                      "children": [
+                        {
+                          "type": "paragraph",
+                          "inlines": [
+                            "Middle East"
+                          ]
+                        }
+                      ],
+                      "style": {
+                        "padding": {
+                          "top": 0,
+                          "right": 0,
+                          "bottom": 0,
+                          "left": 10
+                        }
+                      }
+                    }
+                  ]
+                },
+                "0.7",
+                "1 %",
+                "+44 %",
+                "121 %",
+                "27"
+              ]
+            },
+            {
+              "cells": [
+                {
+                  "content": [
+                    {
+                      "type": "box",
+                      "children": [
+                        {
+                          "type": "paragraph",
+                          "inlines": [
+                            "Mexico"
+                          ]
+                        }
+                      ],
+                      "style": {
+                        "padding": {
+                          "top": 0,
+                          "right": 0,
+                          "bottom": 0,
+                          "left": 10
+                        }
+                      }
+                    }
+                  ]
+                },
+                "0.6",
+                "1 %",
+                "+21 %",
+                "108 %",
+                "22"
+              ]
+            },
+            {
+              "cells": [
+                "Total",
+                "48.6",
+                "100 %",
+                "+32 %",
+                "118 %",
+                "2,261"
+              ],
+              "style": {
+                "fontFamily": "bold",
+                "fontSize": 10.5,
+                "color": "#1E1B4B"
+              }
+            }
+          ],
+          "columns": [
+            "1fr",
+            {
+              "width": 62,
+              "align": "End"
+            },
+            {
+              "width": 52,
+              "align": "End"
+            },
+            {
+              "width": 58,
+              "align": "End"
+            },
+            {
+              "width": 52,
+              "align": "End"
+            },
+            {
+              "width": 68,
+              "align": "End"
+            }
+          ],
+          "headerRows": 1,
+          "style": {
+            "cellPadding": {
+              "top": 3,
+              "right": 8,
+              "bottom": 3,
+              "left": 8
+            },
+            "border": {
+              "width": 0.75,
+              "color": "#E2E8F0"
+            },
+            "rowBorder": {
+              "width": 0.5,
+              "color": "#E2E8F0"
+            },
+            "headerBackground": "#1E1B4B",
+            "alternateRowBackground": "#F8FAFC",
+            "text": {
+              "fontSize": 8.5,
+              "lineHeight": 1.35
+            },
+            "headerText": {
+              "fontFamily": "bold",
+              "fontSize": 8,
+              "color": "#FFFFFF"
+            }
+          }
+        },
+        {
+          "type": "spacer",
+          "size": 20
+        },
+        {
+          "type": "column",
+          "children": [
+            {
+              "type": "heading",
+              "level": 2,
+              "inlines": [
+                "Where recurring revenue comes from"
+              ]
+            },
+            {
+              "type": "spacer",
+              "size": 8
+            },
+            {
+              "type": "row",
+              "children": [
+                {
+                  "type": "box",
+                  "children": [
+                    {
+                      "type": "paragraph",
+                      "inlines": [
+                        "Europe"
+                      ],
+                      "styleName": "bar-label"
+                    }
+                  ],
+                  "style": {
+                    "width": 150
+                  }
+                },
+                {
+                  "type": "box",
+                  "children": [
+                    {
+                      "type": "box",
+                      "children": [],
+                      "style": {
+                        "background": "#4F46E5",
+                        "cornerRadius": 4,
+                        "width": 260,
+                        "height": 8
+                      }
+                    }
+                  ],
+                  "style": {
+                    "margin": {
+                      "top": 2.5,
+                      "right": 0,
+                      "bottom": 6,
+                      "left": 0
+                    },
+                    "background": "#EEF2FF",
+                    "cornerRadius": 4,
+                    "width": 260
+                  }
+                },
+                {
+                  "type": "paragraph",
+                  "inlines": [
+                    "€25.4M · 52 %"
+                  ],
+                  "styleName": "bar-value"
+                }
+              ],
+              "gap": 8
+            },
+            {
+              "type": "row",
+              "children": [
+                {
+                  "type": "box",
+                  "children": [
+                    {
+                      "type": "paragraph",
+                      "inlines": [
+                        "North America"
+                      ],
+                      "styleName": "bar-label"
+                    }
+                  ],
+                  "style": {
+                    "width": 150
+                  }
+                },
+                {
+                  "type": "box",
+                  "children": [
+                    {
+                      "type": "box",
+                      "children": [],
+                      "style": {
+                        "background": "#0D9488",
+                        "cornerRadius": 4,
+                        "width": 155.59,
+                        "height": 8
+                      }
+                    }
+                  ],
+                  "style": {
+                    "margin": {
+                      "top": 2.5,
+                      "right": 0,
+                      "bottom": 6,
+                      "left": 0
+                    },
+                    "background": "#EEF2FF",
+                    "cornerRadius": 4,
+                    "width": 260
+                  }
+                },
+                {
+                  "type": "paragraph",
+                  "inlines": [
+                    "€15.2M · 31 %"
+                  ],
+                  "styleName": "bar-value"
+                }
+              ],
+              "gap": 8
+            },
+            {
+              "type": "row",
+              "children": [
+                {
+                  "type": "box",
+                  "children": [
+                    {
+                      "type": "paragraph",
+                      "inlines": [
+                        "Asia-Pacific"
+                      ],
+                      "styleName": "bar-label"
+                    }
+                  ],
+                  "style": {
+                    "width": 150
+                  }
+                },
+                {
+                  "type": "box",
+                  "children": [
+                    {
+                      "type": "box",
+                      "children": [],
+                      "style": {
+                        "background": "#D97706",
+                        "cornerRadius": 4,
+                        "width": 58.35,
+                        "height": 8
+                      }
+                    }
+                  ],
+                  "style": {
+                    "margin": {
+                      "top": 2.5,
+                      "right": 0,
+                      "bottom": 6,
+                      "left": 0
+                    },
+                    "background": "#EEF2FF",
+                    "cornerRadius": 4,
+                    "width": 260
+                  }
+                },
+                {
+                  "type": "paragraph",
+                  "inlines": [
+                    "€5.7M · 12 %"
+                  ],
+                  "styleName": "bar-value"
+                }
+              ],
+              "gap": 8
+            },
+            {
+              "type": "row",
+              "children": [
+                {
+                  "type": "box",
+                  "children": [
+                    {
+                      "type": "paragraph",
+                      "inlines": [
+                        "Latin America & Middle East"
+                      ],
+                      "styleName": "bar-label"
+                    }
+                  ],
+                  "style": {
+                    "width": 150
+                  }
+                },
+                {
+                  "type": "box",
+                  "children": [
+                    {
+                      "type": "box",
+                      "children": [],
+                      "style": {
+                        "background": "#64748B",
+                        "cornerRadius": 4,
+                        "width": 23.54,
+                        "height": 8
+                      }
+                    }
+                  ],
+                  "style": {
+                    "margin": {
+                      "top": 2.5,
+                      "right": 0,
+                      "bottom": 6,
+                      "left": 0
+                    },
+                    "background": "#EEF2FF",
+                    "cornerRadius": 4,
+                    "width": 260
+                  }
+                },
+                {
+                  "type": "paragraph",
+                  "inlines": [
+                    "€2.3M · 5 %"
+                  ],
+                  "styleName": "bar-value"
+                }
+              ],
+              "gap": 8
+            }
+          ],
+          "keepTogether": true
+        },
+        {
+          "type": "spacer",
+          "size": 20
+        },
+        {
+          "type": "heading",
+          "level": 2,
+          "inlines": [
+            "Key strategic initiatives"
+          ]
+        },
+        {
+          "type": "spacer",
+          "size": 6
+        },
+        {
+          "type": "list",
+          "items": [
+            {
+              "content": [
+                {
+                  "type": "paragraph",
+                  "inlines": [
+                    {
+                      "type": "strong",
+                      "inlines": [
+                        "Scale the North American enterprise motion."
+                      ]
+                    },
+                    " Grow the field team from 22 to 34 quota carriers and open a Chicago hub by the end of Q2."
+                  ]
+                }
+              ]
+            },
+            {
+              "content": [
+                {
+                  "type": "paragraph",
+                  "inlines": [
+                    {
+                      "type": "strong",
+                      "inlines": [
+                        "Ship the automation studio to general availability."
+                      ]
+                    },
+                    " Move 140 design partners to paid plans and make no-code workflows part of every enterprise offer."
+                  ]
+                }
+              ]
+            },
+            {
+              "content": [
+                {
+                  "type": "paragraph",
+                  "inlines": [
+                    {
+                      "type": "strong",
+                      "inlines": [
+                        "Earn the trust of regulated industries."
+                      ]
+                    },
+                    " Complete the DORA readiness programme and offer customer-managed encryption keys in all regions."
+                  ]
+                }
+              ]
+            },
+            {
+              "content": [
+                {
+                  "type": "paragraph",
+                  "inlines": [
+                    {
+                      "type": "strong",
+                      "inlines": [
+                        "Protect the efficiency gains."
+                      ]
+                    },
+                    " Hold gross margin above 80 % and keep the sales and marketing payback period under 18 months."
+                  ]
+                }
+              ]
+            }
+          ],
+          "ordered": true,
+          "gap": 6
+        },
+        {
+          "type": "spacer",
+          "size": 20
+        },
+        {
+          "type": "column",
+          "children": [
+            {
+              "type": "heading",
+              "level": 2,
+              "inlines": [
+                "Outlook for Q1 2027"
+              ]
+            },
+            {
+              "type": "spacer",
+              "size": 8
+            },
+            {
+              "type": "row",
+              "children": [
+                {
+                  "type": "box",
+                  "children": [
+                    {
+                      "type": "paragraph",
+                      "inlines": [
+                        "RECURRING REVENUE"
+                      ],
+                      "styleName": "kpi-label"
+                    },
+                    {
+                      "type": "paragraph",
+                      "inlines": [
+                        "€51.5M – €52.5M"
+                      ],
+                      "styleName": "guidance"
+                    },
+                    {
+                      "type": "paragraph",
+                      "inlines": [
+                        "Exit run rate on 31 March"
+                      ],
+                      "styleName": "caption"
+                    }
+                  ],
+                  "style": {
+                    "padding": {
+                      "top": 8,
+                      "right": 12,
+                      "bottom": 8,
+                      "left": 12
+                    },
+                    "border": {
+                      "width": 0.75,
+                      "color": "#E2E8F0"
+                    },
+                    "cornerRadius": 8
+                  }
+                },
+                {
+                  "type": "box",
+                  "children": [
+                    {
+                      "type": "paragraph",
+                      "inlines": [
+                        "NET REVENUE RETENTION"
+                      ],
+                      "styleName": "kpi-label"
+                    },
+                    {
+                      "type": "paragraph",
+                      "inlines": [
+                        "116 % or higher"
+                      ],
+                      "styleName": "guidance"
+                    },
+                    {
+                      "type": "paragraph",
+                      "inlines": [
+                        "Two large renewals fall due"
+                      ],
+                      "styleName": "caption"
+                    }
+                  ],
+                  "style": {
+                    "padding": {
+                      "top": 8,
+                      "right": 12,
+                      "bottom": 8,
+                      "left": 12
+                    },
+                    "border": {
+                      "width": 0.75,
+                      "color": "#E2E8F0"
+                    },
+                    "cornerRadius": 8
+                  }
+                },
+                {
+                  "type": "box",
+                  "children": [
+                    {
+                      "type": "paragraph",
+                      "inlines": [
+                        "GROSS MARGIN"
+                      ],
+                      "styleName": "kpi-label"
+                    },
+                    {
+                      "type": "paragraph",
+                      "inlines": [
+                        "80 % to 82 %"
+                      ],
+                      "styleName": "guidance"
+                    },
+                    {
+                      "type": "paragraph",
+                      "inlines": [
+                        "Includes the Chicago hub"
+                      ],
+                      "styleName": "caption"
+                    }
+                  ],
+                  "style": {
+                    "padding": {
+                      "top": 8,
+                      "right": 12,
+                      "bottom": 8,
+                      "left": 12
+                    },
+                    "border": {
+                      "width": 0.75,
+                      "color": "#E2E8F0"
+                    },
+                    "cornerRadius": 8
+                  }
+                }
+              ],
+              "gap": 10
+            }
+          ],
+          "keepTogether": true
+        },
+        {
+          "type": "spacer",
+          "size": 16
+        },
+        {
+          "type": "box",
+          "children": [
+            {
+              "type": "paragraph",
+              "inlines": [
+                "Explore the live metrics at ",
+                {
+                  "type": "link",
+                  "inlines": [
+                    "meridian.example/reports/q4-2026"
+                  ],
+                  "uri": "https://meridian.example/reports/q4-2026"
+                },
+                " or send questions to ",
+                {
+                  "type": "link",
+                  "inlines": [
+                    "investors@meridian.example"
+                  ],
+                  "uri": "mailto:investors@meridian.example"
+                },
+                ". The next report covers Q1 2027 and is due on 15 April 2027."
+              ],
+              "styleName": "callout"
+            }
+          ],
+          "style": {
+            "padding": {
+              "top": 10,
+              "right": 14,
+              "bottom": 10,
+              "left": 14
+            },
+            "background": "#EEF2FF",
+            "border": {
+              "width": 0.75,
+              "color": "#C7D2FE"
+            },
+            "cornerRadius": 8
+          },
+          "keepTogether": true
+        }
+      ]
+    }
+  ]
+}

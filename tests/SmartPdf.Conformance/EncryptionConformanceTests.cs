@@ -1,8 +1,13 @@
 using System.Text;
 using System.Text.Json;
+using System.Xml.Linq;
+using SmartPdf.Core.Conformance;
 using SmartPdf.Core.Cos;
+using SmartPdf.Core.Layout;
+using SmartPdf.Core.Model;
 using SmartPdf.Tests;
 using SmartPdf.Tests.Cos;
+using SmartPdf.Tests.Fonts;
 using Xunit;
 
 namespace SmartPdf.Conformance;
@@ -160,6 +165,109 @@ public sealed class EncryptionConformanceTests
 
             PdfValidators.WithFile(revision, path => AssertEncryption(path, permissions));
         }
+    }
+
+    [ValidatorFact("qpdf")]
+    [Spec("COS-002/R4")]
+    public void RenderedDocument_IsEncryptedAndDecryptsWithQpdf()
+    {
+        var encryption = new PdfEncryption { Seed = Seed, UserPassword = "user", OwnerPassword = "owner" };
+        var result = RenderReport(encryption);
+
+        Assert.StartsWith("%PDF-2.0", Encoding.Latin1.GetString(result.Pdf.Span), StringComparison.Ordinal);
+        Assert.Equal(result.Pdf.ToArray(), RenderReport(encryption).Pdf.ToArray());
+        PdfValidators.WithFile(result.Revision!, static path =>
+        {
+            AssertQpdfCheck(path, "user");
+            AssertQpdfCheck(path, "owner");
+
+            var decrypted = path + ".decrypted.pdf";
+            try
+            {
+                var (exitCode, output, error) = ValidatorToolchain.Run(
+                    PdfValidators.Tool("qpdf"), "--decrypt", "--password=user", path, decrypted);
+                Assert.True(exitCode == 0, output + error);
+
+                (exitCode, output, error) = ValidatorToolchain.Run(PdfValidators.Tool("qpdf"), "--check", decrypted);
+                Assert.True(exitCode == 0, output + error);
+
+                // Uncompressed content streams show that the pages came through decryption.
+                (exitCode, output, error) = ValidatorToolchain.Run(
+                    PdfValidators.Tool("qpdf"), "--json=2", "--json-key=qpdf", "--json-stream-data=inline", decrypted);
+                Assert.True(exitCode == 0, error);
+                using var json = JsonDocument.Parse(output);
+                var objects = json.RootElement.GetProperty("qpdf")[1];
+                Assert.False(objects.GetProperty("trailer").GetProperty("value").TryGetProperty("/Encrypt", out _));
+            }
+            finally
+            {
+                File.Delete(decrypted);
+            }
+        });
+    }
+
+    [ValidatorFact("pdftotext")]
+    [Spec("COS-002/R4")]
+    public void RenderedDocument_KeepsItsText()
+    {
+        var result = RenderReport(new PdfEncryption { Seed = Seed, UserPassword = "user" });
+
+        PdfValidators.WithFile(result.Revision!, static path =>
+        {
+            var (exitCode, output, error) = ValidatorToolchain.Run(PdfValidators.Tool("pdftotext"), "-upw", "user", path, "-");
+
+            Assert.True(exitCode == 0, error);
+            Assert.Contains("Confidential report", output, StringComparison.Ordinal);
+            Assert.Contains("Second page", output, StringComparison.Ordinal);
+        });
+    }
+
+    [ValidatorFact("verapdf")]
+    [Spec("COS-002/R4")]
+    public void RenderedPdfUA2Document_StaysCompliantWhenEncrypted()
+    {
+        var result = RenderReport(
+            new PdfEncryption { Seed = Seed, UserPassword = "user" }, ConformanceProfile.PdfUA2);
+
+        PdfValidators.WithFile(result.Revision!, static path =>
+        {
+            var (_, output, error) = ValidatorToolchain.Run(
+                PdfValidators.Tool("verapdf"), "--flavour", "ua2", "--password", "user", "--format", "mrr", path);
+
+            var report = XDocument.Parse(output).Descendants("validationReport").SingleOrDefault();
+            Assert.True(report is not null, "veraPDF did not validate the file: " + output + error);
+            Assert.True((int)report.Element("details")!.Attribute("passedRules")! > 0, output);
+            Assert.True((bool)report.Attribute("isCompliant")!, output);
+        });
+    }
+
+    private static RenderResult RenderReport(PdfEncryption encryption, params ConformanceProfile[] profiles)
+    {
+        var document = new PdfDocument
+        {
+            Title = "Confidential",
+            Language = "en",
+            Conformance = [.. profiles],
+            Sections =
+            [
+                new Section
+                {
+                    Content =
+                    [
+                        new Heading(1, "Confidential report"),
+                        new Paragraph("Only for the board."),
+                        new PageBreak(),
+                        new Paragraph("Second page"),
+                    ],
+                },
+            ],
+        };
+        var result = SmartPdfRenderer.Render(
+            document, new RenderOptions { DefaultFont = TestFonts.NotoSans, Encryption = encryption });
+
+        Assert.Empty(result.Diagnostics);
+        Assert.Equal(2, result.Layout.Pages.Count);
+        return result;
     }
 
     private static void AssertEncryption(string path, PdfPermissions permissions)

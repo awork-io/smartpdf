@@ -54,11 +54,9 @@ internal static partial class Preflight
             diagnostics.Add(Error("SPDF-UA-006", "/language", $"'{document.Language}' is not a language tag.", "Use a BCP 47 tag such as en-US."));
         }
 
-        if (document.Encrypt)
+        if (document.Encryption is not null)
         {
-            diagnostics.Add(pdfA != ConformanceProfile.None
-                ? Error("SPDF-A-001", "/encryption", $"{ProfileNames.Of(pdfA)} forbids encryption.", "Remove encryption or the PDF/A profile.")
-                : Error("SPDF-SEC-001", "/encryption", "Encryption is not supported yet.", "Remove encryption."));
+            CheckEncryption(pdfA, pdfUA, diagnostics);
         }
 
         if (pdfUA != ConformanceProfile.None)
@@ -73,6 +71,23 @@ internal static partial class Preflight
         FacturXPreflight.Check(document, profile, diagnostics);
 
         return diagnostics;
+    }
+
+    // Encrypted files are PDF 2.0, and PDF/UA-1 files must be PDF 1.7.
+    private static void CheckEncryption(ConformanceProfile pdfA, ConformanceProfile pdfUA, List<Diagnostic> diagnostics)
+    {
+        if (pdfA != ConformanceProfile.None)
+        {
+            diagnostics.Add(Error(
+                "SPDF-A-001", "/encryption", $"{ProfileNames.Of(pdfA)} forbids encryption.", "Remove encryption or the PDF/A profile."));
+        }
+
+        if (pdfUA == ConformanceProfile.PdfUA1)
+        {
+            diagnostics.Add(Error(
+                "SPDF-SEC-001", "/encryption", $"An encrypted file is PDF 2.0, which {ProfileNames.Of(pdfUA)} does not allow.",
+                "Use PdfUA2 instead, or remove encryption."));
+        }
     }
 
     // A file declares one part of each standard, and PDF 2.0 profiles exclude those based on PDF 1.7.

@@ -29,6 +29,9 @@ internal abstract record MeasuredBlock
     /// <summary>Whether the block, or its first content, asks for a new page.</summary>
     internal virtual bool BreaksBefore => BreakBefore;
 
+    /// <summary>Whether the block ends with a page break, so that what follows it starts a new page.</summary>
+    internal virtual bool BreaksAfter => false;
+
     /// <summary>Whether content after the first one asks for a new page.</summary>
     internal virtual bool HasBreakInside => false;
 

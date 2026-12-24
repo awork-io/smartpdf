@@ -31,8 +31,8 @@ internal sealed class DocumentBuilder
 
     internal DateTimeOffset? Modified { get; set; }
 
-    /// <summary>Gets or sets a request to encrypt the file. Not supported yet; preflight reports it.</summary>
-    internal bool Encrypt { get; set; }
+    /// <summary>Gets or sets the password encryption of the file, which makes it PDF 2.0.</summary>
+    internal PdfEncryption? Encryption { get; set; }
 
     /// <summary>Gets the root <c>/Document</c> element of the structure tree.</summary>
     internal StructureElement Structure { get; }
@@ -83,7 +83,8 @@ internal sealed class DocumentBuilder
 
     internal CosRevision Write(DocumentSettings settings)
     {
-        var writer = new CosWriter(settings.Pdf20 ? PdfVersion.Pdf20 : PdfVersion.Pdf17);
+        var transform = Encryption is null ? null : new CosEncryptionTransform(Encryption);
+        var writer = new CosWriter(settings.Pdf20 || transform is not null ? PdfVersion.Pdf20 : PdfVersion.Pdf17, transform);
         var catalog = writer.Reserve();
         var pageTree = writer.Reserve();
         CosIndirectReference[] pages = [.. _pages.Select(_ => writer.Reserve())];

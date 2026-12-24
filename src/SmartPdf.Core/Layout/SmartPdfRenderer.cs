@@ -11,6 +11,7 @@ public static class SmartPdfRenderer
     /// <param name="document">The document.</param>
     /// <param name="options">Host settings; the defaults have no default font and read no external resources.</param>
     /// <returns>The PDF, the diagnostics and the layout.</returns>
+    /// <exception cref="ArgumentException">The <see cref="RenderOptions.Encryption"/> seed is shorter than 32 bytes.</exception>
     public static RenderResult Render(PdfDocument document, RenderOptions? options = null)
     {
         ArgumentNullException.ThrowIfNull(document);
@@ -22,6 +23,7 @@ public static class SmartPdfRenderer
         diagnostics.AddRange(emitter.Problems);
 
         var profile = document.Conformance.Aggregate(ConformanceProfile.None, static (all, next) => all | next);
+        emitter.Document.Encryption = options.Encryption;
         var result = ConformanceRenderer.Render(emitter.Document, profile);
         diagnostics.AddRange(result.Diagnostics.Select(emitter.ToDocumentPath));
 
@@ -44,6 +46,7 @@ public static class SmartPdfRenderer
     /// <param name="json">The JSON form of a document.</param>
     /// <param name="options">Host settings; the defaults have no default font and read no external resources.</param>
     /// <returns>The PDF, the diagnostics and the layout.</returns>
+    /// <exception cref="ArgumentException">The <see cref="RenderOptions.Encryption"/> seed is shorter than 32 bytes.</exception>
     public static RenderResult RenderJson(string json, RenderOptions? options = null)
     {
         ArgumentNullException.ThrowIfNull(json);

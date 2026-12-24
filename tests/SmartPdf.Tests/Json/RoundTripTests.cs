@@ -73,6 +73,23 @@ public sealed class RoundTripTests
 
     [Fact]
     [Spec("API-001/R4")]
+    public void PageBreakAndFontWeight_RoundTrip()
+    {
+        const string Json = """{"title":"t","language":"en","sections":[{"content":[{"type":"pageBreak"},{"type":"paragraph","text":"x","style":{"weight":"Bold"}}]}]}""";
+
+        var document = SmartPdfJson.FromJson(Json);
+
+        Assert.Equal(new PageBreak(), document.Sections[0].Content[0]);
+        Assert.Equal(FontWeight.Bold, Assert.IsType<Paragraph>(document.Sections[0].Content[1]).Style!.Weight);
+        var written = SmartPdfJson.ToJson(document);
+        Assert.Contains("\"type\":\"pageBreak\"", written, StringComparison.Ordinal);
+        Assert.Contains("\"weight\":\"Bold\"", written, StringComparison.Ordinal);
+        Assert.Equal(document, SmartPdfJson.FromJson(written));
+        Assert.False(SmartPdfJson.TryFromJson(Json.Replace("\"Bold\"", "700", StringComparison.Ordinal), out _, out _));
+    }
+
+    [Fact]
+    [Spec("API-001/R4")]
     public void TypeDiscriminator_MayComeLast()
     {
         var content = SmartPdfJson.FromJson(

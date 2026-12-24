@@ -38,16 +38,36 @@ internal sealed class BlockMeasurer(PdfDocument document, RenderOptions options,
     internal DiagnosticBag Diagnostics => diagnostics;
 
     /// <summary>Measures sibling blocks; missing and unusable ones are left out.</summary>
-    internal List<MeasuredBlock> Blocks(NodeList<BlockNode>? nodes, string path, double width, double maxHeight, int depth)
+    internal List<MeasuredBlock> Blocks(NodeList<BlockNode>? nodes, string path, double width, double maxHeight, int depth) =>
+        Blocks(nodes, path, width, maxHeight, depth, out _);
+
+    /// <summary>
+    /// Measures sibling blocks. A page break becomes a break before the next block; <paramref name="breakAfter"/>
+    /// is set if there is none, so that the break applies to what follows the enclosing block.
+    /// </summary>
+    internal List<MeasuredBlock> Blocks(
+        NodeList<BlockNode>? nodes,
+        string path,
+        double width,
+        double maxHeight,
+        int depth,
+        out bool breakAfter)
     {
+        breakAfter = false;
+
         // C# callers can pass null where the types forbid it.
         nodes ??= [];
         var blocks = new List<MeasuredBlock>(nodes.Count);
         for (var i = 0; i < nodes.Count; i++)
         {
-            if (Block(nodes[i], string.Create(CultureInfo.InvariantCulture, $"{path}/{i}"), width, maxHeight, depth) is { } block)
+            if (nodes[i] is PageBreak)
             {
-                blocks.Add(block);
+                breakAfter = true;
+            }
+            else if (Block(nodes[i], string.Create(CultureInfo.InvariantCulture, $"{path}/{i}"), width, maxHeight, depth) is { } block)
+            {
+                blocks.Add(breakAfter ? block with { BreakBefore = true } : block);
+                breakAfter = false;
             }
         }
 
@@ -69,14 +89,7 @@ internal sealed class BlockMeasurer(PdfDocument document, RenderOptions options,
             Heading heading => Heading(heading, path, width),
             Paragraph paragraph => Text("paragraph", StructureRole.P, paragraph.Inlines, ParagraphStyle(paragraph, path), path, width),
             Row row => Row(row, path, width, maxHeight, depth),
-            Column column => new MeasuredStack
-            {
-                Path = path,
-                Kind = "column",
-                Width = width,
-                Gap = Size(column.Gap, path + "/gap"),
-                Children = Blocks(column.Children, path + "/children", width, maxHeight, depth + 1),
-            },
+            Column column => Column(column, path, width, maxHeight, depth),
             Box box => Box(box, path, width, maxHeight, depth),
             Spacer spacer => new MeasuredSpacer { Path = path, Kind = "spacer", Width = width, Size = Size(spacer.Size, path + "/size") },
             Divider divider => new MeasuredDivider
@@ -91,6 +104,9 @@ internal sealed class BlockMeasurer(PdfDocument document, RenderOptions options,
             Table table => new TableMeasurer(this, diagnostics).Table(table, path, width, maxHeight, depth),
             List list => new ListMeasurer(this, diagnostics).List(list, path, width, maxHeight, depth),
             TextField or CheckBox or Dropdown => new FieldMeasurer(this, diagnostics).Field(node, path, width),
+
+            // Blocks() handles page breaks. As a header, a footer or a row column there is nothing to break, so
+            // one falls through to nothing here.
             _ => null,
         };
 
@@ -153,7 +169,7 @@ internal sealed class BlockMeasurer(PdfDocument document, RenderOptions options,
     /// <summary>The font of a style; <see langword="null"/>, and reported, if there is none.</summary>
     internal TrueTypeFont? Font(ResolvedStyle style, string path)
     {
-        var font = style.Bold ? options.DefaultBoldFont ?? options.DefaultFont : options.DefaultFont;
+        var font = style.Weight == FontWeight.Bold ? options.DefaultBoldFont ?? options.DefaultFont : options.DefaultFont;
         if (style.FontFamily is { } family)
         {
             var named = resources.Font(family, out var error);
@@ -391,6 +407,21 @@ internal sealed class BlockMeasurer(PdfDocument document, RenderOptions options,
         spans.Add(new InlineSpan(text.Replace('\t', ' '), font, style, path, owners, isPageNumber));
     }
 
+    private MeasuredStack Column(Column column, string path, double width, double maxHeight, int depth)
+    {
+        var gap = Size(column.Gap, path + "/gap");
+        var children = Blocks(column.Children, path + "/children", width, maxHeight, depth + 1, out var breakAfter);
+        return new MeasuredStack
+        {
+            Path = path,
+            Kind = "column",
+            Width = width,
+            Gap = gap,
+            Children = children,
+            BreakAfter = breakAfter,
+        };
+    }
+
     private MeasuredStack Box(Box box, string path, double width, double maxHeight, int depth)
     {
         var style = box.Style;
@@ -402,6 +433,10 @@ internal sealed class BlockMeasurer(PdfDocument document, RenderOptions options,
         var outer = style?.Width is { } fixedWidth ? Size(fixedWidth, stylePath + "/width") + margin.Horizontal : width;
         var inner = outer - margin.Horizontal - inset.Horizontal;
         var height = style?.Height is { } fixedHeight ? Size(fixedHeight, stylePath + "/height") : (double?)null;
+
+        var children = Blocks(
+            box.Children, path + "/children", Math.Max(0, inner), Math.Max(0, maxHeight - margin.Vertical - inset.Vertical), depth + 1,
+            out var breakAfter);
 
         return new MeasuredStack
         {
@@ -417,8 +452,8 @@ internal sealed class BlockMeasurer(PdfDocument document, RenderOptions options,
                 style?.Border?.Color ?? default,
                 border,
                 style?.CornerRadius is { } radius ? Size(radius, stylePath + "/cornerRadius") : 0),
-            Children = Blocks(
-                box.Children, path + "/children", Math.Max(0, inner), Math.Max(0, maxHeight - margin.Vertical - inset.Vertical), depth + 1),
+            Children = children,
+            BreakAfter = breakAfter,
         };
     }
 
@@ -439,11 +474,14 @@ internal sealed class BlockMeasurer(PdfDocument document, RenderOptions options,
                 TextField { Width: { } fieldWidth } => Math.Min(Size(fieldWidth, childPath + "/width"), width),
                 Dropdown { Width: { } fieldWidth } => Math.Min(Size(fieldWidth, childPath + "/width"), width),
                 Spacer spacer => Size(spacer.Size, childPath + "/size"),
+                PageBreak => 0,
                 _ => null,
             };
         }
 
-        var shared = width - (gap * Math.Max(0, children.Count - 1)) - fixedWidths.Sum(static w => w ?? 0);
+        // A page break is not a column.
+        var columns = children.Count(static c => c is not PageBreak);
+        var shared = width - (gap * Math.Max(0, columns - 1)) - fixedWidths.Sum(static w => w ?? 0);
         var flexible = fixedWidths.Count(static w => w is null);
         var share = flexible == 0 ? 0 : Math.Max(0, shared / flexible);
 

@@ -1,3 +1,4 @@
+using SmartPdf.Core.Cos;
 using SmartPdf.Core.Fonts;
 using SmartPdf.Core.Model;
 using SmartPdf.Core.Text;
@@ -10,7 +11,10 @@ public sealed record RenderOptions
     /// <summary>The font for text that names no font family.</summary>
     public TrueTypeFont? DefaultFont { get; init; }
 
-    /// <summary>The font for headings and strong text that name no font family; <see cref="DefaultFont"/> if not set.</summary>
+    /// <summary>
+    /// The font for bold text that names no font family (headings, strong text and <see cref="FontWeight.Bold"/>);
+    /// <see cref="DefaultFont"/> if not set.
+    /// </summary>
     public TrueTypeFont? DefaultBoldFont { get; init; }
 
     /// <summary>Reads external resources. By default nothing is read.</summary>
@@ -18,4 +22,10 @@ public sealed record RenderOptions
 
     /// <summary>Turns text into glyphs. Defaults to <see cref="OpenTypeTextShaper"/> for kerning and ligatures.</summary>
     public ITextShaper TextShaper { get; init; } = new OpenTypeTextShaper();
+
+    /// <summary>
+    /// Password encryption of the file; none by default. The file is then PDF 2.0. It cannot be combined with a
+    /// PDF/A profile or with PDF/UA-1.
+    /// </summary>
+    public PdfEncryption? Encryption { get; init; }
 }

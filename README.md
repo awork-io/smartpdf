@@ -1,76 +1,137 @@
 # SmartPdf
 
-A **100% pure managed .NET** PDF creation library with an agent-friendly declarative AST, 1:1 JSON parity, and validator-driven coverage of modern PDF standards.
+**A 100% pure managed .NET PDF creation library — declarative AST, compact JSON parity, and validator-verified coverage of modern PDF & e-invoice standards.**
+
+- **Zero native dependencies:** Pure .NET BCL (no SkiaSharp, HarfBuzz, Chromium, PDFium, or QPDF at runtime). Works out of the box on Linux/Alpine, macOS, Windows, Docker scratch, **NativeAOT**, and **Blazor WebAssembly**.
+- **Permissive open source:** **Apache-2.0** licensed (engine, SVG, e-invoicing, signatures) with optional OFL default fonts. Zero AGPL or commercial revenue-threshold dependencies.
+- **Built for humans and AI agents:** Immutable C# `record` AST with `[...]` collection expressions, 1:1 compact JSON Schema parity, structured JSON Pointer diagnostics, and programmatic `LayoutReport` telemetry.
+- **Standards verified by real validators:** Continuously checked in CI against **7 independent external validators** (`veraPDF`, `Mustang`, `qpdf`, `hb-shape`, `pdfsig`, `pdftotext`, `mutool`).
+
+---
 
 ## Quick Start
 
-Reference `src/SmartPdf` (engine plus Noto Sans Regular and Bold). No font setup:
+### C# (Zero Config — Bundled Noto Sans Regular & Bold)
 
 ```csharp
 using SmartPdf;
+using SmartPdf.Core.Conformance;
 using SmartPdf.Core.Model;
 
-var doc = new PdfDocument { Title = "Hello", Language = "en", Sections = [new() { Content =
-    [new Heading(1, "Hello"), new Paragraph(["Made with ", new Strong("SmartPdf"), "."])] }] };
+var doc = new PdfDocument
+{
+    Title = "Hello SmartPdf",
+    Language = "en-US",
+    Conformance = [ConformanceProfile.PdfA2b, ConformanceProfile.PdfUA1],
+    Sections =
+    [
+        new Section
+        {
+            Content =
+            [
+                new Heading(1, "Hello SmartPdf"),
+                new Paragraph(["Pure managed .NET — ", new Strong("PDF/A-2b + PDF/UA-1"), " out of the box."]),
+            ],
+        },
+    ],
+};
+
 doc.Save("hello.pdf"); // or: var result = doc.Render(); result.WriteTo(stream);
 ```
 
-The same document as JSON, for `Pdf.RenderJson(json)`:
+### Compact JSON (Byte-Identical Output via `Pdf.RenderJson`)
 
 ```json
-{"title": "Hello", "language": "en", "sections": [{"content": [
-  {"type": "heading", "level": 1, "text": "Hello"},
-  {"type": "paragraph", "inlines": ["Made with ", {"type": "strong", "inlines": ["SmartPdf"]}, "."]}
-]}]}
-```
-
-For archival and accessible output, set `Conformance = [ConformanceProfile.PdfA2b, ConformanceProfile.PdfUA1]`
-(namespace `SmartPdf.Core.Conformance`). Problems with the document are returned in `Diagnostics`, not thrown.
-
-## E-Invoices
-
-Reference `src/SmartPdf.EInvoice` to turn a document into a ZUGFeRD / Factur-X or XRechnung invoice:
-
-```csharp
-using SmartPdf.EInvoice;
-
-var invoice = new EInvoice
 {
-    Profile = EInvoiceProfile.FacturXEN16931,
-    InvoiceNumber = "RE-1", IssueDate = new(2026, 12, 1), DueDate = new(2026, 12, 31), CurrencyCode = "EUR",
-    Seller = new() { Name = "Seller GmbH", VatId = "DE123456789", Address = new() { CountryCode = "DE", PostalCode = "20095", City = "Hamburg" } },
-    Buyer = new() { Name = "Buyer AG", Address = new() { CountryCode = "DE", PostalCode = "28195", City = "Bremen" } },
-    Lines = [new() { Id = "1", Name = "Consulting", Quantity = 3, UnitCode = "HUR", NetUnitPrice = 120, VatRate = 19 }],
-};
-
-doc.WithEInvoice(invoice).Save("invoice.pdf");   // hybrid PDF/A-3b with factur-x.xml
-var xml = CiiXmlWriter.Write(invoice);           // or only the XML: xml.Xml, xml.Diagnostics
+  "title": "Hello SmartPdf",
+  "language": "en-US",
+  "conformance": ["PdfA2b", "PdfUA1"],
+  "sections": [{
+    "content": [
+      { "type": "heading", "level": 1, "text": "Hello SmartPdf" },
+      { "type": "paragraph", "inlines": ["Pure managed .NET — ", { "type": "strong", "inlines": ["SmartPdf"] }, "."] }
+    ]
+  }]
+}
 ```
 
-The pages of `doc` are yours: they must show the same invoice as the data.
+> In JSON mode, external resource loading (`file` / `http`) is **denied by default** (`DenyAllResourceResolver`) so untrusted or agent-generated JSON cannot read local files or URLs.
 
-## Principles
+---
 
-- **Pure managed .NET (BCL only):** Zero native binaries (no SkiaSharp, HarfBuzz, libpng, or QPDF at runtime). NativeAOT-compatible, runs anywhere .NET runs.
-- **Permissive open source:** Apache-2.0 licensed. Zero AGPL or dual-licensed commercial runtime dependencies.
-- **Creation-first:** Optimized for generating clean, deterministic PDF 1.7 / 2.0 documents, with a low-level COS model kept clean enough to add a reader later.
-- **Declarative AST + JSON parity:** Immutable C# records + collection expressions (`[...]`) with an identical JSON Schema representation, structured diagnostics, and inspectable layout telemetry.
-- **Standards by default:** PDF/A-2b/3b/4 and PDF/UA-1/2 (tagged accessibility) are designed into the core architecture and verified continuously by external validators (`qpdf`, `veraPDF`, `pdftotext`, Arlington, Mustang).
+## Packages
+
+| Package | License | Purpose | AOT / WASM |
+|---|---|---|---|
+| **`SmartPdf`** | Apache-2.0 | Zero-config entry point (`doc.Save`, `doc.Render`, `Pdf.RenderJson`) bundling Core + Default Fonts | AOT + WASM |
+| **`SmartPdf.Core`** | Apache-2.0 | Pure BCL PDF engine: COS, TTF/CFF subsetting, OpenType/BiDi shaping, PNG/JPEG, layout, PDF/A, PDF/UA, AcroForms, AES-256 | AOT + WASM |
+| **`SmartPdf.Fonts.Default`** | Apache-2.0 + OFL-1.1 | Bundled Noto Sans Regular & Bold (`DefaultFonts`) | AOT + WASM |
+| **`SmartPdf.EInvoice`** | Apache-2.0 | ZUGFeRD 2.3 / Factur-X 1.0 (EN 16931) & XRechnung 3.0 UN/CEFACT CII XML + `doc.WithEInvoice(invoice)` | AOT + WASM |
+| **`SmartPdf.Svg`** | Apache-2.0 | Pure-C# SVG-to-vector PDF Form XObject importer (`SvgDocument.Parse` → `SvgPdfWriter.Write`) | AOT + WASM |
+| **`SmartPdf.Signatures`** | Apache-2.0 | PAdES B-B detached CMS digital signatures via incremental updates (`PdfSigner.Sign`) | AOT *(non-WASM)* |
+
+---
+
+## Feature & Standard Coverage
+
+| Area | Capabilities |
+|---|---|
+| **PDF Core** | PDF 1.7 & 2.0, deterministic byte output, Flate streams, placeholder patching, incremental updates, pure-C# AES-256 encryption (V=5 / R=6) |
+| **Archival & Accessibility** | **PDF/A-2b, PDF/A-3b, PDF/A-4**, **PDF/UA-1, PDF/UA-2** (automatic semantic `StructTreeRoot`, `ParentTree`, `BDC`/`EMC`, `/Artifact` headers/footers, CC0 sRGB ICC `OutputIntent`, XMP + extension schemas) |
+| **E-Invoicing** | **ZUGFeRD 2.3 / Factur-X 1.0** (`Minimum`, `BasicWL`, `Basic`, `EN16931`, `Extended`) & **XRechnung 3.0** CII XML, `/AF` embedded files, `fx:` XMP schema, Mustang-validated |
+| **Typography & Text** | Pure-C# TrueType (`glyf`) & CFF/OTF (`CIDFontType0`) parsing & subsetting, Type0/`Identity-H` + `ToUnicode` + `/ActualText`, OpenType `GDEF`/`GSUB`/`GPOS` (kerning, ligatures, mark attachment, contextual lookups), Unicode 18 UAX #14 line break, UAX #29 graphemes, UAX #9 BiDi (Hebrew & Arabic) |
+| **Layout & Rich Docs** | Immutable Fragment Tree, multi-pass pagination (`PageNumber`/`PageCount`, `KeepTogether`, `KeepWithNext`, `BreakBefore`, `PageBreak`), `Theme.Styles` + `FontWeight`, rounded cards/borders/opacity, multi-page `Table`s with repeating `HeaderRows` & `TH` scope, `List`s, clickable `Link`s, automatic `Outline` bookmarks |
+| **Forms, Images & Vector** | Accessible **AcroForms** (`TextField`, `CheckBox`, `Dropdown` with `/AP` appearance streams), pure-C# **JPEG** passthrough (EXIF, CMYK, ICC) & **PNG** (`/SMask` alpha, 16-bit, `tRNS`), pure-C# **SVG** vector Form XObjects |
+| **Digital Signatures** | **PAdES B-B** (`ETSI.CAdES.detached`, ESSCertIDv2, RSA & ECDSA, multi-signature incremental updates) |
+
+---
+
+## Built for AI Coding Agents
+
+- **Official Agent Skill:** Drop [`skills/smartpdf/`](skills/smartpdf/SKILL.md) into your project's `.agents/skills/` so Claude Code, Codex, Gemini/Antigravity, or Cursor immediately knows SmartPdf's AST, JSON shorthand, e-invoicing, and compliance rules.
+- **Published JSON Schema:** [`schema/smartpdf.schema.json`](schema/smartpdf.schema.json) (generated from C# records and drift-tested in CI).
+- **Actionable Diagnostics & Telemetry:** `doc.Render()` never throws on document errors — it returns `Diagnostics` with exact JSON Pointer paths (`/sections/0/content/2`) and `FixHint`s, plus `LayoutReport` bounding boxes and overflow flags so agents can self-correct in one turn.
+
+---
+
+## Validator-Driven Quality
+
+Every spec requirement in [`docs/specs/`](docs/specs/STATUS.md) is linked to tests via `[Spec("AREA-NNN/Rn")]` and verified in Docker against pinned external validators (test-only, never runtime dependencies):
+
+| Validator | What it proves |
+|---|---|
+| **`veraPDF 1.30.4`** | 0 failed rules for PDF/A-2b, PDF/A-3b, PDF/A-4, PDF/UA-1, PDF/UA-2 (including negative preflight tests) |
+| **`Mustang 2.27.0`** | Full ZUGFeRD / Factur-X EN 16931 & XRechnung 3.0 validation (PDF/A-3b + XMP + XSD + Schematron) |
+| **`qpdf`** | Structural validity (exit 0, 0 warnings), AES-256 `--decrypt` & `--show-encryption`, `/AF` extraction |
+| **`hb-shape 8.3.0`** | Exact glyph ID, advance, offset, and cluster parity across Latin, Greek, Cyrillic, Hebrew, and Arabic |
+| **`pdfsig` (Poppler)** | Cryptographic PAdES B-B signature & tamper-detection validation |
+| **`pdftotext` & `mutool`** | Verbatim Unicode extraction (`ToUnicode` + `/ActualText`) and visual pixel verification |
+
+---
+
+## Development & Verification
+
+```bash
+# Build & run fast unit + architecture + traceability tests
+dotnet build SmartPdf.slnx --configuration Release
+dotnet test tests/SmartPdf.Tests/SmartPdf.Tests.csproj --configuration Release --no-build
+
+# Run full external validator conformance suite in pinned Docker image
+docker build -t smartpdf-validators -f tools/validators/Dockerfile .
+docker run --rm -v "$(pwd):/workspace" smartpdf-validators \
+  dotnet test tests/SmartPdf.Conformance/SmartPdf.Conformance.csproj --configuration Release
+```
 
 ## Documentation
 
-- [TODO.md](TODO.md) — Living progress log, active milestone queue, and agent handoff notes.
-- [AGENTS.md](AGENTS.md) — Rules, commands, and workflow for contributors and AI coding agents.
-- [Architecture](docs/architecture.md) — Single-core layered design, namespace DAG, and rendering pipeline.
-- [API Design](docs/api-design.md) — Declarative AST conventions, styling, JSON parity, diagnostics, and layout telemetry.
-- [Testing & Validators](docs/testing-and-validators.md) — Spec-driven development, `[Spec]` traceability, and the 4-gate validator harness.
-- [Roadmap](docs/roadmap.md) — Vertical milestones (M0–M7) and explicit non-goals.
-- [Specifications](docs/specs/README.md) — Requirement IDs, spec format, and traceability matrix.
+- [TODO.md](TODO.md) — Milestone history, active queue, and handoff notes
+- [AGENTS.md](AGENTS.md) — Contributor & AI agent invariants and Definition of Done
+- [Architecture](docs/architecture.md) — Single-core namespace DAG and rendering pipeline
+- [API Design](docs/api-design.md) — Declarative AST, styling, JSON parity, diagnostics, and telemetry
+- [Testing & Validators](docs/testing-and-validators.md) — Spec traceability and 4-gate validator harness
+- [Specifications](docs/specs/STATUS.md) — Requirement-by-requirement traceability matrix
+- [Agent Skill](skills/smartpdf/SKILL.md) — Ready-to-use skill for coding agents
 
-## Quick Commands
+## License
 
-```bash
-dotnet build SmartPdf.slnx
-dotnet test tests/SmartPdf.Tests/SmartPdf.Tests.csproj
-dotnet test tests/SmartPdf.Conformance/SmartPdf.Conformance.csproj
-```
+Licensed under the [Apache License, Version 2.0](LICENSE). Bundled third-party data (CC0 sRGB ICC profile, Unicode UCD tables, and OFL fonts in `SmartPdf.Fonts.Default`) is attributed in [NOTICE](NOTICE).

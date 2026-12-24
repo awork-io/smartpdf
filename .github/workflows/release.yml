@@ -1,0 +1,81 @@
+name: Release NuGet Packages
+
+on:
+  push:
+    tags:
+      - "v*.*.*"
+  workflow_dispatch:
+    inputs:
+      version:
+        description: "Package version to pack and publish (e.g. 0.1.0-preview.1)"
+        required: true
+        type: string
+
+permissions:
+  contents: write
+
+jobs:
+  verify:
+    uses: ./.github/workflows/ci.yml
+
+  pack-and-publish:
+    needs: verify
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: actions/setup-dotnet@v4
+        with:
+          dotnet-version: "10.0.x"
+
+      - name: Resolve version
+        id: ver
+        shell: bash
+        run: |
+          if [ "${{ github.event_name }}" = "workflow_dispatch" ]; then
+            echo "version=${{ inputs.version }}" >> "$GITHUB_OUTPUT"
+          else
+            echo "version=${GITHUB_REF_NAME#v}" >> "$GITHUB_OUTPUT"
+          fi
+
+      - name: Pack all NuGet packages
+        run: |
+          mkdir -p artifacts/nuget
+          for proj in \
+            src/SmartPdf.Core/SmartPdf.Core.csproj \
+            src/SmartPdf.Fonts.Default/SmartPdf.Fonts.Default.csproj \
+            src/SmartPdf/SmartPdf.csproj \
+            src/SmartPdf.EInvoice/SmartPdf.EInvoice.csproj \
+            src/SmartPdf.Svg/SmartPdf.Svg.csproj \
+            src/SmartPdf.Signatures/SmartPdf.Signatures.csproj
+          do
+            dotnet pack "$proj" \
+              --configuration Release \
+              -p:Version="${{ steps.ver.outputs.version }}" \
+              -p:IncludeSymbols=true \
+              -p:SymbolPackageFormat=snupkg \
+              --output artifacts/nuget
+          done
+          ls -lh artifacts/nuget
+
+      - name: Push to NuGet.org
+        env:
+          NUGET_API_KEY: ${{ secrets.NUGET_API_KEY }}
+        run: |
+          if [ -z "$NUGET_API_KEY" ]; then
+            echo "::error::NUGET_API_KEY secret is not configured."
+            exit 1
+          fi
+          dotnet nuget push "artifacts/nuget/*.nupkg" \
+            --api-key "$NUGET_API_KEY" \
+            --source https://api.nuget.org/v3/index.json \
+            --skip-duplicate
+
+      - name: Create GitHub Release
+        env:
+          GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+        run: |
+          TAG="v${{ steps.ver.outputs.version }}"
+          gh release create "$TAG" artifacts/nuget/*.nupkg artifacts/nuget/*.snupkg \
+            --title "SmartPdf $TAG" \
+            --generate-notes

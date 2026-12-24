@@ -1,0 +1,106 @@
+# SmartPdf — Feature Recipes
+
+## 1. ZUGFeRD 2.3 / Factur-X EN 16931 & XRechnung 3.0 (`SmartPdf.EInvoice`)
+
+```csharp
+using SmartPdf;
+using SmartPdf.Core.Model;
+using SmartPdf.EInvoice;
+
+var invoice = new SmartPdf.EInvoice.EInvoice
+{
+    Profile = EInvoiceProfile.FacturXEN16931, // or EInvoiceProfile.XRechnung30
+    InvoiceNumber = "INV-2026-0042",
+    IssueDate = new DateOnly(2026, 12, 18),
+    DueDate = new DateOnly(2027, 1, 15),
+    CurrencyCode = "EUR",
+    BuyerReference = "04011000-12345-67", // Leitweg-ID (required for XRechnung)
+    Seller = new EInvoiceParty
+    {
+        Name = "Nordlicht Studio GmbH",
+        VatId = "DE318442907",
+        ElectronicAddress = "billing@nordlicht.example",
+        ElectronicAddressScheme = "EM",
+        Contact = new EInvoiceContact { Name = "Accounting", Telephone = "+49 40 123456", Email = "billing@nordlicht.example" },
+        Address = new EInvoiceAddress { Street = "Speicherstadt 12", PostalCode = "20457", City = "Hamburg", CountryCode = "DE" },
+    },
+    Buyer = new EInvoiceParty
+    {
+        Name = "Aurora Logistics AG",
+        ElectronicAddress = "ap@aurora.example",
+        ElectronicAddressScheme = "EM",
+        Address = new EInvoiceAddress { Street = "Hafenstraße 48", PostalCode = "28217", City = "Bremen", CountryCode = "DE" },
+    },
+    PaymentMeans = new EInvoicePaymentMeans { Iban = "DE89370400440532013000", Bic = "COBADEFFXXX" },
+    Lines =
+    [
+        new EInvoiceLine { Id = "1", Name = "Discovery workshop", Quantity = 2, UnitCode = "DAY", NetUnitPrice = 1450m, VatRate = 19m },
+    ],
+};
+
+// Attaches factur-x.xml, sets PdfA3b + FacturXMetadata automatically:
+var hybridDoc = visualDoc.WithEInvoice(invoice);
+hybridDoc.Save("invoice-facturx.pdf");
+
+// Or standalone XRechnung 3.0 XML:
+var xmlResult = CiiXmlWriter.Write(invoice with { Profile = EInvoiceProfile.XRechnung30 });
+```
+
+## 2. Accessible AcroForms (PDF/A-2b + PDF/UA-1)
+
+```csharp
+Content =
+[
+    new TextField("customer_name") { Label = "Full name", Placeholder = "Jane Doe", Required = true, Width = 240 },
+    new CheckBox("accept_terms") { Label = "I accept the terms", Checked = true },
+    new Dropdown("country") { Label = "Country", Options = ["Germany", "Austria", "Switzerland"], Selected = "Germany", Width = 200 },
+]
+```
+
+## 3. AES-256 PDF 2.0 Encryption (Pure Managed, Blazor WASM Safe)
+
+```csharp
+using System.Security.Cryptography;
+using SmartPdf.Core.Cos;
+using SmartPdf.Core.Layout;
+
+var options = new RenderOptions
+{
+    Encryption = new PdfEncryption
+    {
+        Seed = RandomNumberGenerator.GetBytes(32),
+        UserPassword = "open-password",
+        OwnerPassword = "owner-password",
+        Permissions = PdfPermissions.Print | PdfPermissions.Copy,
+    },
+};
+doc.Save("encrypted.pdf", options);
+```
+
+## 4. PAdES B-B Digital Signatures (`SmartPdf.Signatures`)
+
+```csharp
+using System.Security.Cryptography.X509Certificates;
+using SmartPdf.Signatures;
+
+var rendered = doc.Render();
+var signed = PdfSigner.Sign(
+    rendered.Revision!,
+    certificate,
+    new SignatureOptions
+    {
+        SigningTime = DateTimeOffset.UtcNow,
+        Reason = "Approved",
+        Location = "Hamburg",
+    });
+File.WriteAllBytes("signed.pdf", signed.Bytes.ToArray());
+```
+
+## 5. Pure C# SVG Vector Import (`SmartPdf.Svg`)
+
+```csharp
+using SmartPdf.Svg;
+
+var parsed = SvgDocument.Parse(svgXml); // inspect parsed.Diagnostics for any dropped features
+// Emit crisp vector Form XObject via SvgPdfWriter.Write(writer, parsed.Graphic)
+```

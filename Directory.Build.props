@@ -11,7 +11,7 @@
 
     <Authors>SmartPdf Contributors</Authors>
     <PackageLicenseExpression>Apache-2.0</PackageLicenseExpression>
-    <RepositoryUrl>https://github.com/nilzzzzzz/smartpdf</RepositoryUrl>
+    <RepositoryUrl>https://github.com/awork-io/smartpdf</RepositoryUrl>
     <RepositoryType>git</RepositoryType>
   </PropertyGroup>
 </Project>

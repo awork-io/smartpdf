@@ -28,7 +28,7 @@ internal static class StyleResolver
             5 => (11, theme?.Heading5),
             _ => (10, theme?.Heading6),
         };
-        var style = Apply(new ResolvedStyle { Bold = true }, theme?.Text, "/theme/text", diagnostics) with { FontSize = Length.Pt(size) };
+        var style = Apply(new ResolvedStyle { Weight = FontWeight.Bold }, theme?.Text, "/theme/text", diagnostics) with { FontSize = Length.Pt(size) };
         style = Apply(style, themed, $"/theme/heading{level}", diagnostics);
         style = Inherit(style, inherited, diagnostics);
         style = Named(style, theme, heading.StyleName, path, diagnostics);
@@ -50,7 +50,7 @@ internal static class StyleResolver
     }
 
     internal static ResolvedStyle Strong(ResolvedStyle inherited, Theme? theme, DiagnosticBag diagnostics) =>
-        Apply(inherited with { Bold = true }, theme?.Strong, "/theme/strong", diagnostics);
+        Apply(inherited with { Weight = FontWeight.Bold }, theme?.Strong, "/theme/strong", diagnostics);
 
     /// <summary>Applies the style that the node at <paramref name="path"/> names, if it names one.</summary>
     internal static ResolvedStyle Named(ResolvedStyle inherited, Theme? theme, string? name, string path, DiagnosticBag diagnostics)
@@ -123,7 +123,12 @@ internal static class StyleResolver
             }
         }
 
-        return style with { Color = layer.Color ?? style.Color, Align = layer.Align ?? style.Align };
+        return style with
+        {
+            Weight = layer.Weight ?? style.Weight,
+            Color = layer.Color ?? style.Color,
+            Align = layer.Align ?? style.Align,
+        };
     }
 
     // The styles of enclosing tables and lists, outermost first.

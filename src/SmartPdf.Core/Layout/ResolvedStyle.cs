@@ -8,6 +8,9 @@ public sealed record ResolvedStyle
     /// <summary>The resource name of the font, or <see langword="null"/> for the default font.</summary>
     public string? FontFamily { get; init; }
 
+    /// <summary>Whether text without a font family uses the bold default font.</summary>
+    public FontWeight Weight { get; init; }
+
     /// <summary>Font size.</summary>
     public Length FontSize { get; init; } = Length.Pt(12);
 
@@ -22,9 +25,6 @@ public sealed record ResolvedStyle
 
     /// <summary>Horizontal alignment.</summary>
     public TextAlign Align { get; init; }
-
-    // Headings and strong text: without a font family they use the bold default font.
-    internal bool Bold { get; init; }
 
     // Where the font family was set, for diagnostics.
     internal string? FontFamilyPath { get; init; }

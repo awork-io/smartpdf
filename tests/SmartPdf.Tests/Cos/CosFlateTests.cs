@@ -67,6 +67,24 @@ public sealed partial class CosFlateTests
 
     [Fact]
     [Spec("COS-001/R4")]
+    public void EmptyFlateStream_IsStillAZlibStream()
+    {
+        var (dictionary, body) = WriteStream(new CosStream(ReadOnlyMemory<byte>.Empty, CosStreamCompression.Flate));
+
+        Assert.Equal("<< /Filter /FlateDecode /Length 8 >>", dictionary);
+        // Header 78 9C, an empty final block, Adler-32 = 1. ZLibStream also reads zero bytes without complaint.
+        Assert.Equal([0x78, 0x9C, 0x03, 0x00, 0x00, 0x00, 0x00, 0x01], body);
+        using var inflated = new MemoryStream();
+        using (var zlib = new ZLibStream(new MemoryStream(body), CompressionMode.Decompress))
+        {
+            zlib.CopyTo(inflated);
+        }
+
+        Assert.Empty(inflated.ToArray());
+    }
+
+    [Fact]
+    [Spec("COS-001/R4")]
     public void Flate_RejectsDataThatAlreadyHasAFilter()
     {
         var stream = new CosStream("abc"u8.ToArray(), CosStreamCompression.Flate);

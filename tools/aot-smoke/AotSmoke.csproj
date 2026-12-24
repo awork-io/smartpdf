@@ -1,0 +1,26 @@
+<Project Sdk="Microsoft.NET.Sdk">
+  <!--
+    NativeAOT smoke test. Not part of SmartPdf.slnx, so that regular builds stay fast; CI publishes and runs it:
+    dotnet publish tools/aot-smoke/AotSmoke.csproj -c Release -o artifacts/aot-smoke && artifacts/aot-smoke/AotSmoke
+  -->
+  <PropertyGroup>
+    <OutputType>Exe</OutputType>
+    <IsPackable>false</IsPackable>
+    <PublishAot>true</PublishAot>
+    <!-- Report every trim and AOT warning on its own, not one per assembly. -->
+    <TrimmerSingleWarn>false</TrimmerSingleWarn>
+  </PropertyGroup>
+  <ItemGroup>
+    <ProjectReference Include="..\..\src\SmartPdf\SmartPdf.csproj" />
+    <ProjectReference Include="..\..\src\SmartPdf.EInvoice\SmartPdf.EInvoice.csproj" />
+    <ProjectReference Include="..\..\src\SmartPdf.Svg\SmartPdf.Svg.csproj" />
+  </ItemGroup>
+  <ItemGroup>
+    <!-- Compile whole libraries ahead of time, not only what this program calls. -->
+    <TrimmerRootAssembly Include="SmartPdf" />
+    <TrimmerRootAssembly Include="SmartPdf.Core" />
+    <TrimmerRootAssembly Include="SmartPdf.EInvoice" />
+    <TrimmerRootAssembly Include="SmartPdf.Fonts.Default" />
+    <TrimmerRootAssembly Include="SmartPdf.Svg" />
+  </ItemGroup>
+</Project>

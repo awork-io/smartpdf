@@ -18,12 +18,17 @@ internal sealed record MeasuredStack : MeasuredBlock
 
     internal StructureTag? Tag { get; init; }
 
+    /// <summary>A page break follows the last child.</summary>
+    internal bool BreakAfter { get; init; }
+
     internal override double Height => Margin.Vertical + (FixedHeight ?? (Padding.Vertical + ContentHeight));
 
     internal override bool BreaksBefore => BreakBefore || (FixedHeight is null && Children.Count > 0 && Children[0].BreaksBefore);
 
+    internal override bool BreaksAfter => FixedHeight is null && (BreakAfter || (Children.Count > 0 && Children[^1].BreaksAfter));
+
     internal override bool HasBreakInside => FixedHeight is null
-        && Children.Select(static (child, i) => child.HasBreakInside || (i > 0 && child.BreaksBefore)).Any(static b => b);
+        && Enumerable.Range(0, Children.Count).Any(i => Children[i].HasBreakInside || (i > 0 && StartsPage(i)));
 
     private double ContentHeight => Children.Sum(static c => c.Height) + (Gap * Math.Max(0, Children.Count - 1));
 
@@ -68,7 +73,7 @@ internal sealed record MeasuredStack : MeasuredBlock
         {
             var child = Children[i];
             var gap = placed.Count > 0 ? Gap : 0;
-            if (child.BreaksBefore && placed.Count > 0)
+            if (placed.Count > 0 && StartsPage(i))
             {
                 rest.Add(child with { Reason = BreakReason.BreakBefore });
                 rest.AddRange(Children.Skip(i + 1));
@@ -110,6 +115,9 @@ internal sealed record MeasuredStack : MeasuredBlock
 
         return placed.Count == 0 && rest.Count > 0 ? new MeasuredSplit(First: null, this) : Result(placed, rest);
     }
+
+    // Whether the child at this position asks for a new page, itself or through the block before it.
+    private bool StartsPage(int i) => Children[i].BreaksBefore || (i > 0 && Children[i - 1].BreaksAfter);
 
     // Takes blocks that must stay with the next one along to the next page. False: the whole stack has to move.
     private static bool MoveKeptBlocks(List<MeasuredBlock> placed, List<MeasuredBlock> rest, bool force)

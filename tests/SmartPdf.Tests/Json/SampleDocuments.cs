@@ -11,6 +11,7 @@ internal static class SampleDocuments
         var style = new TextStyle
         {
             FontFamily = "body",
+            Weight = FontWeight.Bold,
             FontSize = Length.Pt(11),
             Color = Color.Rgba(1, 2, 3, 4),
             LineHeight = 1.4,
@@ -144,6 +145,7 @@ internal static class SampleDocuments
                                 HeaderText = style,
                             },
                         },
+                        new PageBreak(),
                         new List([new ListItem("item")])
                         {
                             Ordered = true,
