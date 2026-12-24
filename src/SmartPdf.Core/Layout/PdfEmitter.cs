@@ -1,0 +1,276 @@
+using System.Globalization;
+using SmartPdf.Core.Content;
+using SmartPdf.Core.Diagnostics;
+using SmartPdf.Core.Document;
+using SmartPdf.Core.Model;
+
+namespace SmartPdf.Core.Layout;
+
+/// <summary>Writes the fragment tree into pages and the structure tree.</summary>
+internal sealed class PdfEmitter
+{
+    // Elements by the path of their node, so that a node split across pages stays one element.
+    private readonly Dictionary<string, StructureElement> _elements = new(StringComparer.Ordinal);
+    private readonly Dictionary<StructureElement, string> _elementPaths = [];
+
+    // The paths preflight uses for painted content, mapped to document paths.
+    private readonly Dictionary<string, string> _contentPaths = new(StringComparer.Ordinal);
+    private readonly List<(DocumentPage Page, int Index, string Path)> _painted = [];
+
+    private PdfEmitter(DocumentBuilder document) => Document = document;
+
+    internal DocumentBuilder Document { get; }
+
+    internal static PdfEmitter Emit(PdfDocument source, DocumentFragment layout)
+    {
+        var emitter = new PdfEmitter(new DocumentBuilder { Title = source.Title, Language = source.Language, Author = source.Author });
+        foreach (var page in layout.Pages)
+        {
+            var target = emitter.Document.AddPage(page.Width, page.Height);
+            foreach (var fragment in page.Header)
+            {
+                emitter.Paint(target, fragment, artifact: true);
+            }
+
+            foreach (var fragment in page.Body)
+            {
+                emitter.Paint(target, fragment, artifact: false);
+            }
+
+            foreach (var fragment in page.Footer)
+            {
+                emitter.Paint(target, fragment, artifact: true);
+            }
+        }
+
+        emitter.MapPaths();
+        return emitter;
+    }
+
+    /// <summary>Replaces the internal path of a preflight diagnostic with the path of the node in the document.</summary>
+    internal Diagnostic ToDocumentPath(Diagnostic diagnostic) => _contentPaths.TryGetValue(diagnostic.Path, out var path)
+        ? diagnostic with { Path = path }
+        : diagnostic;
+
+    internal void ReportMissingGlyphs(DiagnosticBag diagnostics)
+    {
+        foreach (var (page, index, path) in _painted)
+        {
+            if (page.Painted[index].Run is { } run && run.Glyphs.Any(static g => g.GlyphId == 0))
+            {
+                diagnostics.Warning("SPDF-FNT-005", path, "The font has no glyph for some characters.", "Use a font that covers them.");
+            }
+        }
+    }
+
+    private static ContentColor ToContent(Color color) => ContentColor.Rgb(color.R / 255.0, color.G / 255.0, color.B / 255.0);
+
+    // Painted inside q/Q if the color is translucent, so that the opacity does not leak.
+    private static void WithColor(DocumentPage page, Color color, bool stroke, Action paint)
+    {
+        if (color.A < byte.MaxValue)
+        {
+            page.Content.SaveState();
+            page.Content.SetOpacity(color.A / 255.0, color.A / 255.0);
+        }
+
+        if (stroke)
+        {
+            page.Content.SetStrokeColor(ToContent(color));
+        }
+        else
+        {
+            page.Content.SetFillColor(ToContent(color));
+        }
+
+        paint();
+        if (color.A < byte.MaxValue)
+        {
+            page.Content.RestoreState();
+        }
+    }
+
+    private static void Artifact(DocumentPage page, Action paint)
+    {
+        page.BeginArtifact();
+        paint();
+        page.End();
+    }
+
+    private void Paint(DocumentPage page, Fragment fragment, bool artifact)
+    {
+        var before = page.Painted.Count;
+        switch (fragment)
+        {
+            case BoxFragment box:
+                Decorate(page, box);
+                Record(page, before, box.NodePath);
+                foreach (var child in box.Children)
+                {
+                    Paint(page, child, artifact);
+                }
+
+                break;
+            case TextFragment text:
+                Text(page, text, artifact);
+                break;
+            case ImageFragment image:
+                Image(page, image, artifact);
+                Record(page, before, image.NodePath);
+                break;
+            case DividerFragment divider:
+                var bounds = divider.Bounds;
+                if (bounds.Width > 0 && bounds.Height > 0)
+                {
+                    Artifact(page, () => WithColor(
+                        page, divider.Color, stroke: false,
+                        () => page.FillRectangle(bounds.X, page.Height - bounds.Y - bounds.Height, bounds.Width, bounds.Height)));
+                }
+
+                Record(page, before, divider.NodePath);
+                break;
+        }
+    }
+
+    private static void Decorate(DocumentPage page, BoxFragment box)
+    {
+        var (bounds, decoration) = (box.Bounds, box.Decoration);
+        if (bounds.Width <= 0 || bounds.Height <= 0)
+        {
+            return;
+        }
+
+        var y = page.Height - bounds.Y - bounds.Height;
+        if (decoration.Background is { A: > 0 } background)
+        {
+            Artifact(page, () => WithColor(
+                page, background, stroke: false,
+                () => page.Content.DrawRoundedRectangle(bounds.X, y, bounds.Width, bounds.Height, decoration.CornerRadius, PathPaint.Fill)));
+        }
+
+        // A stroke is centred on its path, so the path is inset by half the width.
+        var width = Math.Min(decoration.BorderWidth, Math.Min(bounds.Width, bounds.Height));
+        if (width > 0 && decoration.BorderColor.A > 0)
+        {
+            Artifact(page, () => WithColor(page, decoration.BorderColor, stroke: true, () =>
+            {
+                page.Content.SetLineWidth(width);
+                page.Content.DrawRoundedRectangle(
+                    bounds.X + (width / 2), y + (width / 2), bounds.Width - width, bounds.Height - width,
+                    Math.Max(0, decoration.CornerRadius - (width / 2)), PathPaint.Stroke);
+            }));
+        }
+    }
+
+    private void Image(DocumentPage page, ImageFragment image, bool artifact)
+    {
+        var bounds = image.Bounds;
+        if (bounds.Width <= 0 || bounds.Height <= 0)
+        {
+            return;
+        }
+
+        if (artifact || image.AlternateText is null)
+        {
+            page.BeginArtifact();
+        }
+        else
+        {
+            page.BeginElement(Element(image.NodePath, StructureRole.Figure, Document.Structure, image.AlternateText));
+        }
+
+        page.DrawImage(image.Image, bounds.X, page.Height - bounds.Y - bounds.Height, bounds.Width, bounds.Height);
+        page.End();
+    }
+
+    private void Text(DocumentPage page, TextFragment text, bool artifact)
+    {
+        StructureElement? open = null;
+        var inArtifact = false;
+        foreach (var span in text.Lines.SelectMany(static l => l.Spans))
+        {
+            if (artifact)
+            {
+                if (!inArtifact)
+                {
+                    page.BeginArtifact();
+                    inArtifact = true;
+                }
+            }
+            else
+            {
+                var element = Element(text.NodePath, text.Role, Document.Structure);
+                foreach (var owner in span.Source.Owners)
+                {
+                    element = Element(owner, StructureRole.Span, element);
+                }
+
+                // Consecutive text of one element shares one marked content sequence.
+                if (element != open)
+                {
+                    if (open is not null)
+                    {
+                        page.End();
+                    }
+
+                    page.BeginElement(element);
+                    open = element;
+                }
+            }
+
+            var before = page.Painted.Count;
+            WithColor(page, span.Color, stroke: false, () => page.ShowText(span.Run, span.FontSize, span.X, page.Height - span.Baseline));
+            Record(page, before, span.Source.Path);
+        }
+
+        if (open is not null || inArtifact)
+        {
+            page.End();
+        }
+    }
+
+    private StructureElement Element(string path, StructureRole role, StructureElement parent, string? alternateText = null)
+    {
+        if (!_elements.TryGetValue(path, out var element))
+        {
+            element = parent.Add(role, alternateText);
+            _elements.Add(path, element);
+            _elementPaths.Add(element, path);
+        }
+
+        return element;
+    }
+
+    private void Record(DocumentPage page, int before, string path)
+    {
+        for (var i = before; i < page.Painted.Count; i++)
+        {
+            _painted.Add((page, i, path));
+        }
+    }
+
+    private void MapPaths()
+    {
+        foreach (var (page, index, path) in _painted)
+        {
+            _contentPaths[string.Create(CultureInfo.InvariantCulture, $"/pages/{page.Index}/content/{index}")] = path;
+        }
+
+        Map(Document.Structure, "/structure");
+
+        // Follows the numbering of preflight: child elements only, in order.
+        void Map(StructureElement element, string structurePath)
+        {
+            if (_elementPaths.TryGetValue(element, out var path))
+            {
+                _contentPaths[structurePath] = path;
+            }
+
+            var index = 0;
+            foreach (var child in element.Kids.OfType<StructureElement>())
+            {
+                Map(child, string.Create(CultureInfo.InvariantCulture, $"{structurePath}/{index++}"));
+            }
+        }
+    }
+}

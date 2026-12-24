@@ -1,0 +1,37 @@
+namespace SmartPdf.Core.Layout;
+
+/// <summary>Describes a fragment tree for the caller.</summary>
+internal static class LayoutReportBuilder
+{
+    internal static LayoutReport Build(DocumentFragment document) => new()
+    {
+        Pages =
+        [
+            .. document.Pages.Select(static (page, i) => new LayoutPage
+            {
+                Number = i + 1,
+                SectionIndex = page.SectionIndex,
+                Width = page.Width,
+                Height = page.Height,
+                Boxes = [.. page.Header.Concat(page.Body).Concat(page.Footer).SelectMany(Boxes)],
+            }),
+        ],
+    };
+
+    private static IEnumerable<LayoutBox> Boxes(Fragment fragment)
+    {
+        var text = fragment as TextFragment;
+        var box = new LayoutBox
+        {
+            NodePath = fragment.NodePath,
+            Kind = fragment.Kind,
+            Bounds = fragment.Bounds,
+            BreakReason = fragment.BreakReason,
+            Overflow = fragment.Overflow,
+            Text = text is null ? null : string.Join('\n', text.Lines.Select(static l => l.Text)),
+            Style = text?.Style,
+            Font = text?.Font,
+        };
+        return fragment is BoxFragment container ? container.Children.SelectMany(Boxes).Prepend(box) : [box];
+    }
+}

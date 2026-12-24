@@ -16,8 +16,8 @@ public sealed class ArchitectureTests
         ["SmartPdf.Core.Content"] = 2,
         ["SmartPdf.Core.Document"] = 3,
         ["SmartPdf.Core.Conformance"] = 4,
-        ["SmartPdf.Core.Layout"] = 5,
-        ["SmartPdf.Core.Model"] = 6,
+        ["SmartPdf.Core.Model"] = 5,
+        ["SmartPdf.Core.Layout"] = 6,
         ["SmartPdf.Core.Json"] = 6,
     };
 

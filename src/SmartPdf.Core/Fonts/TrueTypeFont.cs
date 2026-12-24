@@ -12,6 +12,7 @@ public sealed class TrueTypeFont
     private readonly GlyphTable _glyphs;
     private readonly ReadOnlyMemory<byte> _horizontalMetrics;
     private readonly int _metricCount;
+    private readonly Lazy<OpenTypeLayoutTables> _layoutTables;
 
     private TrueTypeFont(ReadOnlyMemory<byte> data)
     {
@@ -73,6 +74,7 @@ public sealed class TrueTypeFont
         var names = _directory.TryGet("name", out var name) ? name : default;
         PostScriptName = NameTable.Read(names, 6);
         FamilyName = NameTable.Read(names, 1);
+        _layoutTables = new Lazy<OpenTypeLayoutTables>(() => OpenTypeLayoutTables.Parse(_directory));
     }
 
     /// <summary>Gets the design units per em square.</summary>
@@ -183,6 +185,9 @@ public sealed class TrueTypeFont
             ? default
             : new FontBoundingBox(FontData.Int16(data, 2), FontData.Int16(data, 4), FontData.Int16(data, 6), FontData.Int16(data, 8));
     }
+
+    /// <summary>Gets the optional OpenType layout tables, parsed on first use.</summary>
+    internal OpenTypeLayoutTables LayoutTables => _layoutTables.Value;
 
     internal ReadOnlyMemory<byte> GetGlyphData(ushort glyphId)
     {

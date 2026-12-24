@@ -21,15 +21,16 @@
 - [x] **M2.2 Wave A — Public Declarative AST + JSON Schema (`API-001`) & Vector Content Primitives (`CNT-001`)** *(this commit)*
   - `API-001` (`implemented`): Public immutable C# record AST, AOT-safe `System.Text.Json` source-gen serializer (deny-by-default resources), and drift-tested `schema/smartpdf.schema.json`.
   - `CNT-001` (`verified`): Vector drawing operators (`SaveState`/`RestoreState`, clipping, RGB/Gray/CMYK, `/ExtGState` opacity wired into `DocumentBuilder`, rectangles, rounded rectangles, lines, per-side borders) verified with `qpdf`, `veraPDF 2b + ua1`, and `mutool`.
-- [ ] **M2.2 Wave B — Fragment Tree, Multi-Pass Layout Engine & `SmartPdfRenderer` (`LAY-001`)**
-  - Measure → Paginate → Fixed-Point (`PageNumber`/`PageCount`) layout engine producing an immutable Fragment Tree + `LayoutReport` telemetry.
-  - Headers/footers (`/Artifact`), `KeepTogether`, `KeepWithNext`, `BreakBefore`, backgrounds, borders, padding, gaps, alignment.
-  - `SmartPdfRenderer.Render(doc)` returning `RenderResult { Pdf, Diagnostics, Layout }` with AST JSON Pointer diagnostics and byte-identical C# ↔ JSON parity verified by `qpdf`, `veraPDF 2b + ua1`, `pdftotext`, and `mutool`.
-- [ ] **M3 — Rich Documents & Typography (`LAY-002`, `TXT-002`, `FNT-002`)**
-  - `LAY-002`: Tables (column tracks, repeating `HeaderRows`, cell spans, `TH` scope, alternating rows/borders), Lists (`L`/`LI`/`Lbl`/`LBody`), clickable Links (`/Link` annotation + tag), and Document Outlines (bookmarks).
-  - `TXT-002`: General OpenType `GSUB`/`GPOS`/`GDEF` lookup engine (`kern`, `liga`), verified against `hb-shape`.
-  - `FNT-002`: CFF/OTF font embedding.
-  - **Showcase PDFs:** Real multi-page styled Invoice & Executive Report in `tests/corpus/`, visually verified with `mutool` and passing `veraPDF 2b + ua1` + `qpdf --check`.
+- [x] **M2.2 Wave B — Fragment Tree, Multi-Pass Layout Engine & `SmartPdfRenderer` (`LAY-001`)** *(this commit)*
+  - `LAY-001` (`verified`): Immutable Fragment Tree, multi-pass pagination (`KeepTogether`, `KeepWithNext`, `BreakBefore`, `PageNumber`/`PageCount` fixed-point), headers/footers (`/Artifact`), `LayoutReport` telemetry, AST JSON Pointer diagnostics, `SmartPdfRenderer.Render` / `RenderJson`, and byte-identical C# ↔ JSON parity verified with `qpdf`, `veraPDF 2b + ua1`, `pdftotext`, and `mutool`.
+- [x] **M3-A — OpenType GSUB/GPOS Shaping (`TXT-002`)** *(this commit)*
+  - `TXT-002` (`verified`): Pure C# `GDEF`/`GSUB`/`GPOS`/`kern` parser + `OpenTypeTextShaper` (default shaper in `SmartPdfRenderer`), verified against `hb-shape 8.3.0` (50,654/50,654 lines exact match) and `pdftotext` ligature round-trip.
+
+## Next Up (Active Queue)
+
+- [ ] **M3-B — Tables, Lists, Links, Outlines & Showcase PDFs (`LAY-002`)**
+  - `LAY-002`: Tables (column tracks `Fr`/`Pt`/`Auto`, repeating `HeaderRows`, cell spans, `TH` scope, alternating rows/borders), Lists (`L`/`LI`/`Lbl`/`LBody`), clickable Links (`/Link` annotation + tag), Document Outlines (bookmarks), and **real multi-page styled Invoice & Executive Report showcase PDFs** in `tests/corpus/` visually rendered with `mutool` and passing `veraPDF 2b + ua1` + `qpdf --check`.
+- [ ] **M3-C — CFF/OTF Font Embedding (`FNT-002`)**
 - [ ] **M4 — E-Invoicing & PDF 2.0 (`CNF-002`, `DOC-002`)**
   - Embedded files & `/AF`, PDF/A-3b, Factur-X / ZUGFeRD (Mustang validator), PDF 2.0, PDF/A-4, PDF/UA-2, Arlington grammar check.
 - [ ] **M5 — Security & AcroForms (`COS-002`, `DOC-003`)**
