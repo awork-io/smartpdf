@@ -1,0 +1,32 @@
+name: CI
+
+on:
+  push:
+    branches: [main]
+  pull_request:
+
+jobs:
+  build-and-unit-tests:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-dotnet@v4
+        with:
+          dotnet-version: "10.0.x"
+      - name: Restore
+        run: dotnet restore SmartPdf.slnx
+      - name: Build
+        run: dotnet build SmartPdf.slnx --no-restore --configuration Release
+      - name: Unit tests
+        run: dotnet test tests/SmartPdf.Tests/SmartPdf.Tests.csproj --no-build --configuration Release
+
+  conformance-validators:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - name: Build validator image
+        run: docker build -t smartpdf-validators -f tools/validators/Dockerfile .
+      - name: Run conformance suite
+        run: |
+          docker run --rm -v "${{ github.workspace }}:/workspace" smartpdf-validators \
+            dotnet test tests/SmartPdf.Conformance/SmartPdf.Conformance.csproj --configuration Release

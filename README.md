@@ -1,0 +1,28 @@
+# SmartPdf
+
+A **100% pure managed .NET** PDF creation library with an agent-friendly declarative AST, 1:1 JSON parity, and validator-driven coverage of modern PDF standards.
+
+## Principles
+
+- **Pure managed .NET (BCL only):** Zero native binaries (no SkiaSharp, HarfBuzz, libpng, or QPDF at runtime). NativeAOT-compatible, runs anywhere .NET runs.
+- **Permissive open source:** Apache-2.0 licensed. Zero AGPL or dual-licensed commercial runtime dependencies.
+- **Creation-first:** Optimized for generating clean, deterministic PDF 1.7 / 2.0 documents, with a low-level COS model kept clean enough to add a reader later.
+- **Declarative AST + JSON parity:** Immutable C# records + collection expressions (`[...]`) with an identical JSON Schema representation, structured diagnostics, and inspectable layout telemetry.
+- **Standards by default:** PDF/A-2b/3b/4 and PDF/UA-1/2 (tagged accessibility) are designed into the core architecture and verified continuously by external validators (`qpdf`, `veraPDF`, `pdftotext`, Arlington, Mustang).
+
+## Documentation
+
+- [AGENTS.md](AGENTS.md) — Rules, commands, and workflow for contributors and AI coding agents.
+- [Architecture](docs/architecture.md) — Single-core layered design, namespace DAG, and rendering pipeline.
+- [API Design](docs/api-design.md) — Declarative AST conventions, styling, JSON parity, diagnostics, and layout telemetry.
+- [Testing & Validators](docs/testing-and-validators.md) — Spec-driven development, `[Spec]` traceability, and the 4-gate validator harness.
+- [Roadmap](docs/roadmap.md) — Vertical milestones (M0–M6) and explicit non-goals.
+- [Specifications](docs/specs/README.md) — Requirement IDs, spec format, and traceability matrix.
+
+## Quick Commands
+
+```bash
+dotnet build SmartPdf.slnx
+dotnet test tests/SmartPdf.Tests/SmartPdf.Tests.csproj
+dotnet test tests/SmartPdf.Conformance/SmartPdf.Conformance.csproj
+```

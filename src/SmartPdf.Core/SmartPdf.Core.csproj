@@ -1,0 +1,8 @@
+<Project Sdk="Microsoft.NET.Sdk">
+  <PropertyGroup>
+    <IsAotCompatible>true</IsAotCompatible>
+    <EnableTrimAnalyzer>true</EnableTrimAnalyzer>
+    <GenerateDocumentationFile>true</GenerateDocumentationFile>
+    <Description>Pure managed .NET PDF creation engine — declarative AST, JSON parity, and validator-driven PDF standard coverage.</Description>
+  </PropertyGroup>
+</Project>
