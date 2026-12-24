@@ -7,6 +7,7 @@ Downloads one pinned Unicode version from unicode.org and checks every file agai
 To update Unicode, change VERSION and the hashes, run this script, and run the tests.
 """
 
+import gzip
 import hashlib
 import pathlib
 import urllib.request
@@ -22,8 +23,17 @@ SOURCES = {
     "emoji/emoji-data.txt": "80d00f8e616a0ef27fd6b8de3b758c06383b5d917e2977709578e68baf733bf1",
     "auxiliary/GraphemeBreakTest.txt": "b0cf047ee94485bbdc846de2b902f5f8a815f6b674f9d04223cddadd91c9df31",
     "auxiliary/LineBreakTest.txt": "fd9ff9eca411080085b41471bba79ae19d9db2e16924f9770b8509f1affd3f95",
+    "extracted/DerivedBidiClass.txt": "d9e23222522551348ea1ccfbb4f62efbf98982afb95840f8959c08ed992c5607",
+    "extracted/DerivedJoiningType.txt": "e2408ff2c92b175b0f7bf62c989bbb54c7b077528fe31f8d69b96fa09e7d61ed",
+    "extracted/DerivedCombiningClass.txt": "ef6b2611cfb660dba3f6b458b9eb4b05f44ed2417302ee7749d7f0f348793121",
+    "BidiBrackets.txt": "4b3b62e4a14b84ee752808c810c602534921c09a4a1bf78cfbee566d66c125b3",
+    "BidiMirroring.txt": "cd54810ebf52f0e61a730c8b9cb25975de6c85f6d788a559b416afd548923fd6",
+    "BidiCharacterTest.txt": "045b24d2c8ab066951bd32fe8c6b4de34647f72b5b1c7df0265f24ab53573e01",
+    "BidiTest.txt": "9af2f882a4ab50912e388f069a673b94eacd82fa6d07d20a3ff7f3c759e905aa",
 }
 TEST_FILES = ["auxiliary/GraphemeBreakTest.txt", "auxiliary/LineBreakTest.txt"]
+# Several megabytes each, so they are stored gzipped.
+COMPRESSED_TEST_FILES = ["BidiCharacterTest.txt", "BidiTest.txt"]
 
 ROOT = pathlib.Path(__file__).resolve().parents[2]
 SOURCE_DIRECTORY = ROOT / "src" / "SmartPdf.Core" / "Text"
@@ -41,6 +51,15 @@ GRAPHEME_CLASSES = [
     "L", "V", "T", "LV", "LVT",
 ]
 INDIC_CLASSES = ["None", "Consonant", "Extend", "Linker"]
+BIDI_CLASSES = [
+    "L", "R", "AL", "EN", "ES", "ET", "AN", "CS", "NSM", "BN", "B", "S", "WS", "ON",
+    "LRE", "LRO", "RLE", "RLO", "PDF", "LRI", "RLI", "FSI", "PDI",
+]
+# The long names that DerivedBidiClass.txt uses in its @missing lines.
+BIDI_DEFAULTS = {"Left_To_Right": "L", "Right_To_Left": "R", "Arabic_Letter": "AL", "European_Terminator": "ET",
+                 "Boundary_Neutral": "BN"}
+JOINING_TYPES = ["U", "L", "R", "D", "C", "T"]
+JOINING_NAMES = ["NonJoining", "LeftJoining", "RightJoining", "DualJoining", "JoinCausing", "Transparent"]
 
 
 def download(path):
@@ -112,6 +131,77 @@ def grapheme_values(files):
     ]
 
 
+def bidi_values(files):
+    data = files["extracted/DerivedBidiClass.txt"]
+    values = ["L"] * CODE_POINTS
+    # Unassigned code points take the defaults of the @missing lines; later lines override earlier ones.
+    for line in data.decode("utf-8").splitlines():
+        if line.startswith("# @missing:"):
+            span, name = [part.strip() for part in line[len("# @missing:"):].split(";")]
+            first, _, last = span.partition("..")
+            for code_point in range(int(first, 16), int(last, 16) + 1):
+                values[code_point] = BIDI_DEFAULTS[name]
+    for first, last, fields in properties(data):
+        values[first : last + 1] = [fields[0]] * (last - first + 1)
+    return [BIDI_CLASSES.index(value) for value in values]
+
+
+def joining_values(files):
+    return [JOINING_TYPES.index(value) for value in table(files["extracted/DerivedJoiningType.txt"], "U")]
+
+
+def combining_values(files):
+    return [int(value) for value in table(files["extracted/DerivedCombiningClass.txt"], "0")]
+
+
+def mirroring_pairs(files):
+    return [(first, int(fields[0], 16)) for first, _, fields in properties(files["BidiMirroring.txt"])]
+
+
+def bracket_entries(files):
+    return [(first, int(fields[0], 16), fields[1] == "o") for first, _, fields in properties(files["BidiBrackets.txt"])]
+
+
+def span(element, name, numbers, width):
+    return f"    private static ReadOnlySpan<{element}> {name} =>\n    [\n{rows(numbers, width)}\n    ];\n"
+
+
+def write_mirroring(pairs):
+    write(
+        "BidiMirroringTable",
+        header("Bidi_Mirroring_Glyph by code point.")
+        + "internal static class BidiMirroringTable\n{\n"
+        + "    /// <summary>Gets the mirrored code point, or the code point itself when it has none.</summary>\n"
+        + "    internal static int Mirror(int codePoint)\n    {\n"
+        + "        var index = CodePoints.BinarySearch(codePoint);\n"
+        + "        return index >= 0 ? Mirrors[index] : codePoint;\n    }\n\n"
+        + span("int", "CodePoints", [first for first, _ in pairs], 4)
+        + "\n"
+        + span("int", "Mirrors", [mirror for _, mirror in pairs], 4)
+        + "}\n",
+    )
+
+
+def write_brackets(entries):
+    write(
+        "BidiBracketTable",
+        header("Bidi_Paired_Bracket and Bidi_Paired_Bracket_Type by code point.")
+        + "internal static class BidiBracketTable\n{\n"
+        + "    /// <summary>Gets the paired bracket of a bracket and whether the code point opens the pair.</summary>\n"
+        + "    internal static bool TryGet(int codePoint, out int paired, out bool opens)\n    {\n"
+        + "        var index = CodePoints.BinarySearch(codePoint);\n"
+        + "        paired = index >= 0 ? Paired[index] : 0;\n"
+        + "        opens = index >= 0 && Opening[index] == 1;\n"
+        + "        return index >= 0;\n    }\n\n"
+        + span("int", "CodePoints", [first for first, _, _ in entries], 4)
+        + "\n"
+        + span("int", "Paired", [paired for _, paired, _ in entries], 4)
+        + "\n"
+        + span("byte", "Opening", [int(opens) for _, _, opens in entries], 1)
+        + "}\n",
+    )
+
+
 def header(summary):
     return (
         "// <auto-generated>\n"
@@ -169,9 +259,20 @@ def main():
     write_enum("IndicConjunctBreak", "UAX #29 Indic_Conjunct_Break values.", INDIC_CLASSES)
     write_table("GraphemeBreakTable", "Grapheme cluster properties by code point.", "byte", grapheme_values(files))
 
+    write_enum("BidiClass", "UAX #9 Bidi_Class values.", BIDI_CLASSES)
+    write_table("BidiClassTable", "Bidi_Class by code point.", "byte", bidi_values(files))
+    write_enum("ArabicJoiningType", "Joining_Type values of the cursive joining scripts.", JOINING_NAMES)
+    write_table("ArabicJoiningTable", "Joining_Type by code point.", "byte", joining_values(files))
+    write_table("CombiningClassTable", "Canonical_Combining_Class by code point.", "byte", combining_values(files))
+    write_mirroring(mirroring_pairs(files))
+    write_brackets(bracket_entries(files))
+
     FIXTURES.mkdir(parents=True, exist_ok=True)
     for path in TEST_FILES:
         (FIXTURES / path.split("/")[-1]).write_bytes(files[path])
+    for path in COMPRESSED_TEST_FILES:
+        # No name and no time stamp, so that the same input gives the same bytes.
+        (FIXTURES / (path + ".gz")).write_bytes(gzip.compress(files[path], 9, mtime=0))
 
 
 if __name__ == "__main__":

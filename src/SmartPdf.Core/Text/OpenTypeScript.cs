@@ -4,7 +4,8 @@ namespace SmartPdf.Core.Text;
 internal static class OpenTypeScript
 {
     /// <summary>
-    /// Gets the tag for an ISO 15924 code. Without a code, the first Latin, Greek or Cyrillic letter decides.
+    /// Gets the tag for an ISO 15924 code. Without a code, the first Latin, Greek, Cyrillic, Hebrew, Arabic
+    /// or Syriac character decides.
     /// </summary>
     internal static string TagFor(string? script, string text) => script switch
     {
@@ -31,6 +32,17 @@ internal static class OpenTypeScript
                     return "grek";
                 case >= 0x400 and <= 0x52F:
                     return "cyrl";
+
+                // Punctuation that several scripts share, such as the Arabic comma, does not decide.
+                case (>= 0x591 and <= 0x5FF) or (>= 0xFB1D and <= 0xFB4F):
+                    return "hebr";
+                case (>= 0x620 and <= 0x63F) or (>= 0x641 and <= 0x64A) or (>= 0x660 and <= 0x669)
+                    or (>= 0x66E and <= 0x6D3) or (>= 0x6E5 and <= 0x6FF) or (>= 0x750 and <= 0x77F)
+                    or (>= 0x870 and <= 0x8FF) or (>= 0xFB50 and <= 0xFD3D) or (>= 0xFD50 and <= 0xFDFF)
+                    or (>= 0xFE70 and <= 0xFEFC):
+                    return "arab";
+                case >= 0x710 and <= 0x74F:
+                    return "syrc";
             }
         }
 

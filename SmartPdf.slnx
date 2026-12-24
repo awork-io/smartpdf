@@ -3,6 +3,8 @@
     <Project Path="src/SmartPdf/SmartPdf.csproj" />
     <Project Path="src/SmartPdf.Core/SmartPdf.Core.csproj" />
     <Project Path="src/SmartPdf.Fonts.Default/SmartPdf.Fonts.Default.csproj" />
+    <Project Path="src/SmartPdf.Signatures/SmartPdf.Signatures.csproj" />
+    <Project Path="src/SmartPdf.Svg/SmartPdf.Svg.csproj" />
   </Folder>
   <Folder Name="/tests/">
     <Project Path="tests/SmartPdf.Tests/SmartPdf.Tests.csproj" />

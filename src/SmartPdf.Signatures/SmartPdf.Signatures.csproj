@@ -1,0 +1,15 @@
+<Project Sdk="Microsoft.NET.Sdk">
+  <PropertyGroup>
+    <Description>PAdES digital signatures for SmartPdf using incremental PDF updates and System.Security.Cryptography.Pkcs.</Description>
+  </PropertyGroup>
+  <ItemGroup>
+    <!-- System.Security.Cryptography.Pkcs is not supported on browser-wasm (which is why this is a separate package). -->
+    <SupportedPlatform Remove="browser" />
+  </ItemGroup>
+  <ItemGroup>
+    <ProjectReference Include="..\SmartPdf.Core\SmartPdf.Core.csproj" />
+  </ItemGroup>
+  <ItemGroup>
+    <PackageReference Include="System.Security.Cryptography.Pkcs" />
+  </ItemGroup>
+</Project>

@@ -19,3 +19,6 @@
 | [CNF-002](conformance/CNF-002-pdfa3-pdfa4-pdfua2-facturx.md) | M4 | verified | `CNF-002/R1` – `CNF-002/R6` |
 | [COS-002](cos/COS-002-aes256-encryption.md) | M5 | verified | `COS-002/R1` – `COS-002/R5` |
 | [DOC-003](document/DOC-003-acroforms-and-facturx.md) | M5 | verified | `DOC-003/R1` – `DOC-003/R5` |
+| [SIG-001](signatures/SIG-001-pades-digital-signatures.md) | M6 | verified | `SIG-001/R1` – `SIG-001/R4` |
+| [TXT-003](text/TXT-003-bidi-hebrew-arabic.md) | M6 | verified | `TXT-003/R1` – `TXT-003/R4` |
+| [SVG-001](imaging/SVG-001-svg-vector-import.md) | M6 | verified | `SVG-001/R1` – `SVG-001/R4` |

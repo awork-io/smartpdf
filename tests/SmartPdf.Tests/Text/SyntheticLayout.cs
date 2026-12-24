@@ -144,6 +144,76 @@ internal static class SyntheticLayout
         .. pairs.SelectMany(static p => U16(p.Left, p.Right, p.Value)),
     ];
 
+    /// <summary>An anchor table; format 2 adds a contour point and format 3 two device table offsets.</summary>
+    internal static byte[] Anchor(int x, int y, int format = 1) =>
+        [.. U16(format, x, y), .. format switch { 2 => U16(7), 3 => U16(0, 0), _ => [] }];
+
+    /// <summary>
+    /// Mark-to-base or mark-to-mark attachment: one (class, anchor) per mark, and per target one anchor per
+    /// mark class, <c>null</c> for none.
+    /// </summary>
+    internal static byte[] MarkToBase(byte[] markCoverage, byte[] baseCoverage, (int Class, byte[] Anchor)[] marks, byte[]?[][] bases) =>
+        MarkAttachment(markCoverage, baseCoverage, marks, AnchorRecords(bases));
+
+    /// <summary>Mark-to-ligature attachment: per ligature and component one anchor per mark class.</summary>
+    internal static byte[] MarkToLigature(byte[] markCoverage, byte[] ligatureCoverage, (int Class, byte[] Anchor)[] marks, byte[]?[][][] ligatures) =>
+        MarkAttachment(markCoverage, ligatureCoverage, marks, Offsets(0, [.. ligatures.Select(static l => AnchorRecords(l))]));
+
+    private static byte[] MarkAttachment(byte[] markCoverage, byte[] targetCoverage, (int Class, byte[] Anchor)[] marks, byte[] targets)
+    {
+        var classCount = marks.Max(static m => m.Class) + 1;
+        var markArray = new List<byte>(U16(marks.Length));
+        var offset = 2 + (4 * marks.Length);
+        foreach (var (markClass, anchor) in marks)
+        {
+            markArray.AddRange(U16(markClass, offset));
+            offset += anchor.Length;
+        }
+
+        markArray.AddRange(marks.SelectMany(static m => m.Anchor));
+        return
+        [
+            .. U16(1, 12, 12 + markCoverage.Length, classCount, 12 + markCoverage.Length + targetCoverage.Length,
+                12 + markCoverage.Length + targetCoverage.Length + markArray.Count),
+            .. markCoverage, .. targetCoverage, .. markArray, .. targets,
+        ];
+    }
+
+    // A count and per record one offset per mark class, then the anchors.
+    private static byte[] AnchorRecords(byte[]?[][] records)
+    {
+        var offset = 2 + (2 * records.Sum(static r => r.Length));
+        var header = new List<byte>(U16(records.Length));
+        foreach (var anchor in records.SelectMany(static r => r))
+        {
+            header.AddRange(U16(anchor is null ? 0 : offset));
+            offset += anchor?.Length ?? 0;
+        }
+
+        return [.. header, .. records.SelectMany(static r => r).SelectMany(static a => a ?? [])];
+    }
+
+    /// <summary>Chained context format 3: coverages before, of and after the input, and (position, lookup) pairs.</summary>
+    internal static byte[] ChainContext(byte[][] backtrack, byte[][] input, byte[][] lookahead, params (int Position, int Lookup)[] lookups)
+    {
+        byte[][][] sequences = [backtrack, input, lookahead];
+        var offset = 10 + (2 * sequences.Sum(static s => s.Length)) + (4 * lookups.Length);
+        var header = new List<byte>(U16(3));
+        foreach (var sequence in sequences)
+        {
+            header.AddRange(U16(sequence.Length));
+            foreach (var coverage in sequence)
+            {
+                header.AddRange(U16(offset));
+                offset += coverage.Length;
+            }
+        }
+
+        header.AddRange(U16(lookups.Length));
+        header.AddRange(lookups.SelectMany(static l => U16(l.Position, l.Lookup)));
+        return [.. header, .. sequences.SelectMany(static s => s).SelectMany(static c => c)];
+    }
+
     internal static byte[] U16(params int[] values) => [.. values.SelectMany(static v => (byte[])[(byte)(v >> 8), (byte)v])];
 
     // A count, one offset per block, then the blocks. `before` is what precedes the count in the parent.

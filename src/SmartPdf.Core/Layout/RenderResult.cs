@@ -1,3 +1,4 @@
+using SmartPdf.Core.Cos;
 using SmartPdf.Core.Diagnostics;
 using SmartPdf.Core.Model;
 
@@ -10,6 +11,12 @@ public sealed class RenderResult
     /// The PDF file. It is empty only if the JSON is invalid, a requested conformance profile fails.
     /// </summary>
     public ReadOnlyMemory<byte> Pdf { get; init; }
+
+    /// <summary>
+    /// The underlying COS revision, suitable for passing to <c>SmartPdf.Signatures.PdfSigner.Sign</c>.
+    /// Null when no PDF was produced.
+    /// </summary>
+    public CosRevision? Revision { get; init; }
 
     /// <summary>Problems found while rendering.</summary>
     public NodeList<Diagnostic> Diagnostics { get; init; } = [];

@@ -33,6 +33,7 @@ public static class SmartPdfRenderer
         return new RenderResult
         {
             Pdf = result.Pdf?.Bytes ?? default,
+            Revision = result.Pdf,
             Diagnostics = [.. diagnostics.Items],
             Layout = LayoutReportBuilder.Build(fragments),
         };

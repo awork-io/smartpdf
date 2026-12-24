@@ -34,6 +34,8 @@ at commit `8b288fdbc79a672290dbe133789a09bb86d6a87e`. Test-only, except that the
 | `NotoSans-Bold.ttf` (from `assets/svg_fonts`) | 2015 Google Inc. | SIL OFL 1.1 (`NotoSans-Bold-LICENSE.txt`) |
 | `DejaVuSansMono.ttf` | Bitstream, Inc.; Tavmjong Bah; DejaVu changes are public domain | Bitstream Vera and Arev font licenses (`DejaVuSansMono-LICENSE.txt`) |
 | `LibertinusSerif-Regular.otf` | 2012-2024 The Libertinus Project Authors | SIL OFL 1.1 (`LibertinusSerif-LICENSE.txt`) |
+| `NotoSansArabic-Regular.ttf` | 2015-2020 Google LLC | SIL OFL 1.1 (`NotoSansArabic-LICENSE.txt`) |
+| `NotoSansHebrew-Regular.ttf` | 2019 Google Inc. (from Ubuntu `fonts-noto-core`) | SIL OFL 1.1 (`NotoSansHebrew-LICENSE.txt`) |
 
 `typst/subsetter` and `LaurenzV/krilla` were read as behaviour references for subsetting, CID font embedding,
 XMP metadata, and tagging. No code or test cases were copied from them.
@@ -46,8 +48,8 @@ XMP metadata, and tagging. No code or test cases were copied from them.
 
 ## Unicode test files (`tests/fixtures/unicode/`)
 
-`GraphemeBreakTest.txt` and `LineBreakTest.txt` are unmodified copies from
-<https://www.unicode.org/Public/18.0.0/ucd/auxiliary/>, Copyright © Unicode, Inc., under the Unicode License V3
+`GraphemeBreakTest.txt`, `LineBreakTest.txt`, `BidiTest.txt.gz`, and `BidiCharacterTest.txt.gz` are unmodified (or gzipped) copies from
+<https://www.unicode.org/Public/18.0.0/ucd/>, Copyright © Unicode, Inc., under the Unicode License V3
 (`LICENSE.txt` in the same folder). `tools/unicode/generate-tables.py` downloads them and checks their SHA-256.
 
 ## Images

@@ -15,6 +15,7 @@ Every feature in SmartPdf starts as a concise Markdown specification in `docs/sp
 | `conformance/` | `CNF` | PDF/A-2b/3b/4, PDF/UA-1/2, Factur-X profiles and preflight rules |
 | `layout/` | `LAY` | Measure/paginate engine, Fragment Tree, tables, lists, headers/footers |
 | `api/` | `API` | Public AST records, `NodeList<T>`, JSON Schema parity, diagnostics, `LayoutReport` |
+| `signatures/` | `SIG` | PAdES digital signatures via incremental updates (`SmartPdf.Signatures`) |
 
 ## Requirement ID Format
 

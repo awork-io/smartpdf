@@ -36,10 +36,16 @@
 - [x] **M5-B & M4-B — Accessible AcroForms & Complete Factur-X XMP (`DOC-003`)** *(this commit)*
   - `DOC-003` (`verified`): `TextField`, `CheckBox`, `Dropdown` with `/AP` normal appearance streams and PDF/UA `Form`/`OBJR` tags (`veraPDF 2b/3b/4/ua1/ua2`, `qpdf`, `mutool`), plus complete Factur-X 1.0 `fx:` XMP extension schema (`FacturXMetadata`, all 5 conformance levels, `veraPDF 3b + ua1`).
 
+- [x] **M6 — Signatures, BiDi & SVG (`SIG-001`, `TXT-003`, `SVG-001`)** *(this commit)*
+  - `SIG-001` (`verified`): `SmartPdf.Signatures` (`PdfSigner.Sign` PAdES B-B via incremental updates + `RenderResult.Revision`), verified with `qpdf`, `pdfsig -nocert` (RSA/ECDSA/PDF 1.7/2.0/twice-signed), tamper detection, and `veraPDF 2b`.
+  - `TXT-003` (`verified`): Pure-C# UAX #9 BiDi (all 91,707 `BidiCharacterTest` + 770,241 `BidiTest` Unicode 18 cases!) + Arabic joining + `GPOS` MarkToBase/MarkToLigature/MarkToMark + contextual `GSUB 6`/`GPOS 8`, matching `hb-shape` on Hebrew & Arabic.
+  - `SVG-001` (`verified`): `SmartPdf.Svg` pure-C# SVG-to-vector Form XObject importer (paths/arcs/transforms/transparency groups/`use`-bomb guard), verified with `qpdf`, `veraPDF 2b + ua1`, and `mutool`.
+
 ## Next Up (Active Queue)
 
-- [ ] **M6 — Signatures, BiDi & SVG (`SIG-001`, `TXT-003`, `SVG-001`)**
-  - `SmartPdf.Signatures` (PAdES B-B/B-T/B-LT/B-LTA via incremental updates), UAX #9 BiDi + Hebrew/Arabic shaping, `SmartPdf.Svg` (SVG -> Canvas display list).
+- [ ] **M7 — End-to-End E-Invoicing (`SmartPdf.EInvoice` + Mustang Validator)**
+  - Pin Apache-2.0 Mustangproject CLI in `tools/validators/Dockerfile`.
+  - Pure-C# `SmartPdf.EInvoice` (AOT + WASM safe) generating EN 16931 / ZUGFeRD 2.3 / Factur-X 1.0 / XRechnung 3.0 UN/CEFACT CII XML from a typed C# `EInvoice` model, with one-line `doc.WithFacturX(invoice)` verified by Mustang + `veraPDF 3b` + `qpdf`.
 
 ## Backlog & Polish Notes
 
