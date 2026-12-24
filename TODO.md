@@ -22,14 +22,21 @@
   - `LAY-001` (`verified`): Immutable Fragment Tree, multi-pass pagination (`KeepTogether`, `KeepWithNext`, `BreakBefore`, `PageNumber`/`PageCount` fixed-point), headers/footers (`/Artifact`), `LayoutReport` telemetry, AST JSON Pointer diagnostics, `SmartPdfRenderer.Render` / `RenderJson`, and byte-identical C# ↔ JSON parity verified with `qpdf`, `veraPDF 2b + ua1`, `pdftotext`, and `mutool`.
 - [x] **M3-A — OpenType GSUB/GPOS Shaping (`TXT-002`)** *(this commit)*
   - `TXT-002` (`verified`): Pure C# `GDEF`/`GSUB`/`GPOS`/`kern` parser + `OpenTypeTextShaper` (default shaper in `SmartPdfRenderer`), verified against `hb-shape 8.3.0` (50,654/50,654 lines exact match) and `pdftotext` ligature round-trip.
-- [x] **M3-B — Tables, Lists, Links, Outlines & Showcase Invoice (`LAY-002`)** *(not committed yet)*
+- [x] **M3-B — Tables, Lists, Links, Outlines & Showcase Invoice (`LAY-002`)** (`43ee5e1`)
   - `LAY-002` (`verified`): `Table` (`TableTrack` `Fr`/`Pt`/`Auto`, spans, repeating `HeaderRows`, `THead`/`TBody`/`TH` scope), `List` (`L`/`LI`/`Lbl`/`LBody`), `Link` (`/Link` annotation + `OBJR`, safe schemes only), heading outlines, and the two-page `tests/corpus/invoice.json`, verified with `qpdf`, `veraPDF 2b + ua1`, `pdftotext` and `mutool`.
+- [x] **M3-C — CFF/OTF Font Embedding (`FNT-002`)** *(this commit)*
+  - `FNT-002` (`verified`): Pure C# CFF/OTF (`OTTO`) parser & CID-keyed `CffSubsetter` (`CIDFontType0` / `/FontFile3 /CIDFontType0C`), verified against `fontTools` (2,812 glyphs including CJK), `qpdf`, `veraPDF` §6.2.11, `pdftotext`, and `mutool`.
+- [x] **M4 — Embedded Files /AF, PDF/A-3b, PDF 2.0, PDF/A-4 & PDF/UA-2 (`CNF-002`)** *(this commit)*
+  - `CNF-002` (`verified`): `PdfDocument.Attachments` (`/Filespec`, `/EF`, `/AF`, `/AFRelationship`, pure-C# MD5 `/CheckSum`), `PdfA3b`, `PdfA4`, `PdfUA2` (PDF 2.0 + `http://iso.org/pdf2/ssn` namespaces + XMP extension schemas), verified with `veraPDF` `3b`, `4`, `ua2` (0 failed rules) and `qpdf --check`.
 
 ## Next Up (Active Queue)
 
-- [ ] **M3-C — CFF/OTF Font Embedding (`FNT-002`)**
-- [ ] **M4 — E-Invoicing & PDF 2.0 (`CNF-002`, `DOC-002`)**
-  - Embedded files & `/AF`, PDF/A-3b, Factur-X / ZUGFeRD (Mustang validator), PDF 2.0, PDF/A-4, PDF/UA-2, Arlington grammar check.
+- [ ] **API Polish & Zero-Config Experience (`API-002`)**
+  - Compact agent-friendly JSON shorthand (plain strings inside `inlines`/`cells` and `"text"` shorthand on `paragraph`/`heading`/`cell`).
+  - Implicit `double` → `Length` (points) in C# alongside `Length.Mm(...)` / `Length.In(...)`.
+  - Named styles in `Theme.Styles` (`StyleName` on text/block nodes) so C# and JSON stay DRY.
+  - `SmartPdf.Fonts.Default` (bundled OFL Noto Sans Regular + Bold) + `SmartPdf` zero-config metapackage.
+- [ ] **M4-B — Factur-X / ZUGFeRD XMP Extension Schema (`fx:` metadata) + Mustang Validator**
 - [ ] **M5 — Security & AcroForms (`COS-002`, `DOC-003`)**
   - AES-256 encryption (PDF 2.0), AcroForms with appearance streams.
 - [ ] **M6 — Signatures, BiDi & SVG (`SIG-001`, `TXT-003`, `SVG-001`)**

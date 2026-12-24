@@ -14,3 +14,5 @@
 | [LAY-001](layout/LAY-001-core-layout-and-pagination.md) | M2 | verified | `LAY-001/R1` – `LAY-001/R6` |
 | [TXT-002](text/TXT-002-opentype-shaping.md) | M3 | verified | `TXT-002/R1` – `TXT-002/R4` |
 | [LAY-002](layout/LAY-002-tables-lists-links-outlines.md) | M3 | verified | `LAY-002/R1` – `LAY-002/R5` |
+| [FNT-002](fonts/FNT-002-cff-otf-embedding.md) | M3 | verified | `FNT-002/R1` – `FNT-002/R4` |
+| [CNF-002](conformance/CNF-002-pdfa3-pdfa4-pdfua2-facturx.md) | M4 | verified | `CNF-002/R1` – `CNF-002/R6` |

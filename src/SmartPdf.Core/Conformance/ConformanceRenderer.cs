@@ -22,7 +22,12 @@ internal static class ConformanceRenderer
             return new ConformanceResult(Pdf: null, diagnostics);
         }
 
-        var settings = new DocumentSettings(profile.HasFlag(ConformanceProfile.PdfA2b), profile.HasFlag(ConformanceProfile.PdfUA1));
+        var settings = new DocumentSettings(profile.HasFlag(ConformanceProfile.PdfA2b), profile.HasFlag(ConformanceProfile.PdfUA1))
+        {
+            PdfA3b = profile.HasFlag(ConformanceProfile.PdfA3b),
+            PdfA4 = profile.HasFlag(ConformanceProfile.PdfA4),
+            PdfUA2 = profile.HasFlag(ConformanceProfile.PdfUA2),
+        };
         return new ConformanceResult(document.Write(settings), diagnostics);
     }
 }

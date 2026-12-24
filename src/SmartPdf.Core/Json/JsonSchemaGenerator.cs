@@ -72,6 +72,11 @@ internal sealed class JsonSchemaGenerator(JsonSerializerOptions options)
             return Primitive("number");
         }
 
+        if (type == typeof(DateTimeOffset))
+        {
+            return new JsonObject { ["type"] = "string", ["format"] = "date-time" };
+        }
+
         if (type == typeof(ReadOnlyMemory<byte>))
         {
             return new JsonObject { ["type"] = "string", ["contentEncoding"] = "base64" };
@@ -105,6 +110,11 @@ internal sealed class JsonSchemaGenerator(JsonSerializerOptions options)
         if (type == typeof(TableTrack))
         {
             return Define(type.Name, TableTrackSchema);
+        }
+
+        if (type == typeof(AttachmentRelationship))
+        {
+            return Define(type.Name, static () => Enumeration(Enum.GetNames<AttachmentRelationship>()));
         }
 
         if (type == typeof(TextAlign))

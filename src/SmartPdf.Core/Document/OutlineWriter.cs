@@ -10,11 +10,15 @@ internal static class OutlineWriter
     /// <param name="writer">The file writer.</param>
     /// <param name="entries">The bookmarks in reading order. Each is a child of the last one with a lower level.</param>
     /// <param name="pages">The page objects.</param>
+    /// <param name="elements">
+    /// The structure element objects, to write structure destinations as PDF/UA-2 requires; otherwise <c>null</c>.
+    /// </param>
     /// <returns>The outline dictionary.</returns>
     internal static CosIndirectReference Write(
         CosWriter writer,
         IReadOnlyList<OutlineEntry> entries,
-        IReadOnlyList<CosIndirectReference> pages)
+        IReadOnlyList<CosIndirectReference> pages,
+        IReadOnlyDictionary<StructureElement, CosIndirectReference>? elements = null)
     {
         var root = writer.Reserve();
         CosIndirectReference[] references = [.. entries.Select(_ => writer.Reserve())];
@@ -69,11 +73,23 @@ internal static class OutlineWriter
                 dictionary["Count"] = new CosInteger(descendants[i]);
             }
 
-            // A null zoom keeps the zoom of the reader.
-            dictionary["Dest"] = new CosArray
+            var destination = Destination(pages[entry.PageIndex], entry);
+            if (elements is not null && entry.Element is { } element)
             {
-                pages[entry.PageIndex], new CosName("XYZ"), new CosReal(entry.X), new CosReal(entry.Y), CosNull.Instance,
-            };
+                // PDF 2.0 names the structure element next to the page (ISO 32000-2 §12.6.4.2).
+                dictionary["A"] = new CosDictionary
+                {
+                    ["Type"] = new CosName("Action"),
+                    ["S"] = new CosName("GoTo"),
+                    ["D"] = destination,
+                    ["SD"] = Destination(elements[element], entry),
+                };
+            }
+            else
+            {
+                dictionary["Dest"] = destination;
+            }
+
             writer.WriteObject(references[i], dictionary);
         }
 
@@ -86,4 +102,8 @@ internal static class OutlineWriter
         });
         return root;
     }
+
+    // A null zoom keeps the zoom of the reader.
+    private static CosArray Destination(CosIndirectReference target, OutlineEntry entry) =>
+        new() { target, new CosName("XYZ"), new CosReal(entry.X), new CosReal(entry.Y), CosNull.Instance };
 }

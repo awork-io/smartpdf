@@ -4,20 +4,32 @@ namespace SmartPdf.Core.Document;
 
 /// <summary>
 /// Writes <c>/StructTreeRoot</c>, its elements and the parent tree that maps marked content back to them
-/// (ISO 32000-1 §14.7).
+/// (ISO 32000-1 §14.7). In PDF 2.0 every element is in the PDF 2.0 namespace (ISO 32000-2 §14.7.4).
 /// </summary>
 internal static class StructureTreeWriter
 {
-    internal static CosIndirectReference Write(
+    private const string Pdf20Namespace = "http://iso.org/pdf2/ssn";
+
+    /// <returns>The <c>/StructTreeRoot</c> and the object of every element.</returns>
+    internal static (CosIndirectReference Root, IReadOnlyDictionary<StructureElement, CosIndirectReference> Elements) Write(
         CosWriter writer,
         StructureElement documentElement,
         IReadOnlyList<DocumentPage> pages,
         IReadOnlyList<CosIndirectReference> pageReferences,
-        IReadOnlyList<IReadOnlyList<CosIndirectReference>> annotationReferences)
+        IReadOnlyList<IReadOnlyList<CosIndirectReference>> annotationReferences,
+        bool pdf20)
     {
         var root = writer.Reserve();
+        var structureNamespace = pdf20
+            ? writer.WriteObject(new CosDictionary
+            {
+                ["Type"] = new CosName("Namespace"),
+                ["NS"] = CosString.FromText(Pdf20Namespace),
+            })
+            : null;
         var references = new Dictionary<StructureElement, CosIndirectReference>();
-        var documentReference = WriteElement(writer, documentElement, root, pageReferences, annotationReferences, references);
+        var documentReference = WriteElement(
+            writer, documentElement, root, structureNamespace, pageReferences, annotationReferences, references);
 
         // Keys are first the /StructParents of the pages, each with an array indexed by MCID, then the /StructParent
         // of every annotation. Number trees are sorted by key.
@@ -41,20 +53,27 @@ internal static class StructureTreeWriter
             }
         }
 
-        writer.WriteObject(root, new CosDictionary
+        var dictionary = new CosDictionary
         {
             ["Type"] = new CosName("StructTreeRoot"),
             ["K"] = documentReference,
             ["ParentTree"] = writer.WriteObject(new CosDictionary { ["Nums"] = numbers }),
             ["ParentTreeNextKey"] = new CosInteger(key),
-        });
-        return root;
+        };
+        if (structureNamespace is not null)
+        {
+            dictionary["Namespaces"] = new CosArray { structureNamespace };
+        }
+
+        writer.WriteObject(root, dictionary);
+        return (root, references);
     }
 
     private static CosIndirectReference WriteElement(
         CosWriter writer,
         StructureElement element,
         CosIndirectReference parent,
+        CosIndirectReference? structureNamespace,
         IReadOnlyList<CosIndirectReference> pageReferences,
         IReadOnlyList<IReadOnlyList<CosIndirectReference>> annotationReferences,
         Dictionary<StructureElement, CosIndirectReference> references)
@@ -67,7 +86,7 @@ internal static class StructureTreeWriter
         {
             if (kid is StructureElement child)
             {
-                kids.Add(WriteElement(writer, child, reference, pageReferences, annotationReferences, references));
+                kids.Add(WriteElement(writer, child, reference, structureNamespace, pageReferences, annotationReferences, references));
             }
             else if (kid is AnnotationReference annotation)
             {
@@ -103,11 +122,34 @@ internal static class StructureTreeWriter
 
         if (element.Attributes is { } attributes)
         {
-            dictionary["A"] = attributes;
+            dictionary["A"] = structureNamespace is null ? attributes : ToPdf20(attributes);
+        }
+
+        if (structureNamespace is not null)
+        {
+            dictionary["NS"] = structureNamespace;
         }
 
         dictionary["K"] = kids;
         writer.WriteObject(reference, dictionary);
         return reference;
+    }
+
+    // PDF/UA-2 does not allow /ListNumbering /None on a list with labels. PDF 2.0 has /Unordered for bullets and dashes.
+    private static CosDictionary ToPdf20(CosDictionary attributes)
+    {
+        if (!attributes.TryGetValue("ListNumbering", out var numbering) || !new CosName("None").Equals(numbering))
+        {
+            return attributes;
+        }
+
+        var copy = new CosDictionary();
+        foreach (var (key, value) in attributes)
+        {
+            copy[key] = value;
+        }
+
+        copy["ListNumbering"] = new CosName("Unordered");
+        return copy;
     }
 }

@@ -15,8 +15,9 @@ public static class SmartPdfRenderer
     {
         ArgumentNullException.ThrowIfNull(document);
         var diagnostics = new DiagnosticBag();
-        var fragments = Paginator.Layout(document, options ?? new RenderOptions(), diagnostics);
-        var emitter = PdfEmitter.Emit(document, fragments);
+        options ??= new RenderOptions();
+        var fragments = Paginator.Layout(document, options, diagnostics);
+        var emitter = PdfEmitter.Emit(document, fragments, options.ResourceResolver);
 
         var profile = document.Conformance.Aggregate(ConformanceProfile.None, static (all, next) => all | next);
         var result = ConformanceRenderer.Render(emitter.Document, profile);

@@ -4,7 +4,7 @@ using SmartPdf.Core.Model;
 
 namespace SmartPdf.Core.Layout;
 
-/// <summary>Loads each named font and image of a document once.</summary>
+/// <summary>Loads the named fonts, images and attached files of a document.</summary>
 internal sealed class ResourceLibrary(PdfDocument document, IResourceResolver resolver)
 {
     private readonly Dictionary<string, (TrueTypeFont? Font, string Error)> _fonts = new(StringComparer.Ordinal);
@@ -36,6 +36,19 @@ internal sealed class ResourceLibrary(PdfDocument document, IResourceResolver re
 
         error = entry.Error;
         return entry.Image;
+    }
+
+    /// <summary>Returns the bytes of a resource as they are.</summary>
+    internal ReadOnlyMemory<byte>? Data(string name, out string error)
+    {
+        if (Load(name, out var data, out var problem))
+        {
+            error = string.Empty;
+            return data;
+        }
+
+        error = $"The file '{name}' cannot be used: {problem}";
+        return null;
     }
 
     private static bool TryParseImage(ReadOnlyMemory<byte> data, out RasterImage? image, out string? error)

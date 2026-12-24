@@ -5,7 +5,8 @@ namespace SmartPdf.Core.Content;
 
 /// <summary>
 /// One font as used by one document. It records the glyphs shown and writes the only embedding form
-/// SmartPdf uses: <c>Type0</c> / <c>CIDFontType2</c> with <c>Identity-H</c> and a retained-GID subset.
+/// SmartPdf uses: <c>Type0</c> with <c>Identity-H</c> and a retained-GID subset. The descendant is
+/// <c>CIDFontType2</c> for TrueType outlines and <c>CIDFontType0</c> for CFF outlines.
 /// </summary>
 internal sealed class EmbeddedFont(TrueTypeFont font)
 {
@@ -40,8 +41,22 @@ internal sealed class EmbeddedFont(TrueTypeFont font)
     /// <param name="reference">The reference pages use for this font.</param>
     internal void WriteTo(CosWriter writer, CosIndirectReference reference)
     {
-        var program = TrueTypeSubsetter.Subset(Font, _glyphs.Keys);
-        var baseFont = new CosName($"{SubsetTag(program)}+{PostScriptName()}");
+        var cff = Font.Cff;
+        byte[] program;
+        string name;
+        if (cff is null)
+        {
+            program = TrueTypeSubsetter.Subset(Font, _glyphs.Keys);
+            name = $"{SubsetTag(program)}+{PostScriptName()}";
+        }
+        else
+        {
+            // A CFF program contains its own name, so the tag comes from the subset written without one.
+            name = $"{SubsetTag(CffSubsetter.Subset(cff, _glyphs.Keys, PostScriptName()))}+{PostScriptName()}";
+            program = CffSubsetter.Subset(cff, _glyphs.Keys, name);
+        }
+
+        var baseFont = new CosName(name);
         var descendant = writer.Reserve();
         var descriptor = writer.Reserve();
         var fontFile = writer.Reserve();
@@ -51,15 +66,16 @@ internal sealed class EmbeddedFont(TrueTypeFont font)
         {
             ["Type"] = new CosName("Font"),
             ["Subtype"] = new CosName("Type0"),
-            ["BaseFont"] = baseFont,
+            // ISO 32000 §9.7.6.1: with a CIDFontType0 descendant the name ends with the CMap name.
+            ["BaseFont"] = cff is null ? baseFont : new CosName($"{name}-Identity-H"),
             ["Encoding"] = new CosName("Identity-H"),
             ["DescendantFonts"] = new CosArray { descendant },
             ["ToUnicode"] = toUnicode,
         });
-        writer.WriteObject(descendant, new CosDictionary
+        var cidFont = new CosDictionary
         {
             ["Type"] = new CosName("Font"),
-            ["Subtype"] = new CosName("CIDFontType2"),
+            ["Subtype"] = new CosName(cff is null ? "CIDFontType2" : "CIDFontType0"),
             ["BaseFont"] = baseFont,
             ["CIDSystemInfo"] = new CosDictionary
             {
@@ -69,12 +85,25 @@ internal sealed class EmbeddedFont(TrueTypeFont font)
             },
             ["FontDescriptor"] = descriptor,
             ["W"] = Widths(),
-            ["CIDToGIDMap"] = new CosName("Identity"),
-        });
+        };
+        if (cff is null)
+        {
+            cidFont["CIDToGIDMap"] = new CosName("Identity");
+        }
+
+        writer.WriteObject(descendant, cidFont);
         writer.WriteObject(descriptor, Descriptor(baseFont, fontFile));
 
         var file = new CosStream(program, CosStreamCompression.Flate);
-        file.Dictionary["Length1"] = new CosInteger(program.Length);
+        if (cff is null)
+        {
+            file.Dictionary["Length1"] = new CosInteger(program.Length);
+        }
+        else
+        {
+            file.Dictionary["Subtype"] = new CosName("CIDFontType0C");
+        }
+
         writer.WriteObject(fontFile, file);
 
         var cmap = ToUnicodeCMap.Create(_glyphs.Select(static g => KeyValuePair.Create(g.Key, g.Value ?? "\uFFFD")));
@@ -145,9 +174,9 @@ internal sealed class EmbeddedFont(TrueTypeFont font)
             ["Descent"] = new CosReal(ToTextSpace(Font.Descender)),
             ["CapHeight"] = new CosReal(ToTextSpace(Font.CapHeight)),
 
-            // TrueType does not record a stem width; this estimate from the weight is customary.
+            // The sfnt tables do not record a stem width; this estimate from the weight is customary.
             ["StemV"] = new CosInteger((long)Math.Round(10 + (0.244 * (Math.Clamp(Font.WeightClass, 100, 900) - 50)))),
-            ["FontFile2"] = fontFile,
+            [Font.HasCffOutlines ? "FontFile3" : "FontFile2"] = fontFile,
         };
     }
 }

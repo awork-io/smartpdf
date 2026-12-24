@@ -8,4 +8,8 @@ namespace SmartPdf.Core.Document;
 /// <param name="PageIndex">Zero-based page index of the destination.</param>
 /// <param name="X">Left edge of the destination.</param>
 /// <param name="Y">Top edge of the destination.</param>
-internal sealed record OutlineEntry(int Level, string Title, int PageIndex, double X, double Y);
+internal sealed record OutlineEntry(int Level, string Title, int PageIndex, double X, double Y)
+{
+    /// <summary>Gets the structure element of the destination, needed for PDF/UA-2.</summary>
+    internal StructureElement? Element { get; init; }
+}

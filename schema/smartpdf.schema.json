@@ -27,6 +27,12 @@
         "$ref": "#/$defs/ResourceSource"
       }
     },
+    "attachments": {
+      "type": "array",
+      "items": {
+        "$ref": "#/$defs/Attachment"
+      }
+    },
     "sections": {
       "type": "array",
       "items": {
@@ -57,6 +63,47 @@
           ],
           "additionalProperties": false
         }
+      ]
+    },
+    "Attachment": {
+      "type": "object",
+      "properties": {
+        "resourceName": {
+          "type": "string"
+        },
+        "name": {
+          "type": "string"
+        },
+        "mimeType": {
+          "type": "string"
+        },
+        "relationship": {
+          "$ref": "#/$defs/AttachmentRelationship"
+        },
+        "description": {
+          "type": "string"
+        },
+        "modified": {
+          "type": "string",
+          "format": "date-time"
+        }
+      },
+      "required": [
+        "resourceName",
+        "name",
+        "mimeType",
+        "relationship"
+      ],
+      "additionalProperties": false
+    },
+    "AttachmentRelationship": {
+      "type": "string",
+      "enum": [
+        "Data",
+        "Source",
+        "Alternative",
+        "Supplement",
+        "Unspecified"
       ]
     },
     "BlockNode": {
@@ -205,7 +252,10 @@
       "type": "string",
       "enum": [
         "PdfA2b",
-        "PdfUA1"
+        "PdfUA1",
+        "PdfA3b",
+        "PdfA4",
+        "PdfUA2"
       ]
     },
     "Divider": {

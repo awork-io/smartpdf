@@ -1,4 +1,5 @@
 using System.Globalization;
+using System.Numerics;
 using System.Text;
 using System.Text.RegularExpressions;
 using SmartPdf.Core.Content;
@@ -15,55 +16,99 @@ namespace SmartPdf.Core.Conformance;
 /// </summary>
 internal static partial class Preflight
 {
+    private const ConformanceProfile Archival = ConformanceProfile.PdfA2b | ConformanceProfile.PdfA3b | ConformanceProfile.PdfA4;
+
+    private const ConformanceProfile Accessible = ConformanceProfile.PdfUA1 | ConformanceProfile.PdfUA2;
+
     internal static IReadOnlyList<Diagnostic> Check(DocumentBuilder document, ConformanceProfile profile)
     {
-        var pdfA = profile.HasFlag(ConformanceProfile.PdfA2b);
-        var pdfUA = profile.HasFlag(ConformanceProfile.PdfUA1);
         var diagnostics = new List<Diagnostic>();
 
-        if (pdfUA && string.IsNullOrWhiteSpace(document.Title))
+        // Checking against rules that exclude each other would only add noise.
+        if (!CanCombine(profile))
         {
-            diagnostics.Add(Error("SPDF-UA-001", "/title", "PDF/UA-1 requires a document title.", "Set Title to a short name of the document."));
+            diagnostics.Add(Error(
+                "SPDF-CNF-001", "/conformance", $"{ProfileNames.Of(profile)} cannot be combined in one file.",
+                "Use at most one PDF/A and one PDF/UA profile. PdfA4 and PdfUA2 (PDF 2.0) do not mix with the older profiles.") with
+            {
+                RequirementId = "CNF-002/R5",
+            });
+            return diagnostics;
         }
 
-        if (pdfUA && string.IsNullOrWhiteSpace(document.Language))
+        var pdfA = profile & Archival;
+        var pdfUA = profile & Accessible;
+
+        if (pdfUA != ConformanceProfile.None && string.IsNullOrWhiteSpace(document.Title))
         {
-            diagnostics.Add(Error("SPDF-UA-002", "/language", "PDF/UA-1 requires the document's natural language.", "Set Language to a BCP 47 tag such as en-US."));
+            diagnostics.Add(Error("SPDF-UA-001", "/title", $"{ProfileNames.Of(pdfUA)} requires a document title.", "Set Title to a short name of the document."));
         }
 
-        else if (pdfUA && !LanguageTag().IsMatch(document.Language!))
+        if (pdfUA != ConformanceProfile.None && string.IsNullOrWhiteSpace(document.Language))
+        {
+            diagnostics.Add(Error("SPDF-UA-002", "/language", $"{ProfileNames.Of(pdfUA)} requires the document's natural language.", "Set Language to a BCP 47 tag such as en-US."));
+        }
+
+        else if (pdfUA != ConformanceProfile.None && !LanguageTag().IsMatch(document.Language!))
         {
             diagnostics.Add(Error("SPDF-UA-006", "/language", $"'{document.Language}' is not a language tag.", "Use a BCP 47 tag such as en-US."));
         }
 
         if (document.Encrypt)
         {
-            diagnostics.Add(pdfA
-                ? Error("SPDF-A-001", "/encryption", "PDF/A-2b forbids encryption.", "Remove encryption or the PDF/A profile.")
+            diagnostics.Add(pdfA != ConformanceProfile.None
+                ? Error("SPDF-A-001", "/encryption", $"{ProfileNames.Of(pdfA)} forbids encryption.", "Remove encryption or the PDF/A profile.")
                 : Error("SPDF-SEC-001", "/encryption", "Encryption is not supported yet.", "Remove encryption."));
         }
 
-        if (pdfUA)
+        if (pdfUA != ConformanceProfile.None)
         {
             var headingLevel = 0;
-            CheckElements(document.Structure, "/structure", ref headingLevel, diagnostics);
+            CheckElements(document.Structure, "/structure", pdfUA, ref headingLevel, diagnostics);
         }
 
         CheckPages(document, pdfA, pdfUA, diagnostics);
+        AttachmentPreflight.Check(document.Attachments, profile, diagnostics);
 
         return diagnostics;
     }
 
-    // Elements are visited in reading order, so headingLevel is the level of the previous heading.
-    private static void CheckElements(StructureElement element, string path, ref int headingLevel, List<Diagnostic> diagnostics)
+    // A file declares one part of each standard, and PDF 2.0 profiles exclude those based on PDF 1.7.
+    private static bool CanCombine(ConformanceProfile profile)
     {
+        const ConformanceProfile Pdf17 = ConformanceProfile.PdfA2b | ConformanceProfile.PdfA3b | ConformanceProfile.PdfUA1;
+        const ConformanceProfile Pdf20 = ConformanceProfile.PdfA4 | ConformanceProfile.PdfUA2;
+
+        return BitOperations.PopCount((uint)(profile & Archival)) <= 1
+            && BitOperations.PopCount((uint)(profile & Accessible)) <= 1
+            && ((profile & Pdf17) == ConformanceProfile.None || (profile & Pdf20) == ConformanceProfile.None);
+    }
+
+    // Elements are visited in reading order, so headingLevel is the level of the previous heading.
+    private static void CheckElements(
+        StructureElement element,
+        string path,
+        ConformanceProfile pdfUA,
+        ref int headingLevel,
+        List<Diagnostic> diagnostics)
+    {
+        if (pdfUA == ConformanceProfile.PdfUA2)
+        {
+            CheckPrivateUse(element.AlternateText, path, diagnostics);
+            foreach (var annotation in element.Kids.OfType<AnnotationReference>())
+            {
+                CheckPrivateUse(element.Document.Pages[annotation.PageIndex].Links[annotation.Index].Contents, path, diagnostics);
+            }
+        }
+
         if (element.Role == StructureRole.Figure && string.IsNullOrWhiteSpace(element.AlternateText))
         {
             diagnostics.Add(Error(
                 "SPDF-UA-004", path, "A figure has no alternative text.", "Describe the figure, or mark its content as an artifact if it is decorative."));
         }
 
-        if (element.Role is >= StructureRole.H1 and <= StructureRole.H6)
+        // PDF/UA-2 has no rule about skipped levels.
+        if (pdfUA == ConformanceProfile.PdfUA1 && element.Role is >= StructureRole.H1 and <= StructureRole.H6)
         {
             var level = element.Role - StructureRole.H1 + 1;
             if (level > headingLevel + 1)
@@ -78,11 +123,11 @@ internal static partial class Preflight
         var index = 0;
         foreach (var child in element.Kids.OfType<StructureElement>())
         {
-            CheckElements(child, string.Create(CultureInfo.InvariantCulture, $"{path}/{index++}"), ref headingLevel, diagnostics);
+            CheckElements(child, string.Create(CultureInfo.InvariantCulture, $"{path}/{index++}"), pdfUA, ref headingLevel, diagnostics);
         }
     }
 
-    private static void CheckPages(DocumentBuilder document, bool pdfA, bool pdfUA, List<Diagnostic> diagnostics)
+    private static void CheckPages(DocumentBuilder document, ConformanceProfile pdfA, ConformanceProfile pdfUA, List<Diagnostic> diagnostics)
     {
         var restricted = new HashSet<TrueTypeFont>();
         var images = new HashSet<RasterImage>();
@@ -93,7 +138,7 @@ internal static partial class Preflight
                 var content = page.Painted[i];
                 var path = string.Create(CultureInfo.InvariantCulture, $"/pages/{page.Index}/content/{i}");
 
-                if (pdfUA && !content.IsMarked)
+                if (pdfUA != ConformanceProfile.None && !content.IsMarked)
                 {
                     diagnostics.Add(Error(
                         "SPDF-UA-003", path, "Content is neither tagged nor marked as an artifact.", "Paint it inside a structure element or an artifact."));
@@ -104,7 +149,7 @@ internal static partial class Preflight
                     CheckImage(image, path, pdfA, diagnostics);
                 }
 
-                if (pdfA || pdfUA)
+                if ((pdfA | pdfUA) != ConformanceProfile.None)
                 {
                     CheckText(content, path, pdfUA, restricted, diagnostics);
                 }
@@ -113,12 +158,12 @@ internal static partial class Preflight
     }
 
     // Reported once per image, at its first use.
-    private static void CheckImage(RasterImage image, string path, bool pdfA, List<Diagnostic> diagnostics)
+    private static void CheckImage(RasterImage image, string path, ConformanceProfile pdfA, List<Diagnostic> diagnostics)
     {
-        if (pdfA && image.ColorSpace == ImageColorSpace.Cmyk && image.IccProfile.IsEmpty)
+        if (pdfA != ConformanceProfile.None && image.ColorSpace == ImageColorSpace.Cmyk && image.IccProfile.IsEmpty)
         {
             diagnostics.Add(Error(
-                "SPDF-IMG-001", path, "PDF/A-2b does not allow a CMYK image without an ICC profile.", "Use an image with an embedded CMYK profile, or an RGB image.") with
+                "SPDF-IMG-001", path, $"{ProfileNames.Of(pdfA)} does not allow a CMYK image without an ICC profile.", "Use an image with an embedded CMYK profile, or an RGB image.") with
             {
                 RequirementId = "IMG-001/R4",
             });
@@ -141,7 +186,7 @@ internal static partial class Preflight
     private static void CheckText(
         PaintedContent content,
         string path,
-        bool pdfUA,
+        ConformanceProfile pdfUA,
         HashSet<TrueTypeFont> restricted,
         List<Diagnostic> diagnostics)
     {
@@ -156,12 +201,17 @@ internal static partial class Preflight
                 "SPDF-FNT-002", path, $"The licence of font '{run.Font.PostScriptName}' forbids embedding.", "Use a font that may be embedded."));
         }
 
-        // /ToUnicode must not contain these (ISO 14289-1 §7.21.7).
+        // /ToUnicode must not contain these (ISO 14289-1 §7.21.7, ISO 14289-2 §8.4.5.8).
         var unmappable = run.Text.AsSpan().IndexOfAny('\0', '\uFEFF', '\uFFFE');
-        if (pdfUA && unmappable >= 0)
+        if (pdfUA != ConformanceProfile.None && unmappable >= 0)
         {
             var codePoint = CodePoint(new Rune(run.Text[unmappable]));
-            diagnostics.Add(Error("SPDF-UA-007", path, $"Text contains {codePoint}, which PDF/UA-1 does not allow.", "Remove the character."));
+            diagnostics.Add(Error("SPDF-UA-007", path, $"Text contains {codePoint}, which {ProfileNames.Of(pdfUA)} does not allow.", "Remove the character."));
+        }
+
+        if (pdfUA == ConformanceProfile.PdfUA2)
+        {
+            CheckPrivateUse(run.Text, path, diagnostics);
         }
 
         var missing = run.Glyphs
@@ -174,6 +224,24 @@ internal static partial class Preflight
         {
             diagnostics.Add(Error(
                 "SPDF-FNT-001", path, $"The font has no glyph for {string.Join(", ", missing)}.", "Use a font that covers these characters, or remove them."));
+        }
+    }
+
+    // Characters without a public meaning cannot be read aloud (ISO 14289-2 §8.4.3).
+    internal static void CheckPrivateUse(string? text, string path, List<Diagnostic> diagnostics)
+    {
+        foreach (var rune in (text ?? string.Empty).EnumerateRunes())
+        {
+            if (Rune.GetUnicodeCategory(rune) == UnicodeCategory.PrivateUse)
+            {
+                diagnostics.Add(Error(
+                    "SPDF-UA-008", path, $"Text contains the private use character {CodePoint(rune)}, which PDF/UA-2 does not allow.",
+                    "Use a standard character, or an image with alternative text.") with
+                {
+                    RequirementId = "CNF-002/R5",
+                });
+                return;
+            }
         }
     }
 

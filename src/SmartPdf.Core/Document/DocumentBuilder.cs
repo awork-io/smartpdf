@@ -6,7 +6,7 @@ using SmartPdf.Core.Imaging;
 namespace SmartPdf.Core.Document;
 
 /// <summary>
-/// Collects pages, fonts, images, structure and metadata, and writes them as one PDF 1.7 file.
+/// Collects pages, fonts, images, structure and metadata, and writes them as one PDF file.
 /// </summary>
 internal sealed class DocumentBuilder
 {
@@ -38,6 +38,9 @@ internal sealed class DocumentBuilder
     internal StructureElement Structure { get; }
 
     internal IReadOnlyList<DocumentPage> Pages => _pages;
+
+    /// <summary>Gets the files to embed.</summary>
+    internal List<EmbeddedFile> Attachments { get; } = [];
 
     /// <summary>Gets the bookmarks in reading order.</summary>
     internal List<OutlineEntry> Outlines { get; } = [];
@@ -77,13 +80,13 @@ internal sealed class DocumentBuilder
 
     internal CosRevision Write(DocumentSettings settings)
     {
-        var writer = new CosWriter(PdfVersion.Pdf17);
+        var writer = new CosWriter(settings.Pdf20 ? PdfVersion.Pdf20 : PdfVersion.Pdf17);
         var catalog = writer.Reserve();
         var pageTree = writer.Reserve();
         CosIndirectReference[] pages = [.. _pages.Select(_ => writer.Reserve())];
         CosIndirectReference[] fonts = [.. _fonts.Select(_ => writer.Reserve())];
         CosIndirectReference[] images = [.. _images.Select(_ => writer.Reserve())];
-        var tagged = settings.PdfUA1 || Structure.Kids.Count > 0;
+        var tagged = settings.PdfUA || Structure.Kids.Count > 0;
         CosIndirectReference[][] annotations = [.. _pages.Select(p => p.Links.Select(_ => writer.Reserve()).ToArray())];
 
         // Pages take the first keys of the parent tree, annotations the ones after them.
@@ -123,21 +126,26 @@ internal sealed class DocumentBuilder
             root["Lang"] = CosString.FromText(Language);
         }
 
-        if (settings.PdfA2b)
+        if (settings.PdfA)
         {
             root["OutputIntents"] = new CosArray { OutputIntent.Write(writer) };
         }
 
+        IReadOnlyDictionary<StructureElement, CosIndirectReference>? elements = null;
         if (tagged)
         {
+            var tree = StructureTreeWriter.Write(writer, Structure, _pages, pages, annotations, settings.Pdf20);
             root["MarkInfo"] = new CosDictionary { ["Marked"] = CosBoolean.True };
-            root["StructTreeRoot"] = StructureTreeWriter.Write(writer, Structure, _pages, pages, annotations);
+            root["StructTreeRoot"] = tree.Root;
+            elements = tree.Elements;
         }
 
         if (Outlines.Count > 0)
         {
-            root["Outlines"] = OutlineWriter.Write(writer, Outlines, pages);
+            root["Outlines"] = OutlineWriter.Write(writer, Outlines, pages, settings.PdfUA2 ? elements : null);
         }
+
+        EmbeddedFileWriter.Write(writer, root, Attachments, Modified);
 
         // Without a title there is nothing to show in the window title bar.
         if (!string.IsNullOrWhiteSpace(Title))

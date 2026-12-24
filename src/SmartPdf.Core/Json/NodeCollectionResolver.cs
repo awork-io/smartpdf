@@ -35,6 +35,11 @@ internal sealed class NodeCollectionResolver : IJsonTypeInfoResolver
             return List<Section>(options);
         }
 
+        if (type == typeof(NodeList<Attachment>))
+        {
+            return List<Attachment>(options);
+        }
+
         if (type == typeof(NodeList<ConformanceProfile>))
         {
             return List<ConformanceProfile>(options);

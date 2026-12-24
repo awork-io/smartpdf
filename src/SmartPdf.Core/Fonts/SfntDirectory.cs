@@ -17,11 +17,12 @@ internal sealed class SfntDirectory
             case 0x00010000 or 0x74727565: // 1.0 or 'true'
                 break;
             case 0x4F54544F: // 'OTTO'
-                throw new InvalidDataException("OpenType fonts with CFF outlines are not supported yet.");
+                HasCffOutlines = true;
+                break;
             case 0x74746366: // 'ttcf'
                 throw new InvalidDataException("Font collections are not supported.");
             default:
-                throw new InvalidDataException("Not a TrueType (sfnt) font.");
+                throw new InvalidDataException("Not a TrueType or OpenType (sfnt) font.");
         }
 
         var count = FontData.UInt16(data, 4);
@@ -33,6 +34,8 @@ internal sealed class SfntDirectory
             _tables.TryAdd(tag, FontData.Slice(data, FontData.UInt32(record, 8), FontData.UInt32(record, 12), $"'{tag}' table"));
         }
     }
+
+    internal bool HasCffOutlines { get; }
 
     internal bool TryGet(string tag, out ReadOnlyMemory<byte> table) => _tables.TryGetValue(tag, out table);
 

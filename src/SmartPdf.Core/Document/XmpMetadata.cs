@@ -12,7 +12,7 @@ internal static class XmpMetadata
     private const string Producer = "SmartPdf";
 
     // PDF/A rejects properties from schemas XMP 2004 does not define unless the packet describes them.
-    private const string PdfUASchemaDescription = """
+    private const string PdfUASchemaStart = """
          <pdfaExtension:schemas>
           <rdf:Bag>
            <rdf:li rdf:parseType="Resource">
@@ -21,12 +21,10 @@ internal static class XmpMetadata
             <pdfaSchema:prefix>pdfuaid</pdfaSchema:prefix>
             <pdfaSchema:property>
              <rdf:Seq>
-              <rdf:li rdf:parseType="Resource">
-               <pdfaProperty:name>part</pdfaProperty:name>
-               <pdfaProperty:valueType>Integer</pdfaProperty:valueType>
-               <pdfaProperty:category>internal</pdfaProperty:category>
-               <pdfaProperty:description>PDF/UA version identifier</pdfaProperty:description>
-              </rdf:li>
+
+        """;
+
+    private const string PdfUASchemaEnd = """
              </rdf:Seq>
             </pdfaSchema:property>
            </rdf:li>
@@ -60,24 +58,52 @@ internal static class XmpMetadata
         Property(xmp, "xmp:ModifyDate", Date(document.Modified));
         Property(xmp, "pdf:Producer", Producer);
 
-        if (settings.PdfA2b)
+        if (settings.PdfA)
         {
-            Property(xmp, "pdfaid:part", "2");
-            Property(xmp, "pdfaid:conformance", "B");
+            if (settings.PdfA4)
+            {
+                Property(xmp, "pdfaid:part", "4");
+                Property(xmp, "pdfaid:rev", "2020");
+            }
+            else
+            {
+                Property(xmp, "pdfaid:part", settings.PdfA3b ? "3" : "2");
+                Property(xmp, "pdfaid:conformance", "B");
+            }
         }
 
-        if (settings.PdfUA1)
+        if (settings.PdfUA)
         {
-            Property(xmp, "pdfuaid:part", "1");
-            if (settings.PdfA2b)
+            Property(xmp, "pdfuaid:part", settings.PdfUA2 ? "2" : "1");
+            if (settings.PdfUA2)
             {
-                xmp.Append(PdfUASchemaDescription);
+                Property(xmp, "pdfuaid:rev", "2024");
+            }
+
+            if (settings.PdfA)
+            {
+                xmp.Append(PdfUASchemaStart);
+                SchemaProperty(xmp, "part", "PDF/UA version identifier");
+                if (settings.PdfUA2)
+                {
+                    SchemaProperty(xmp, "rev", "PDF/UA revision year");
+                }
+
+                xmp.Append(PdfUASchemaEnd);
             }
         }
 
         xmp.Append("</rdf:Description>\n</rdf:RDF>\n</x:xmpmeta>\n<?xpacket end=\"w\"?>");
         return Encoding.UTF8.GetBytes(xmp.ToString());
     }
+
+    private static void SchemaProperty(StringBuilder xmp, string name, string description) => xmp
+        .Append("<rdf:li rdf:parseType=\"Resource\">\n")
+        .Append("<pdfaProperty:name>").Append(name).Append("</pdfaProperty:name>\n")
+        .Append("<pdfaProperty:valueType>Integer</pdfaProperty:valueType>\n")
+        .Append("<pdfaProperty:category>internal</pdfaProperty:category>\n")
+        .Append("<pdfaProperty:description>").Append(description).Append("</pdfaProperty:description>\n")
+        .Append("</rdf:li>\n");
 
     private static string? Date(DateTimeOffset? date) => date?.ToString("yyyy-MM-dd'T'HH:mm:sszzz", CultureInfo.InvariantCulture);
 

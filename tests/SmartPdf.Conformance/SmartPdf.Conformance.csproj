@@ -12,6 +12,8 @@
     <Compile Include="..\SmartPdf.Tests\Cos\SamplePdf.cs" Link="Shared\SamplePdf.cs" />
     <Compile Include="..\SmartPdf.Tests\RepositoryLayout.cs" Link="Shared\RepositoryLayout.cs" />
     <Compile Include="..\SmartPdf.Tests\Fonts\TestFonts.cs" Link="Shared\TestFonts.cs" />
+    <Compile Include="..\SmartPdf.Tests\Fonts\SyntheticFont.cs" Link="Shared\SyntheticFont.cs" />
+    <Compile Include="..\SmartPdf.Tests\Fonts\SyntheticCff.cs" Link="Shared\SyntheticCff.cs" />
     <Compile Include="..\SmartPdf.Tests\Content\TextDocument.cs" Link="Shared\TextDocument.cs" />
     <Compile Include="..\SmartPdf.Tests\Conformance\SampleReport.cs" Link="Shared\SampleReport.cs" />
     <Compile Include="..\SmartPdf.Tests\Imaging\TestIcc.cs" Link="Shared\TestIcc.cs" />

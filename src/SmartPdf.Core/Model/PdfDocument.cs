@@ -27,6 +27,9 @@ public sealed record PdfDocument
     /// <summary>Fonts and images, referenced by logical name.</summary>
     public ResourceMap Resources { get; init => field = value ?? []; } = [];
 
+    /// <summary>Files embedded in the document.</summary>
+    public NodeList<Attachment> Attachments { get; init => field = value ?? []; } = [];
+
     /// <summary>Page sequences in reading order.</summary>
     public NodeList<Section> Sections { get; init => field = value ?? []; } = [];
 }

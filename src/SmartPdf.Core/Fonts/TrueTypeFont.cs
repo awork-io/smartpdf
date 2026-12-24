@@ -3,13 +3,14 @@ using System.Diagnostics.CodeAnalysis;
 namespace SmartPdf.Core.Fonts;
 
 /// <summary>
-/// A parsed TrueType font (<c>glyf</c> outlines). Metrics are in font design units.
+/// A parsed TrueType or OpenType font, with TrueType (<c>glyf</c>) or CFF (<c>.otf</c>) outlines.
+/// Metrics are in font design units.
 /// </summary>
 public sealed class TrueTypeFont
 {
     private readonly SfntDirectory _directory;
     private readonly CharacterMap _characterMap;
-    private readonly GlyphTable _glyphs;
+    private readonly GlyphTable? _glyphs;
     private readonly ReadOnlyMemory<byte> _horizontalMetrics;
     private readonly int _metricCount;
     private readonly Lazy<OpenTypeLayoutTables> _layoutTables;
@@ -45,8 +46,20 @@ public sealed class TrueTypeFont
         }
 
         _horizontalMetrics = _directory.Require("hmtx", _metricCount * 4);
-        _glyphs = new GlyphTable(
-            _directory.Require("loca", 0), _directory.Require("glyf", 0), GlyphCount, longOffsets: FontData.Int16(head, 50) != 0);
+        if (!_directory.HasCffOutlines)
+        {
+            _glyphs = new GlyphTable(
+                _directory.Require("loca", 0), _directory.Require("glyf", 0), GlyphCount, longOffsets: FontData.Int16(head, 50) != 0);
+        }
+        else if (_directory.TryGet("CFF2", out _))
+        {
+            throw new InvalidDataException("Variable fonts with CFF2 outlines are not supported.");
+        }
+        else
+        {
+            Cff = CffFont.Parse(_directory.Require("CFF ", 4), GlyphCount);
+        }
+
         _characterMap = CharacterMap.Parse(_directory.Require("cmap", 4));
 
         CapHeight = Ascender;
@@ -82,6 +95,9 @@ public sealed class TrueTypeFont
 
     /// <summary>Gets the number of glyphs.</summary>
     public int GlyphCount { get; }
+
+    /// <summary>Gets a value indicating whether the outlines are CFF charstrings instead of TrueType <c>glyf</c> data.</summary>
+    public bool HasCffOutlines => Cff is not null;
 
     /// <summary>Gets the box that contains all glyphs.</summary>
     public FontBoundingBox BoundingBox { get; }
@@ -125,7 +141,7 @@ public sealed class TrueTypeFont
     /// <summary>Gets the family name, or an empty string.</summary>
     public string FamilyName { get; }
 
-    /// <summary>Parses a TrueType font. Broken or unsupported data is reported, not thrown.</summary>
+    /// <summary>Parses a TrueType or OpenType font. Broken or unsupported data is reported, not thrown.</summary>
     /// <param name="data">The font file. It is not copied; do not mutate it afterwards.</param>
     /// <param name="font">The parsed font on success.</param>
     /// <param name="error">Why the font cannot be used, on failure.</param>
@@ -176,7 +192,10 @@ public sealed class TrueTypeFont
         return position + 2 <= _horizontalMetrics.Length ? FontData.Int16(_horizontalMetrics, position) : 0;
     }
 
-    /// <summary>Gets the bounding box of a glyph; all zero for glyphs without an outline.</summary>
+    /// <summary>
+    /// Gets the bounding box of a TrueType glyph; all zero for glyphs without an outline. CFF outlines are not
+    /// measured, so fonts with <see cref="HasCffOutlines"/> return all zero.
+    /// </summary>
     /// <param name="glyphId">A glyph of this font.</param>
     public FontBoundingBox GetGlyphBounds(ushort glyphId)
     {
@@ -189,13 +208,16 @@ public sealed class TrueTypeFont
     /// <summary>Gets the optional OpenType layout tables, parsed on first use.</summary>
     internal OpenTypeLayoutTables LayoutTables => _layoutTables.Value;
 
+    /// <summary>Gets the CFF outlines, or <c>null</c> for a TrueType font.</summary>
+    internal CffFont? Cff { get; }
+
     internal ReadOnlyMemory<byte> GetGlyphData(ushort glyphId)
     {
         ThrowIfOutOfRange(glyphId);
-        return _glyphs.Data(glyphId);
+        return _glyphs?.Data(glyphId) ?? default;
     }
 
-    internal IReadOnlyList<ushort> GetComponentGlyphIds(ushort glyphId) => _glyphs.Components(glyphId);
+    internal IReadOnlyList<ushort> GetComponentGlyphIds(ushort glyphId) => _glyphs?.Components(glyphId) ?? [];
 
     internal bool TryGetTable(string tag, out ReadOnlyMemory<byte> table) => _directory.TryGet(tag, out table);
 

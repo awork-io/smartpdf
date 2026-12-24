@@ -43,6 +43,17 @@ internal static class SampleDocuments
                 new("logo", ResourceSource.External("logo.png")),
                 new("body.font", ResourceSource.Inline(new byte[] { 0, 1, 254, 255 })),
             ],
+            Attachments =
+            [
+                new Attachment("body.font")
+                {
+                    Name = "factur-x.xml",
+                    MimeType = "text/xml",
+                    Relationship = AttachmentRelationship.Alternative,
+                    Description = "Factur-X invoice",
+                    Modified = new DateTimeOffset(2026, 1, 31, 9, 30, 0, TimeSpan.FromHours(-5)),
+                },
+            ],
             Sections =
             [
                 new Section

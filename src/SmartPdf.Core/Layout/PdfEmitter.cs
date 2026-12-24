@@ -6,7 +6,7 @@ using SmartPdf.Core.Model;
 
 namespace SmartPdf.Core.Layout;
 
-/// <summary>Writes the fragment tree into pages and the structure tree.</summary>
+/// <summary>Writes the fragment tree into pages and the structure tree, and hands over the attached files.</summary>
 internal sealed class PdfEmitter
 {
     // Elements by the path of their node, so that a node split across pages stays one element.
@@ -22,7 +22,7 @@ internal sealed class PdfEmitter
 
     internal DocumentBuilder Document { get; }
 
-    internal static PdfEmitter Emit(PdfDocument source, DocumentFragment layout)
+    internal static PdfEmitter Emit(PdfDocument source, DocumentFragment layout, IResourceResolver resolver)
     {
         var emitter = new PdfEmitter(new DocumentBuilder { Title = source.Title, Language = source.Language, Author = source.Author });
         foreach (var page in layout.Pages)
@@ -44,6 +44,7 @@ internal sealed class PdfEmitter
             }
         }
 
+        emitter.Attach(source, new ResourceLibrary(source, resolver));
         emitter.MapPaths();
         return emitter;
     }
@@ -61,6 +62,26 @@ internal sealed class PdfEmitter
             {
                 diagnostics.Warning("SPDF-FNT-005", path, "The font has no glyph for some characters.", "Use a font that covers them.");
             }
+        }
+    }
+
+    // Every entry is kept, so that preflight reports the index the document has.
+    private void Attach(PdfDocument source, ResourceLibrary resources)
+    {
+        foreach (var attachment in source.Attachments)
+        {
+            var error = "The attachment is missing.";
+            var data = attachment is null ? null : resources.Data(attachment.ResourceName ?? string.Empty, out error);
+            Document.Attachments.Add(new EmbeddedFile(
+                attachment?.Name ?? string.Empty,
+                attachment?.MimeType ?? string.Empty,
+                attachment?.Relationship.ToString() ?? string.Empty,
+                data)
+            {
+                Description = attachment?.Description,
+                Modified = attachment?.Modified,
+                DataError = data is null ? error : null,
+            });
         }
     }
 
@@ -270,8 +291,12 @@ internal sealed class PdfEmitter
 
         if (!artifact && !string.IsNullOrEmpty(text.OutlineTitle) && open is not null && _bookmarked.Add(text.NodePath))
         {
+            // The heading itself, not a link or span inside it that was painted last.
             Document.Outlines.Add(new OutlineEntry(
-                text.Role - StructureRole.H1 + 1, text.OutlineTitle, page.Index, text.Bounds.X, page.Height - text.Bounds.Y));
+                text.Role - StructureRole.H1 + 1, text.OutlineTitle, page.Index, text.Bounds.X, page.Height - text.Bounds.Y)
+            {
+                Element = Element(text.Tag ?? new StructureTag(text.NodePath, text.NodePath, text.Role), parent),
+            });
         }
     }
 
