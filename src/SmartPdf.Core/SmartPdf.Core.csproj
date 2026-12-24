@@ -2,7 +2,17 @@
   <PropertyGroup>
     <IsAotCompatible>true</IsAotCompatible>
     <EnableTrimAnalyzer>true</EnableTrimAnalyzer>
+    <EnableAotAnalyzer>true</EnableAotAnalyzer>
+    <EnableSingleFileAnalyzer>true</EnableSingleFileAnalyzer>
     <GenerateDocumentationFile>true</GenerateDocumentationFile>
     <Description>Pure managed .NET PDF creation engine — declarative AST, JSON parity, and validator-driven PDF standard coverage.</Description>
   </PropertyGroup>
+  <ItemGroup>
+    <!-- Makes the platform analyzer (CA1416) fail the build on APIs that browser-wasm does not support. -->
+    <SupportedPlatform Include="browser" />
+  </ItemGroup>
+  <ItemGroup>
+    <InternalsVisibleTo Include="SmartPdf.Tests" />
+    <InternalsVisibleTo Include="SmartPdf.Conformance" />
+  </ItemGroup>
 </Project>

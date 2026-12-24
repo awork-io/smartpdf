@@ -1,13 +1,13 @@
 # COS-001: COS Object Model & Deterministic PDF Writer
 
-- **Status:** draft
+- **Status:** verified
 - **Milestone:** M0
 - **Dependencies:** none
 - **Normative References:** ISO 32000-1 §7.3, §7.5; ISO 32000-2 §7.3, §7.5
 
 ## Summary
 
-Defines the pure managed COS object model (`SmartPdf.Core.Cos`) and deterministic PDF 1.7 / 2.0 serializer supporting indirect objects, Flate streams, cross-reference streams/tables, placeholder patching, and incremental updates.
+Defines the pure managed COS object model (`SmartPdf.Core.Cos`) and deterministic PDF 1.7 / 2.0 serializer supporting indirect objects, Flate streams, cross-reference tables, placeholder patching, and incremental updates.
 
 ## Requirements
 
@@ -21,4 +21,4 @@ Defines the pure managed COS object model (`SmartPdf.Core.Cos`) and deterministi
 ## Non-Goals
 
 - Reading or parsing existing PDFs (deferred past v1.0).
-- Object streams (`/ObjStm`) optimization and linearization.
+- Object streams (`/ObjStm`), cross-reference streams, and linearization.

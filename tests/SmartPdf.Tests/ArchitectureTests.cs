@@ -8,15 +8,15 @@ public sealed class ArchitectureTests
 {
     private static readonly Dictionary<string, int> LayerRank = new(StringComparer.Ordinal)
     {
+        ["SmartPdf.Core.Diagnostics"] = 0,
         ["SmartPdf.Core.Cos"] = 0,
-        ["SmartPdf.Core.Text"] = 0,
-        ["SmartPdf.Core.Fonts"] = 1,
+        ["SmartPdf.Core.Fonts"] = 0,
+        ["SmartPdf.Core.Text"] = 1,
         ["SmartPdf.Core.Imaging"] = 0,
         ["SmartPdf.Core.Content"] = 2,
         ["SmartPdf.Core.Document"] = 3,
         ["SmartPdf.Core.Conformance"] = 4,
         ["SmartPdf.Core.Layout"] = 5,
-        ["SmartPdf.Core.Diagnostics"] = 6,
         ["SmartPdf.Core.Model"] = 6,
         ["SmartPdf.Core.Json"] = 6,
     };
@@ -42,6 +42,15 @@ public sealed class ArchitectureTests
             .ToArray();
 
         Assert.Empty(nonBclReferences);
+    }
+
+    [Fact]
+    public void CoreAssembly_DoesNotUseOsCryptography()
+    {
+        // Core must run on browser-wasm without depending on platform crypto.
+        var references = typeof(Length).Assembly.GetReferencedAssemblies().Select(static name => name.Name);
+
+        Assert.DoesNotContain("System.Security.Cryptography", references);
     }
 
     [Fact]

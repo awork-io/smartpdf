@@ -1,0 +1,166 @@
+using System.Buffers;
+using System.Buffers.Binary;
+using System.Text;
+using SmartPdf.Core.Cos;
+using SmartPdf.Core.Text;
+
+namespace SmartPdf.Core.Content;
+
+/// <summary>
+/// Builds page content streams. It currently shows positioned glyph runs.
+/// </summary>
+internal sealed class ContentStreamBuilder
+{
+    private readonly ArrayBufferWriter<byte> _buffer = new();
+
+    // Glyph codes and position adjustments that have not been written yet.
+    private readonly List<byte> _codes = [];
+    private CosArray _pending = [];
+
+    /// <summary>Shows a run with its baseline origin at (<paramref name="x"/>, <paramref name="y"/>).</summary>
+    internal void ShowGlyphRun(GlyphRun run, EmbeddedFont font, CosName resourceName, double fontSize, double x, double y)
+    {
+        if (!ReferenceEquals(run.Font, font.Font))
+        {
+            throw new ArgumentException("The run was shaped with a different font.", nameof(font));
+        }
+
+        _buffer.Write("BT\n"u8);
+        Operands(resourceName, Number(fontSize));
+        _buffer.Write("Tf\n"u8);
+        Operands(Number(x), Number(y));
+        _buffer.Write("Td\n"u8);
+
+        var rise = 0;
+        for (var i = 0; i < run.Glyphs.Count;)
+        {
+            var cluster = run.Glyphs[i].ClusterIndex;
+            var end = i + 1;
+            while (end < run.Glyphs.Count && run.Glyphs[end].ClusterIndex == cluster)
+            {
+                end++;
+            }
+
+            // /ToUnicode maps one glyph to one fixed text. Anything else needs /ActualText.
+            var text = run.GetClusterText(cluster);
+            var needsActualText = end - i > 1 || !font.TryMap(run.Glyphs[i].GlyphId, text);
+            if (needsActualText)
+            {
+                Flush();
+                BeginActualText(text);
+            }
+
+            for (; i < end; i++)
+            {
+                var glyph = run.Glyphs[i];
+                font.Add(glyph.GlyphId);
+                if (glyph.OffsetY != rise)
+                {
+                    Flush();
+                    rise = glyph.OffsetY;
+                    SetRise(rise * fontSize / font.Font.UnitsPerEm);
+                }
+
+                Show(font, glyph);
+            }
+
+            if (needsActualText)
+            {
+                Flush();
+                _buffer.Write("EMC\n"u8);
+            }
+        }
+
+        Flush();
+        if (rise != 0)
+        {
+            SetRise(0);
+        }
+
+        _buffer.Write("ET\n"u8);
+    }
+
+    /// <summary>Returns the content as a compressed stream object.</summary>
+    internal CosStream ToStream() => new(_buffer.WrittenSpan.ToArray(), CosStreamCompression.Flate);
+
+    private static CosReal Number(double value) => new(Math.Round(value, 4));
+
+    private void Show(EmbeddedFont font, ShapedGlyph glyph)
+    {
+        // TJ numbers move left, in 1000-unit text space.
+        var offset = font.ToTextSpace(glyph.OffsetX);
+        Adjust(-offset);
+        Span<byte> code = stackalloc byte[2];
+        BinaryPrimitives.WriteUInt16BigEndian(code, glyph.GlyphId);
+        _codes.AddRange(code);
+
+        // The viewer advances by the font width; correct to the shaper's advance and undo the offset.
+        var width = font.ToTextSpace(font.Font.GetAdvanceWidth(glyph.GlyphId));
+        Adjust(width + offset - font.ToTextSpace(glyph.AdvanceX));
+    }
+
+    private void Adjust(double amount)
+    {
+        var rounded = Number(amount);
+        if (rounded.Value != 0)
+        {
+            EndString();
+            _pending.Add(rounded);
+        }
+    }
+
+    private void EndString()
+    {
+        if (_codes.Count > 0)
+        {
+            _pending.Add(new CosString(_codes.ToArray(), CosStringFormat.Hex));
+            _codes.Clear();
+        }
+    }
+
+    private void Flush()
+    {
+        EndString();
+        if (_pending.Count == 0)
+        {
+            return;
+        }
+
+        if (_pending is [CosString single])
+        {
+            Operands(single);
+            _buffer.Write("Tj\n"u8);
+        }
+        else
+        {
+            Operands(_pending);
+            _buffer.Write("TJ\n"u8);
+        }
+
+        _pending = [];
+    }
+
+    private void SetRise(double rise)
+    {
+        Operands(Number(rise));
+        _buffer.Write("Ts\n"u8);
+    }
+
+    private void BeginActualText(string text)
+    {
+        byte[] bytes = [0xFE, 0xFF, .. Encoding.BigEndianUnicode.GetBytes(text)];
+        Operands(new CosName("Span"), new CosDictionary { ["ActualText"] = new CosString(bytes, CosStringFormat.Hex) });
+        _buffer.Write("BDC\n"u8);
+    }
+
+    // Content stream operands use the same syntax as COS objects.
+    private void Operands(params ReadOnlySpan<CosObject> operands)
+    {
+        var serializer = new CosSerializer(_buffer, transform: null, owner: null);
+        foreach (var operand in operands)
+        {
+            serializer.Write(operand);
+            _buffer.Write(" "u8);
+        }
+    }
+}

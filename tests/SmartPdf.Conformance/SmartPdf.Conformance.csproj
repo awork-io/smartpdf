@@ -5,7 +5,14 @@
   </PropertyGroup>
   <ItemGroup>
     <ProjectReference Include="..\..\src\SmartPdf.Core\SmartPdf.Core.csproj" />
-    <ProjectReference Include="..\SmartPdf.Tests\SmartPdf.Tests.csproj" />
+  </ItemGroup>
+  <ItemGroup>
+    <!-- Linked, not referenced: SmartPdf.Tests references this assembly for spec traceability. -->
+    <Compile Include="..\SmartPdf.Tests\SpecAttribute.cs" Link="Shared\SpecAttribute.cs" />
+    <Compile Include="..\SmartPdf.Tests\Cos\SamplePdf.cs" Link="Shared\SamplePdf.cs" />
+    <Compile Include="..\SmartPdf.Tests\RepositoryLayout.cs" Link="Shared\RepositoryLayout.cs" />
+    <Compile Include="..\SmartPdf.Tests\Fonts\TestFonts.cs" Link="Shared\TestFonts.cs" />
+    <Compile Include="..\SmartPdf.Tests\Content\TextDocument.cs" Link="Shared\TextDocument.cs" />
   </ItemGroup>
   <ItemGroup>
     <PackageReference Include="Microsoft.NET.Test.Sdk" />

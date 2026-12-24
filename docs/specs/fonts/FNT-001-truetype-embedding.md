@@ -1,6 +1,6 @@
 # FNT-001: TrueType Font Parsing, Subsetting & Type0 Embedding
 
-- **Status:** draft
+- **Status:** verified
 - **Milestone:** M0
 - **Dependencies:** COS-001
 - **Normative References:** ISO 32000-2 §9.6–§9.10; OpenType Specification (`head`, `hhea`, `maxp`, `hmtx`, `cmap`, `loca`, `glyf`, `name`, `OS/2`, `post`)

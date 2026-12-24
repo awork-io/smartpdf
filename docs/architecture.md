@@ -36,10 +36,10 @@ Model / Json / Diagnostics   (Public immutable AST, JSON Schema/serializer, diag
        Content               (Content-stream builder, graphics state, color spaces, XObjects, shadings, BDC/EMC)
       ╱   │   ╲
      ▼    ▼    ▼
-    Cos  Fonts  Imaging      (Cos: PDF objects/serializer/xref/filters/encryption seam)
-          │                  (Fonts: OpenType parse/subset; Text: UAX #14/#29/#9, GSUB/GPOS shaping)
+    Cos  Text  Imaging       (Cos: PDF objects/serializer/xref/filters/encryption seam)
+          │                  (Text: UAX #14/#29/#9, GSUB/GPOS shaping; Fonts: OpenType parse/subset)
           ▼                  (Imaging: JPEG/PNG header & stream parsing — no pixel rasterizer)
-         Text
+        Fonts
 ```
 
 Key boundary rules:
@@ -74,7 +74,7 @@ PdfDocument (C# AST or JSON)
 
 ## Cross-Cutting Contracts
 
-1. **Glyph-Run Contract (Day 1):** `ITextShaper.Shape(run, font, script, direction, features)` returns glyph IDs, advances, offsets, and UTF-16/Unicode clusters. Everything downstream operates on glyph runs — never raw strings — and emits `/ActualText` from clusters.
+1. **Glyph-Run Contract (Day 1):** `ITextShaper.Shape(text, font, options)` (options carry script, direction, and features) returns glyph IDs, advances, offsets, and UTF-16/Unicode clusters. Everything downstream operates on glyph runs — never raw strings — and emits `/ActualText` from clusters.
 2. **One Font Embedding Path:** Always Type0 (`CIDFontType2` / `CIDFontType0`) with `Identity-H`, embedded subset, and `ToUnicode` CMap. No Standard 14 or simple 8-bit fonts. Retain original GIDs in v1 (unused glyphs emptied) so content streams can be written before subset finalization.
 3. **Color Management:** Color spaces (`ICCBased`, `Separation`, `DeviceN`) live in `Content`; `OutputIntent` lives in `Document`; profile rules live in `Conformance`. Colors pass through in their declared space (no color-space conversion engine); bundle a CC0 sRGB ICC profile for PDF/A.
 4. **Determinism:** No wall-clock timestamps or random IDs in output bytes unless explicitly supplied in `Metadata`.

@@ -30,14 +30,12 @@ internal static class ValidatorToolchain
         return null;
     }
 
-    internal static (int ExitCode, string StdOut, string StdErr) Run(string executable, string arguments)
+    internal static (int ExitCode, string StdOut, string StdErr) Run(string executable, params string[] arguments)
     {
         using var process = new Process
         {
-            StartInfo = new ProcessStartInfo
+            StartInfo = new ProcessStartInfo(executable, arguments)
             {
-                FileName = executable,
-                Arguments = arguments,
                 RedirectStandardOutput = true,
                 RedirectStandardError = true,
                 UseShellExecute = false,
@@ -46,9 +44,11 @@ internal static class ValidatorToolchain
         };
 
         process.Start();
+
+        // Drain stderr concurrently so a chatty validator cannot fill the pipe and hang.
+        var stdErr = process.StandardError.ReadToEndAsync();
         var stdOut = process.StandardOutput.ReadToEnd();
-        var stdErr = process.StandardError.ReadToEnd();
         process.WaitForExit();
-        return (process.ExitCode, stdOut, stdErr);
+        return (process.ExitCode, stdOut, stdErr.GetAwaiter().GetResult());
     }
 }
