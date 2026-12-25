@@ -37,17 +37,14 @@ jobs:
     runs-on: k8s-github-runner
     steps:
       - uses: actions/checkout@v4
-      - uses: actions/setup-dotnet@v4
-        with:
-          dotnet-version: "10.0.x"
-      - name: Publish NativeAOT smoke app
-        run: dotnet publish tools/aot-smoke/AotSmoke.csproj --configuration Release -p:PublishAot=true --output artifacts/aot-smoke
-      - name: Run native binary
-        run: artifacts/aot-smoke/AotSmoke
-      - name: Pack NuGet packages
+      - name: Publish NativeAOT smoke app, run binary, and pack NuGet packages
         run: |
-          dotnet pack SmartPdf.slnx --configuration Release --output artifacts/packages
-          for project in src/*/*.csproj; do
-            name=$(basename "$project" .csproj)
-            ls artifacts/packages/"$name".[0-9]*.nupkg
-          done
+          docker run --rm -v "${{ github.workspace }}:/workspace" -w /workspace mcr.microsoft.com/dotnet/sdk:10.0-aot bash -euo pipefail -c '
+            dotnet publish tools/aot-smoke/AotSmoke.csproj --configuration Release -p:PublishAot=true --output artifacts/aot-smoke
+            artifacts/aot-smoke/AotSmoke
+            dotnet pack SmartPdf.slnx --configuration Release --output artifacts/packages
+            for project in src/*/*.csproj; do
+              name=$(basename "$project" .csproj)
+              ls artifacts/packages/"$name".[0-9]*.nupkg
+            done
+          '
