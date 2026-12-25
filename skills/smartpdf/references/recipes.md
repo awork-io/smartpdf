@@ -149,3 +149,36 @@ using SmartPdf.Svg;
 var options = new RenderOptions().WithSvg();
 var result = SmartPdfRenderer.Render(doc, options);
 ```
+
+## 6. Merge, Stamp a Logo, then Sign
+
+```csharp
+using System.Security.Cryptography.X509Certificates;
+using SmartPdf;
+using SmartPdf.Core.Diagnostics;
+using SmartPdf.Core.Layout;
+using SmartPdf.Core.Model;
+using SmartPdf.Signatures;
+
+var merged = Pdf.Merge(File.ReadAllBytes("contract.pdf"), File.ReadAllBytes("appendix.pdf"));
+foreach (var problem in merged.Diagnostics.Where(d => d.Severity == DiagnosticSeverity.Error))
+{
+    Console.WriteLine($"{problem.Code} {problem.Path}: {problem.Message}"); // e.g. SPDF-OPS-001 /pdfs/1
+}
+
+// A logo top right on the first page only, behind the page content.
+var stamped = Pdf.Stamp(
+    merged.Pdf,
+    new Positioned(new Image("logo") { Alt = AltText.Decorative, Width = Length.Mm(30) }) { Anchor = Anchor.TopRight, X = 24, Y = 24 },
+    new StampOptions
+    {
+        Layer = StampLayer.Background,
+        Pages = [1],
+        Resources = [new("logo", ResourceSource.Inline(File.ReadAllBytes("logo.svg")))],
+    });
+
+using var certificate = X509CertificateLoader.LoadPkcs12FromFile("signer.pfx", "password");
+var signed = PdfSigner.Sign(stamped.Revision!, certificate, new SignatureOptions { SigningTime = DateTimeOffset.UtcNow });
+using var output = File.Create("contract-signed.pdf");
+signed.WriteTo(output);
+```

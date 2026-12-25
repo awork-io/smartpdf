@@ -45,6 +45,24 @@ internal sealed class MuPdf
         return page!;
     }
 
+    /// <summary>How many pixels differ visibly from another page of the same size.</summary>
+    internal int DifferenceTo(MuPdf other)
+    {
+        Assert.Equal((other._width, other._height), (_width, _height));
+        var count = 0;
+        for (var i = 0; i < _pixels.Length; i += 3)
+        {
+            if (Math.Abs(_pixels[i] - other._pixels[i]) > 16
+                || Math.Abs(_pixels[i + 1] - other._pixels[i + 1]) > 16
+                || Math.Abs(_pixels[i + 2] - other._pixels[i + 2]) > 16)
+            {
+                count++;
+            }
+        }
+
+        return count;
+    }
+
     /// <summary>Gets the colour at a point in PDF coordinates (origin at the lower left).</summary>
     internal (int Red, int Green, int Blue) At(double x, double y)
     {

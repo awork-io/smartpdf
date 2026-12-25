@@ -29,6 +29,49 @@ public static class Pdf
     public static RenderResult RenderJson(string json, RenderOptions? options = null) =>
         SmartPdfRenderer.RenderJson(json, WithDefaults(options));
 
+    /// <summary>Appends the pages of several PDFs, with their links and bookmarks.</summary>
+    /// <param name="pdfs">The files, in order.</param>
+    /// <returns>The merged PDF and the diagnostics.</returns>
+    public static OperationResult Merge(params IReadOnlyList<ReadOnlyMemory<byte>> pdfs) => PdfOperations.Merge(pdfs);
+
+    /// <summary>Splits a PDF into one PDF per page.</summary>
+    /// <param name="pdf">The file.</param>
+    /// <returns>The pages and the diagnostics.</returns>
+    public static SplitResult Split(ReadOnlyMemory<byte> pdf) => PdfOperations.Split(pdf);
+
+    /// <summary>Extracts, reorders or repeats pages.</summary>
+    /// <param name="pdf">The file.</param>
+    /// <param name="pageNumbers">The 1-based numbers of the pages, in the order wanted.</param>
+    /// <returns>The new PDF and the diagnostics.</returns>
+    public static OperationResult ExtractPages(ReadOnlyMemory<byte> pdf, params IReadOnlyList<int> pageNumbers) =>
+        PdfOperations.ExtractPages(pdf, pageNumbers);
+
+    /// <summary>Stamps the same overlay, such as a watermark or a footer, on the pages of a PDF.</summary>
+    /// <param name="pdf">The file.</param>
+    /// <param name="overlay">A block laid out on the visible area of each page, without margins.</param>
+    /// <param name="options">Layer, pages and resources; by default every page is stamped on top.</param>
+    /// <param name="renderOptions">Host settings, as for <see cref="Render"/>.</param>
+    /// <returns>The stamped PDF and the diagnostics.</returns>
+    public static OperationResult Stamp(
+        ReadOnlyMemory<byte> pdf,
+        BlockNode overlay,
+        StampOptions? options = null,
+        RenderOptions? renderOptions = null) => PdfOperations.Stamp(pdf, overlay, options, WithDefaults(renderOptions));
+
+    /// <summary>Stamps an overlay that differs from page to page.</summary>
+    /// <param name="pdf">The file.</param>
+    /// <param name="overlayFactory">
+    /// Gives the overlay for a 1-based page number and the page count, or <c>null</c> to leave the page alone.
+    /// </param>
+    /// <param name="options">Layer, pages and resources; by default every page is stamped on top.</param>
+    /// <param name="renderOptions">Host settings, as for <see cref="Render"/>.</param>
+    /// <returns>The stamped PDF and the diagnostics.</returns>
+    public static OperationResult Stamp(
+        ReadOnlyMemory<byte> pdf,
+        Func<int, int, BlockNode?> overlayFactory,
+        StampOptions? options = null,
+        RenderOptions? renderOptions = null) => PdfOperations.Stamp(pdf, overlayFactory, options, WithDefaults(renderOptions));
+
     // A host font comes without Noto Bold, so that two type families are never mixed by accident.
     private static RenderOptions WithDefaults(RenderOptions? options)
     {

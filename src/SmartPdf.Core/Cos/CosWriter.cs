@@ -59,6 +59,9 @@ public sealed class CosWriter
         _buffer.Write(previous.Bytes.Span);
     }
 
+    // Bytes written so far.
+    internal int Length => _buffer.WrittenCount;
+
     /// <summary>
     /// Starts an incremental update. The bytes of <paramref name="previous"/> are kept unchanged.
     /// </summary>

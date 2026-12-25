@@ -59,6 +59,34 @@ doc.Save("hello.pdf"); // or: var result = doc.Render(); result.WriteTo(stream);
 
 ---
 
+### Existing PDFs: Merge, Split, Extract & Stamp
+
+```csharp
+using SmartPdf;
+using SmartPdf.Core.Model;
+
+var invoice = File.ReadAllBytes("invoice.pdf");
+var terms = File.ReadAllBytes("terms.pdf");
+
+var merged = Pdf.Merge(invoice, terms); // links and bookmarks come along
+merged.Save("bundle.pdf");
+
+Pdf.ExtractPages(merged.Pdf, 4, 1).Save("pages-4-and-1.pdf"); // 1-based, any order
+var pages = Pdf.Split(merged.Pdf).Pages;                       // one PDF per page
+
+var watermark = new Positioned(new Paragraph("CONFIDENTIAL") { Style = new TextStyle { FontSize = 64, Color = Color.Parse("#DC262640") } })
+{
+    Anchor = Anchor.Center, Rotation = -40,
+};
+Pdf.Stamp(invoice, watermark).Save("invoice-confidential.pdf");
+Pdf.Stamp(invoice, (page, count) => new Positioned(new Paragraph($"Page {page} of {count}")) { Anchor = Anchor.BottomRight, X = 24, Y = 16, Width = 80 })
+    .Save("invoice-numbered.pdf");
+```
+
+Operations never throw for bad files: check `Succeeded` and `Diagnostics`. Merge, split and extract do not carry tags, form fields (they are flattened), attachments or PDF/A identification over; `Stamp` keeps everything. Encrypted input is not supported. See [DOC-004](docs/specs/document/DOC-004-merge-split-stamp.md).
+
+---
+
 ## Packages
 
 | Package | License | Purpose | AOT / WASM |
@@ -77,7 +105,8 @@ doc.Save("hello.pdf"); // or: var result = doc.Render(); result.WriteTo(stream);
 | Area | Capabilities |
 |---|---|
 | **PDF Core** | PDF 1.7 & 2.0, deterministic byte output, Flate streams, placeholder patching, incremental updates, pure-C# AES-256 encryption (V=5 / R=6) |
-| **Reading** | `CosReader` opens existing unencrypted PDFs (classic and compressed cross-references, object streams, incremental updates) and lists pages, boxes, resources and content streams. Objects only; no text extraction or editing |
+| **Reading** | `CosReader` opens existing unencrypted PDFs (classic and compressed cross-references, object streams, incremental updates) and lists pages, boxes, resources and content streams. No text extraction |
+| **Existing PDFs** | `Merge`, `Split`, `ExtractPages` (reorder) and `Stamp` (watermarks, headers, footers, page numbers) with the same layout blocks; only reachable objects are written, and the result can be signed |
 | **Archival & Accessibility** | **PDF/A-2b, PDF/A-3b, PDF/A-4**, **PDF/UA-1, PDF/UA-2** (automatic semantic `StructTreeRoot`, `ParentTree`, `BDC`/`EMC`, `/Artifact` headers/footers, CC0 sRGB ICC `OutputIntent`, XMP + extension schemas) |
 | **E-Invoicing** | `SmartPdf.EInvoice` generates **ZUGFeRD 2.3 / Factur-X 1.0** CII XML (`Minimum`, `BasicWL`, `Basic`, `EN16931`) and **XRechnung 3.0**, Mustang-validated. `SmartPdf.Core` writes the `/AF` embedded file, `fx:` XMP and PDF/A-3b for these and also for `Extended` XML that you supply yourself |
 | **Typography & Text** | Pure-C# TrueType (`glyf`) & CFF/OTF (`CIDFontType0`) parsing & subsetting, Type0/`Identity-H` + `ToUnicode` + `/ActualText`, OpenType `GDEF`/`GSUB`/`GPOS` (kerning, ligatures, mark attachment, contextual lookups), Unicode 18 UAX #14 line break, UAX #29 graphemes, UAX #9 BiDi (Hebrew & Arabic) |

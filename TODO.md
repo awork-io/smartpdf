@@ -50,12 +50,17 @@
 - [x] **M8-A — Reading Existing PDFs (`COS-003`)**
   - `COS-003` (`verified`): Pure-C# `CosReader.TryOpen` → `CosDocument`/`CosPage` (classic, stream and hybrid cross-references, object streams, predictors, flattened page tree, bounded for untrusted input), verified against `qpdf` object by object on its own rewrites of signed and updated SmartPdf files.
 
+- [x] **M8-B — Merge, Split, Extract & Stamp (`DOC-004`)**
+  - `DOC-004` (`verified`): `PdfOperations` / `Pdf.Merge`, `Split`, `ExtractPages`, `Stamp` on top of `CosReader` (reachable-object copy, named destinations, bookmarks, form flattening, overlay as Form XObject), verified with `qpdf`, `pdftotext`, `mutool` pixel comparisons and `pdfsig`.
+
 ## Next Up (Active Queue)
 
 Nothing is scheduled. Pick from the backlog.
 
 ## Backlog & Polish Notes
 
+- Operations: merge tag trees, AcroForm fields, attachments and page labels instead of dropping or flattening them.
+- Operations: prune shared `/Resources` on split (needs content parsing); cache bookmarks across the pages of one `Split`.
 - Reader: `SmartPdf.Signatures` still has its own small `CosParser`/`PdfRevisionReader`; move it to `CosReader`.
 - Reader: no repair of damaged files (wrong `/Length` or offsets) and only `/FlateDecode`; widen if real files need it.
 - E-invoicing: invoice period, preceding invoice reference (corrections), prepaid amount, line-level allowances, seller tax number without VAT ID, VAT categories `K`/`G`/`O`.

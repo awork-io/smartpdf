@@ -18,6 +18,7 @@ public sealed partial class SnippetCompilationTests
         [("doc", "SmartPdf.Core.Model.PdfDocument"), ("svgXml", "string")];
 
     [Fact]
+    [Spec("DOC-004/R5")]
     public void CSharpBlocks_Compile()
     {
         var directory = Directory.CreateTempSubdirectory("smartpdf-snippets-");

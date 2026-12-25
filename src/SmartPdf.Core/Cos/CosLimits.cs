@@ -31,4 +31,7 @@ internal static class CosLimits
 
     /// <summary>Decompressed size of all cross-reference and object streams of a document.</summary>
     internal const int MaxDecodedDocumentLength = 256 << 20;
+
+    // What one operation on existing PDFs may write: pages that share large objects multiply when copied apart.
+    internal const int MaxOutputLength = 1 << 30;
 }

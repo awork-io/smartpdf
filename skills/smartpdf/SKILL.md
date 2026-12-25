@@ -1,6 +1,6 @@
 ---
 name: smartpdf
-description: Create standards-compliant PDFs in .NET using SmartPdf's declarative C# record AST or compact JSON schema — including PDF/A-2b/3b/4, PDF/UA-1/2 accessibility, letterheads, watermarks and overlays, Factur-X/ZUGFeRD/XRechnung e-invoices, AcroForms, AES-256 encryption, PAdES signatures, and SVG import. Use when generating, styling, or debugging PDFs with SmartPdf.
+description: Create standards-compliant PDFs in .NET using SmartPdf's declarative C# record AST or compact JSON schema — including PDF/A-2b/3b/4, PDF/UA-1/2 accessibility, letterheads, watermarks and overlays, Factur-X/ZUGFeRD/XRechnung e-invoices, AcroForms, AES-256 encryption, PAdES signatures, SVG import, and merging, splitting, reordering or stamping existing PDFs. Use when generating, styling, editing, or debugging PDFs with SmartPdf.
 ---
 
 # SmartPdf — Agent Usage Skill
@@ -140,7 +140,32 @@ JSON: `"background"` / `"foreground"` on a section; `{"type":"positioned","ancho
 - `data` is base64. In C#: `ResourceSource.Inline(bytes)`; `ResourceSource.External(location)` needs a `ResourceResolver`.
 - SVG `<text>`, `<image>`, filters, masks, clip paths, patterns and CSS `<style>` are **not supported**. They are dropped with an `SPDF-SVG-*` warning at the image's path. Convert text to paths and use presentation attributes.
 
-## 6. Self-Correction Loop (Diagnostics & Layout Telemetry)
+## 6. Existing PDFs (merge, split, reorder, stamp)
+
+```csharp
+using SmartPdf;
+using SmartPdf.Core.Model;
+
+var a = File.ReadAllBytes("a.pdf");
+var b = File.ReadAllBytes("b.pdf");
+
+var merged = Pdf.Merge(a, b);                      // OperationResult: Pdf, Revision, Diagnostics, Succeeded
+var picked = Pdf.ExtractPages(merged.Pdf, 4, 1, 2); // 1-based; reorder, subset, repeat
+var single = Pdf.Split(merged.Pdf).Pages;           // one OperationResult per page
+var stamped = Pdf.Stamp(a, (page, count) => new Positioned(new Paragraph($"Page {page} of {count}"))
+{
+    Anchor = Anchor.BottomRight, X = 24, Y = 16, Width = 80,
+});
+stamped.Save("stamped.pdf");                        // throws PdfRenderException if !Succeeded
+```
+
+- The overlay is a normal block laid out on the **visible page** (crop box and rotation applied) with **no margins**. Position things with `Positioned`; `PageNumber`/`PageCount` work.
+- `StampOptions`: `Layer` (`Foreground`/`Background`; opaque page content hides a background stamp), `Pages` (1-based; default all), `Resources` (images the overlay names).
+- `Stamp` rewrites the file and keeps bookmarks, forms, tags and attachments. `Merge`/`Split`/`ExtractPages` keep links and bookmarks but drop tags, attachments and PDF/A identification, and flatten form fields (`SPDF-OPS-004`/`005` warnings).
+- Sign **after** merging or stamping (`PdfSigner.Sign(result.Revision!, ...)`); rewriting a signed file invalidates its signatures (`SPDF-OPS-007`).
+- Encrypted input is rejected (`SPDF-OPS-001`).
+
+## 7. Self-Correction Loop (Diagnostics & Layout Telemetry)
 
 Never guess why a PDF failed or overflowed. Always inspect `result.Diagnostics` and `result.Layout`:
 
@@ -151,7 +176,7 @@ Never guess why a PDF failed or overflowed. Always inspect `result.Diagnostics` 
    - Inspect `result.Layout.Pages` → `Boxes` (`NodePath`, `Bounds`, `BreakReason`, `Overflow`, `ResolvedFont`).
    - Catch overflowing boxes or unexpected page splits programmatically without OCR/screenshots.
 
-## 7. Rules for Beautiful, Compliant PDFs
+## 8. Rules for Beautiful, Compliant PDFs
 
 - **Accessibility (PDF/UA-1 / PDF/UA-2):** Always set `Title`, valid BCP-47 `Language` (e.g. `"en-US"`, `"de-DE"`), `Image.Alt` (or `AltText.Decorative` for decorative graphics), and `Label` on form fields (`TextField`, `CheckBox`, `Dropdown`). Under PDF/UA-1, do not skip heading levels (`H1` → `H2`, never `H1` → `H3`).
 - **Pagination:** Use `BreakBefore = true`, `KeepTogether = true`, `KeepWithNext = true` on any block, `new PageBreak()` between blocks, or separate `Section`s to change page size/orientation/headers/footers. Set `HeaderRows = 1` on multi-page tables so headers repeat automatically.
@@ -162,4 +187,4 @@ Never guess why a PDF failed or overflowed. Always inspect `result.Diagnostics` 
   - Modern PDF 2.0: `[ConformanceProfile.PdfA4, ConformanceProfile.PdfUA2]`
   - **Never** combine `PdfA*` with `RenderOptions.Encryption` (forbidden by PDF/A).
 
-See [references/recipes.md](references/recipes.md) for E-Invoicing (`SmartPdf.EInvoice`), AES-256 encryption, AcroForms, PAdES signing, and SVG logo snippets.
+See [references/recipes.md](references/recipes.md) for E-Invoicing (`SmartPdf.EInvoice`), AES-256 encryption, AcroForms, PAdES signing, SVG logo, and merge/stamp/sign snippets.

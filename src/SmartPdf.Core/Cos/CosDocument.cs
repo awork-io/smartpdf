@@ -59,6 +59,23 @@ public sealed class CosDocument
         }
     }
 
+    // Unlike Resolve, tells a damaged object apart from an undefined one.
+    internal bool TryResolve(CosObject value, out CosObject result, [NotNullWhen(false)] out string? error)
+    {
+        try
+        {
+            result = _objects.LoadResolved(value);
+            error = null;
+            return true;
+        }
+        catch (CosFormatException e)
+        {
+            result = CosNull.Instance;
+            error = e.Message;
+            return false;
+        }
+    }
+
     /// <summary>
     /// Removes the filters of a stream. Only <c>/FlateDecode</c> with its predictors is supported, up to 64 MB.
     /// </summary>
