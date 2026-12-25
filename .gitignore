@@ -9,3 +9,4 @@ TestResults/
 *.nupkg
 *.snupkg
 artifacts/
+samples/gallery/output/
