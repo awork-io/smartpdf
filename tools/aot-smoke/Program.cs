@@ -87,6 +87,15 @@ Check(result.Pdf.Span.SequenceEqual(fromJson.Pdf.Span), "The JSON round trip ren
 Check(result.Pdf.Span.IndexOf("/Fm1 "u8) > 0, "The SVG logo was not painted.");
 Check(graphic.Diagnostics.Count == 0 && graphic.Commands.Count > 0, "SVG import reported: " + Describe(graphic.Diagnostics));
 
+// An invoice from another system becomes Factur-X: rewrite, XMP read with XML, PDF/A check.
+var plain = (document with { Conformance = [], FacturX = null, Attachments = [] }).Render();
+var xml = CiiXmlWriter.Write(invoice).Xml;
+var attached = Pdf.AttachFacturX(plain.Pdf, xml);
+var read = Pdf.ReadFacturX(attached.Pdf);
+Check(attached.Succeeded, "AttachFacturX reported: " + Describe(attached.Diagnostics));
+Check(read.Profile == FacturXConformanceLevel.EN16931 && read.Xml.Span.SequenceEqual(xml.Span), "ReadFacturX: " + Describe(read.Diagnostics));
+Check(Pdf.CheckPdfA3b(plain.Pdf).Count > 0, "CheckPdfA3b accepted a file that is not PDF/A.");
+
 if (args.Length > 0 && result.Succeeded)
 {
     result.Save(args[0]);

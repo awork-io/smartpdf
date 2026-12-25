@@ -1,3 +1,4 @@
+using SmartPdf.Core.Diagnostics;
 using SmartPdf.Core.Layout;
 using SmartPdf.Core.Model;
 using SmartPdf.Fonts;
@@ -71,6 +72,28 @@ public static class Pdf
         Func<int, int, BlockNode?> overlayFactory,
         StampOptions? options = null,
         RenderOptions? renderOptions = null) => PdfOperations.Stamp(pdf, overlayFactory, options, WithDefaults(renderOptions));
+
+    /// <summary>Makes an existing PDF a PDF/A-3b Factur-X invoice by attaching the invoice XML.</summary>
+    /// <param name="existingPdf">The invoice PDF. It is not changed.</param>
+    /// <param name="invoiceXml">The Cross Industry Invoice XML. It is embedded as it is and not checked.</param>
+    /// <param name="level">The profile the XML follows.</param>
+    /// <param name="options">Attachment name, metadata values and checks.</param>
+    /// <returns>The hybrid invoice and the diagnostics.</returns>
+    public static OperationResult AttachFacturX(
+        ReadOnlyMemory<byte> existingPdf,
+        ReadOnlyMemory<byte> invoiceXml,
+        FacturXConformanceLevel level = FacturXConformanceLevel.EN16931,
+        AttachFacturXOptions? options = null) => PdfOperations.AttachFacturX(existingPdf, invoiceXml, level, options);
+
+    /// <summary>Reads the invoice XML of a Factur-X (ZUGFeRD 2.1 or later) PDF.</summary>
+    /// <param name="pdf">The file.</param>
+    /// <returns>The profile, the file name and the XML.</returns>
+    public static FacturXReadResult ReadFacturX(ReadOnlyMemory<byte> pdf) => PdfOperations.ReadFacturX(pdf);
+
+    /// <summary>Looks for the usual reasons why an existing PDF is not PDF/A-3b.</summary>
+    /// <param name="pdf">The file.</param>
+    /// <returns>The errors found; empty if there are none.</returns>
+    public static NodeList<Diagnostic> CheckPdfA3b(ReadOnlyMemory<byte> pdf) => PdfOperations.CheckPdfA3b(pdf);
 
     // A host font comes without Noto Bold, so that two type families are never mixed by accident.
     private static RenderOptions WithDefaults(RenderOptions? options)

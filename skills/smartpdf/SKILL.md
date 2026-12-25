@@ -165,6 +165,7 @@ stamped.Save("stamped.pdf");                        // throws PdfRenderException
 - `Stamp` rewrites the file and keeps bookmarks, forms, tags and attachments. `Merge`/`Split`/`ExtractPages` keep links and bookmarks but drop tags, attachments and PDF/A identification, and flatten form fields (`SPDF-OPS-004`/`005` warnings).
 - Sign **after** merging or stamping (`PdfSigner.Sign(result.Revision!, ...)`); rewriting a signed file invalidates its signatures (`SPDF-OPS-007`).
 - Encrypted input is rejected (`SPDF-OPS-001`).
+- Existing invoice PDF → Factur-X: `Pdf.AttachFacturX(pdf, xml, FacturXConformanceLevel.EN16931)` (PDF/A-3b, fixes link Print flags, `Succeeded == false` if e.g. fonts are not embedded). `Pdf.ReadFacturX(pdf)` returns `Profile` + exact `Xml`. `Pdf.CheckPdfA3b(pdf)` lists common PDF/A-3b errors; it does not replace veraPDF.
 
 ## 7. Self-Correction Loop (Diagnostics & Layout Telemetry)
 

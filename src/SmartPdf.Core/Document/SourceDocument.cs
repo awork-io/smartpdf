@@ -101,6 +101,42 @@ internal sealed class SourceDocument
             : CosNull.Instance;
     }
 
+    /// <summary>The XMP metadata of the catalog, or <c>null</c> if there is none that can be read.</summary>
+    internal XmpProperties? Metadata() =>
+        Value(Document.Root, "Metadata") is CosStream stream && Document.TryDecodeStream(stream, out var data, out _)
+            ? XmpProperties.Read(data)
+            : null;
+
+    /// <summary>
+    /// The file specifications of the <c>/EmbeddedFiles</c> name tree and of the catalog's <c>/AF</c>, as they are
+    /// referenced. A file in both is listed twice.
+    /// </summary>
+    internal IEnumerable<CosObject> EmbeddedFiles()
+    {
+        foreach (var item in Value(Document.Root, "AF") as CosArray ?? [])
+        {
+            yield return item;
+        }
+
+        foreach (var (_, value) in EmbeddedFileNames())
+        {
+            yield return value;
+        }
+    }
+
+    /// <summary>The entries of the <c>/EmbeddedFiles</c> name tree.</summary>
+    internal IEnumerable<(CosString Name, CosObject Value)> EmbeddedFileNames() =>
+        Dictionary(Document.Root, "Names") is { } trees && trees.TryGetValue("EmbeddedFiles", out var root)
+            ? NameTree(root)
+            : [];
+
+    /// <summary>The name of a file specification: <c>/UF</c>, else <c>/F</c>.</summary>
+    internal string? FileName(CosObject specification) =>
+        Document.Resolve(specification) is CosDictionary dictionary
+        && (Value(dictionary, "UF") as CosString ?? Value(dictionary, "F") as CosString) is { } name
+            ? PdfTextString.Decode(name)
+            : null;
+
     // Both places for named destinations: the /Dests dictionary of PDF 1.1 and the /Dests name tree.
     private Dictionary<string, CosObject> ReadNames()
     {
@@ -113,12 +149,22 @@ internal sealed class SourceDocument
             }
         }
 
-        var pending = new Queue<CosObject>();
         if (Dictionary(Document.Root, "Names") is { } trees && trees.TryGetValue("Dests", out var root))
         {
-            pending.Enqueue(root);
+            foreach (var (name, value) in NameTree(root))
+            {
+                names.TryAdd(Convert.ToHexString(name.Bytes.Span), value);
+            }
         }
 
+        return names;
+    }
+
+    // The entries of a name tree, level by level. Cycles are skipped and the size is bounded.
+    private IEnumerable<(CosString Name, CosObject Value)> NameTree(CosObject root)
+    {
+        var pending = new Queue<CosObject>();
+        pending.Enqueue(root);
         var visited = new HashSet<CosIndirectReference>();
         var budget = CosLimits.MaxEntries;
         while (budget > 0 && pending.TryDequeue(out var next))
@@ -136,7 +182,7 @@ internal sealed class SourceDocument
                 {
                     if (Document.Resolve(pairs[i]) is CosString name)
                     {
-                        names.TryAdd(Convert.ToHexString(name.Bytes.Span), pairs[i + 1]);
+                        yield return (name, pairs[i + 1]);
                     }
                 }
             }
@@ -150,7 +196,5 @@ internal sealed class SourceDocument
                 }
             }
         }
-
-        return names;
     }
 }

@@ -53,12 +53,17 @@
 - [x] **M8-B — Merge, Split, Extract & Stamp (`DOC-004`)**
   - `DOC-004` (`verified`): `PdfOperations` / `Pdf.Merge`, `Split`, `ExtractPages`, `Stamp` on top of `CosReader` (reachable-object copy, named destinations, bookmarks, form flattening, overlay as Form XObject), verified with `qpdf`, `pdftotext`, `mutool` pixel comparisons and `pdfsig`.
 
+- [x] **M10 — Factur-X on Existing PDFs (`DOC-005`)**
+  - `DOC-005` (`verified`): `PdfOperations` / `Pdf.AttachFacturX`, `ReadFacturX` and `CheckPdfA3b` for invoice PDFs from other systems, verified with `veraPDF 3b` (also the negative cases), Mustang, `qpdf` and `mutool`.
+
 ## Next Up (Active Queue)
 
 Nothing is scheduled. Pick from the backlog.
 
 ## Backlog & Polish Notes
 
+- `AttachFacturX`: not yet tried on a real billing-provider invoice; only on SmartPdf and Chromium output.
+- `CheckPdfA3b`: not checked are font programs (widths, encodings, `/CIDSet`), blending spaces and XMP extension schemas.
 - Operations: merge tag trees, AcroForm fields, attachments and page labels instead of dropping or flattening them.
 - Operations: prune shared `/Resources` on split (needs content parsing); cache bookmarks across the pages of one `Split`.
 - Reader: `SmartPdf.Signatures` still has its own small `CosParser`/`PdfRevisionReader`; move it to `CosReader`.

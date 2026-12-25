@@ -108,20 +108,8 @@ internal sealed class PdfEmitter
         }
     }
 
-    private static FacturXIdentification Identification(FacturXMetadata invoice)
-    {
-        var level = invoice.ConformanceLevel switch
-        {
-            FacturXConformanceLevel.Minimum => "MINIMUM",
-            FacturXConformanceLevel.BasicWL => "BASIC WL",
-            FacturXConformanceLevel.Basic => "BASIC",
-            FacturXConformanceLevel.EN16931 => "EN 16931",
-            FacturXConformanceLevel.Extended => "EXTENDED",
-            FacturXConformanceLevel.XRechnung => "XRECHNUNG",
-            _ => null,
-        };
-        return new FacturXIdentification(invoice.DocumentFileName, level, invoice.Version, invoice.DocumentType);
-    }
+    private static FacturXIdentification Identification(FacturXMetadata invoice) =>
+        new(invoice.DocumentFileName, FacturXLevels.Name(invoice.ConformanceLevel), invoice.Version, invoice.DocumentType);
 
     // Every entry is kept, so that preflight reports the index the document has.
     private void Attach(PdfDocument source, ResourceLibrary resources)

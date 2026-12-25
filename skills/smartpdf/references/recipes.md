@@ -182,3 +182,25 @@ var signed = PdfSigner.Sign(stamped.Revision!, certificate, new SignatureOptions
 using var output = File.Create("contract-signed.pdf");
 signed.WriteTo(output);
 ```
+
+## 7. Factur-X from an Existing Invoice PDF
+
+```csharp
+using SmartPdf;
+using SmartPdf.Core.Diagnostics;
+using SmartPdf.Core.Layout;
+using SmartPdf.Core.Model;
+
+var original = File.ReadAllBytes("billing-provider-invoice.pdf");
+var xml = File.ReadAllBytes("factur-x.xml"); // or CiiXmlWriter.Write(invoice).Xml from SmartPdf.EInvoice
+
+// Defaults: factur-x.xml, link Print flags fixed, result checked for PDF/A-3b.
+var result = Pdf.AttachFacturX(original, xml, FacturXConformanceLevel.EN16931, new AttachFacturXOptions { DocumentType = "INVOICE" });
+foreach (var problem in result.Diagnostics.Where(d => d.Severity == DiagnosticSeverity.Error))
+{
+    Console.WriteLine($"{problem.Code} {problem.Path}: {problem.Message}"); // e.g. SPDF-PDFA-005: a font is not embedded
+}
+
+var read = Pdf.ReadFacturX(result.Pdf);
+var same = read.Succeeded && read.Profile == FacturXConformanceLevel.EN16931 && read.Xml.Span.SequenceEqual(xml);
+```

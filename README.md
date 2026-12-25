@@ -85,6 +85,29 @@ Pdf.Stamp(invoice, (page, count) => new Positioned(new Paragraph($"Page {page} o
 
 Operations never throw for bad files: check `Succeeded` and `Diagnostics`. Merge, split and extract do not carry tags, form fields (they are flattened), attachments or PDF/A identification over; `Stamp` keeps everything. Encrypted input is not supported. See [DOC-004](docs/specs/document/DOC-004-merge-split-stamp.md).
 
+### Factur-X / ZUGFeRD on Existing PDFs
+
+Turn an invoice PDF from another system (for example a billing provider) into a PDF/A-3b hybrid invoice:
+
+```csharp
+using SmartPdf;
+using SmartPdf.Core.Model;
+
+var original = File.ReadAllBytes("invoice.pdf");
+var xml = File.ReadAllBytes("factur-x.xml"); // your CII XML, or CiiXmlWriter.Write from SmartPdf.EInvoice
+
+var result = Pdf.AttachFacturX(original, xml, FacturXConformanceLevel.EN16931);
+if (result.Succeeded)
+{
+    result.Save("invoice-facturx.pdf");
+}
+
+var read = Pdf.ReadFacturX(result.Pdf);    // Profile, FileName and the exact XML bytes
+var problems = Pdf.CheckPdfA3b(original);  // why a file is not PDF/A-3b, without external tools
+```
+
+`AttachFacturX` sets the missing Print flag on link annotations, adds the XMP metadata and the sRGB output intent, and checks the result. It cannot embed missing fonts or convert colours: such a source gives `Succeeded == false` with diagnostics. `CheckPdfA3b` covers the common failures, not all of ISO 19005-3; use veraPDF to certify. See [DOC-005](docs/specs/document/DOC-005-existing-pdf-facturx.md).
+
 ---
 
 ## Packages
@@ -107,7 +130,7 @@ Operations never throw for bad files: check `Succeeded` and `Diagnostics`. Merge
 |---|---|
 | **PDF Core** | PDF 1.7 & 2.0, deterministic byte output, Flate streams, placeholder patching, incremental updates, pure-C# AES-256 encryption (V=5 / R=6) |
 | **Reading** | `CosReader` opens existing unencrypted PDFs (classic and compressed cross-references, object streams, incremental updates) and lists pages, boxes, resources and content streams. No text extraction |
-| **Existing PDFs** | `Merge`, `Split`, `ExtractPages` (reorder) and `Stamp` (watermarks, headers, footers, page numbers) with the same layout blocks; only reachable objects are written, and the result can be signed |
+| **Existing PDFs** | `Merge`, `Split`, `ExtractPages` (reorder) and `Stamp` (watermarks, headers, footers, page numbers) with the same layout blocks; only reachable objects are written, and the result can be signed; `AttachFacturX`, `ReadFacturX` and `CheckPdfA3b` for invoices that already exist |
 | **Archival & Accessibility** | **PDF/A-2b, PDF/A-3b, PDF/A-4**, **PDF/UA-1, PDF/UA-2** (automatic semantic `StructTreeRoot`, `ParentTree`, `BDC`/`EMC`, `/Artifact` headers/footers, CC0 sRGB ICC `OutputIntent`, XMP + extension schemas) |
 | **E-Invoicing** | `SmartPdf.EInvoice` generates **ZUGFeRD 2.3 / Factur-X 1.0** CII XML (`Minimum`, `BasicWL`, `Basic`, `EN16931`) and **XRechnung 3.0**, Mustang-validated. `SmartPdf.Core` writes the `/AF` embedded file, `fx:` XMP and PDF/A-3b for these and also for `Extended` XML that you supply yourself |
 | **Typography & Text** | Pure-C# TrueType (`glyf`) & CFF/OTF (`CIDFontType0`) parsing & subsetting, Type0/`Identity-H` + `ToUnicode` + `/ActualText`, OpenType `GDEF`/`GSUB`/`GPOS` (kerning, ligatures, mark attachment, contextual lookups), Unicode 18 UAX #14 line break, UAX #29 graphemes, UAX #9 BiDi (Hebrew & Arabic) |

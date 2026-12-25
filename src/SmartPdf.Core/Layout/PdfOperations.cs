@@ -1,5 +1,6 @@
 using System.Globalization;
 using System.Text.RegularExpressions;
+using SmartPdf.Core.Conformance;
 using SmartPdf.Core.Cos;
 using SmartPdf.Core.Diagnostics;
 using SmartPdf.Core.Document;
@@ -155,6 +156,124 @@ public static partial class PdfOperations
                 source, new SourceDocument(stamps, "/overlay"), options.Layer == StampLayer.Background, renderOptions.Encryption, problems),
             "/pdf",
             problems);
+    }
+
+    /// <summary>Makes an existing PDF a PDF/A-3b Factur-X invoice by attaching the invoice XML.</summary>
+    /// <param name="existingPdf">The invoice PDF. It is not changed.</param>
+    /// <param name="invoiceXml">The Cross Industry Invoice XML. It is embedded as it is and not checked.</param>
+    /// <param name="level">The profile the XML follows.</param>
+    /// <param name="options">Attachment name, metadata values and checks.</param>
+    /// <returns>
+    /// The hybrid invoice. No PDF if an input cannot be used; a PDF with <see cref="OperationResult.Succeeded"/> false
+    /// if it is not PDF/A-3b, for example because the source does not embed its fonts.
+    /// </returns>
+    public static OperationResult AttachFacturX(
+        ReadOnlyMemory<byte> existingPdf,
+        ReadOnlyMemory<byte> invoiceXml,
+        FacturXConformanceLevel level = FacturXConformanceLevel.EN16931,
+        AttachFacturXOptions? options = null)
+    {
+        options ??= new AttachFacturXOptions();
+        var problems = new List<Diagnostic>();
+        var name = options.DocumentFileName
+            ?? (level == FacturXConformanceLevel.XRechnung ? "xrechnung.xml" : "factur-x.xml");
+        var identification = new FacturXIdentification(
+            name,
+            FacturXLevels.Name(level),
+            options.Version ?? (level == FacturXConformanceLevel.XRechnung ? "3.0" : "1.0"),
+            options.DocumentType ?? "INVOICE");
+        if (string.IsNullOrWhiteSpace(name) || name.Any(static c => c is '/' or '\\' || char.IsControl(c)))
+        {
+            problems.Add(FacturXProblems.BadFileName(name));
+        }
+
+        if (identification.ConformanceLevel is null)
+        {
+            problems.Add(FacturXProblems.BadValue("/level", "conformance level"));
+        }
+
+        if (string.IsNullOrWhiteSpace(identification.Version))
+        {
+            problems.Add(FacturXProblems.BadValue("/options/version", "version"));
+        }
+
+        if (string.IsNullOrWhiteSpace(identification.DocumentType))
+        {
+            problems.Add(FacturXProblems.BadValue("/options/documentType", "document type"));
+        }
+
+        if (invoiceXml.IsEmpty)
+        {
+            problems.Add(FacturXProblems.NoXml());
+        }
+
+        if (Open(existingPdf, "/pdf", problems) is not { } source || problems.Count > 0)
+        {
+            return Failed(problems);
+        }
+
+        if (source.IsSigned)
+        {
+            problems.Add(OperationProblems.SignaturesInvalidated(source.Path));
+        }
+
+        // Without invoice lines the XML is data about the invoice; with them it is the invoice in another form.
+        var relationship = level is FacturXConformanceLevel.Minimum or FacturXConformanceLevel.BasicWL ? "Data" : "Alternative";
+        var invoice = new EmbeddedFile(name, "text/xml", relationship, invoiceXml);
+        var result = Write(
+            () => FacturXAttacher.Attach(source, invoice, identification, options.FixLinkAnnotationPrintFlags, problems),
+            "/pdf",
+            problems);
+        return options.ValidatePdfA3b && result.Revision is not null
+            ? new OperationResult
+            {
+                Pdf = result.Pdf,
+                Revision = result.Revision,
+                Diagnostics = [.. result.Diagnostics, .. CheckPdfA3b(result.Pdf)],
+            }
+            : result;
+    }
+
+    /// <summary>Reads the invoice XML of a Factur-X (ZUGFeRD 2.1 or later) PDF.</summary>
+    /// <param name="pdf">The file.</param>
+    /// <returns>The profile, the file name and the XML.</returns>
+    public static FacturXReadResult ReadFacturX(ReadOnlyMemory<byte> pdf)
+    {
+        var problems = new List<Diagnostic>();
+        if (Open(pdf, "/pdf", problems) is not { } source)
+        {
+            return new FacturXReadResult { Diagnostics = [.. problems] };
+        }
+
+        var (name, fileName, xml) = FacturXReader.Read(source, problems);
+        var level = FacturXLevels.Parse(name);
+        if (level is null && !xml.IsEmpty)
+        {
+            problems.Add(FacturXProblems.UnknownLevel(name));
+        }
+
+        return new FacturXReadResult { Profile = level, FileName = fileName, Xml = xml, Diagnostics = [.. problems] };
+    }
+
+    /// <summary>
+    /// Looks for the usual reasons why an existing PDF is not PDF/A-3b. It is not a full validator: a clean result does
+    /// not replace one such as veraPDF.
+    /// </summary>
+    /// <param name="pdf">The file.</param>
+    /// <returns>The errors found; empty if there are none.</returns>
+    public static NodeList<Diagnostic> CheckPdfA3b(ReadOnlyMemory<byte> pdf)
+    {
+        if (CosReader.TryOpen(pdf, out var document, out var error))
+        {
+            return [.. PdfA3bInspection.Check(pdf, document)];
+        }
+
+        return
+        [
+            error == CosReader.EncryptedError
+                ? PdfA3bProblems.Encrypted()
+                : OperationProblems.CannotOpen("/pdf", error),
+        ];
     }
 
     private static PdfDocument Overlay(

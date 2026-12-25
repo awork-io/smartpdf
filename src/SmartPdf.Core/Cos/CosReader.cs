@@ -12,6 +12,8 @@ public static class CosReader
     // Readers accept junk before the header if it starts within the first kilobyte.
     private const int HeaderWindow = 1024;
 
+    internal const string EncryptedError = "Encrypted PDFs are not supported.";
+
     /// <summary>
     /// Opens a PDF. The input is treated as untrusted: a damaged file gives an error, not an exception.
     /// </summary>
@@ -53,7 +55,7 @@ public static class CosReader
         var crossReference = CosCrossReference.Read(data, maxDecodedDocumentLength);
         if (crossReference.IsEncrypted)
         {
-            throw new CosFormatException("Encrypted PDFs are not supported.");
+            throw new CosFormatException(EncryptedError);
         }
 
         var objects = new CosObjectStore(data, crossReference.Entries, maxDecodedDocumentLength - crossReference.DecodedLength);

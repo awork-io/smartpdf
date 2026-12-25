@@ -15,6 +15,11 @@
     <!-- Linked, not referenced: SmartPdf.Tests references this assembly for spec traceability. -->
     <Compile Include="..\SmartPdf.Tests\SpecAttribute.cs" Link="Shared\SpecAttribute.cs" />
     <Compile Include="..\SmartPdf.Tests\Cos\SamplePdf.cs" Link="Shared\SamplePdf.cs" />
+    <Compile Include="..\SmartPdf.Tests\Cos\TestPdf.cs" Link="Shared\TestPdf.cs" />
+    <Compile Include="..\SmartPdf.Tests\Cos\CosText.cs" Link="Shared\CosText.cs" />
+    <Compile Include="..\SmartPdf.Tests\Operations\OperationDocuments.cs" Link="Shared\OperationDocuments.cs" />
+    <Compile Include="..\SmartPdf.Tests\Operations\InvoicePdfs.cs" Link="Shared\InvoicePdfs.cs" />
+    <Compile Include="..\SmartPdf.Tests\Operations\PdfA3bCases.cs" Link="Shared\PdfA3bCases.cs" />
     <Compile Include="..\SmartPdf.Tests\RepositoryLayout.cs" Link="Shared\RepositoryLayout.cs" />
     <Compile Include="..\SmartPdf.Tests\Fonts\TestFonts.cs" Link="Shared\TestFonts.cs" />
     <Compile Include="..\SmartPdf.Tests\Fonts\SyntheticFont.cs" Link="Shared\SyntheticFont.cs" />

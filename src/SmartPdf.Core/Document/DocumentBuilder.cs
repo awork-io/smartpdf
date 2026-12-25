@@ -29,6 +29,13 @@ internal sealed class DocumentBuilder
 
     internal string? CreatorTool { get; set; }
 
+    internal string? Subject { get; set; }
+
+    internal string? Keywords { get; set; }
+
+    /// <summary>Gets or sets the producer of a file that SmartPdf only rewrites.</summary>
+    internal string? Producer { get; set; }
+
     internal DateTimeOffset? Created { get; set; }
 
     internal DateTimeOffset? Modified { get; set; }

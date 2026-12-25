@@ -25,20 +25,30 @@ internal static class EmbeddedFileWriter
             .Select(file => (Name: CosString.FromText(file.Name), Reference: Write(writer, file, file.Modified ?? documentModified)))
             .ToArray();
 
-        // A name tree is sorted by the bytes of its keys.
-        var names = new CosArray();
-        foreach (var (name, reference) in specifications.OrderBy(static s => s.Name.Bytes, Comparer<ReadOnlyMemory<byte>>.Create(
-            static (left, right) => left.Span.SequenceCompareTo(right.Span))))
+        catalog["Names"] = new CosDictionary
         {
-            names.Add(name);
-            names.Add(reference);
-        }
-
-        catalog["Names"] = new CosDictionary { ["EmbeddedFiles"] = new CosDictionary { ["Names"] = names } };
+            ["EmbeddedFiles"] = NameTree(specifications.Select(static s => (s.Name, (CosObject)s.Reference))),
+        };
         catalog["AF"] = new CosArray(specifications.Select(static s => s.Reference));
     }
 
-    private static CosIndirectReference Write(CosWriter writer, EmbeddedFile file, DateTimeOffset? modified)
+    /// <summary>A name tree of one node. Its keys are sorted by their bytes, as a name tree requires.</summary>
+    internal static CosDictionary NameTree(IEnumerable<(CosString Name, CosObject Specification)> files)
+    {
+        var names = new CosArray();
+        foreach (var (name, specification) in files.OrderBy(static s => s.Name.Bytes, Comparer<ReadOnlyMemory<byte>>.Create(
+            static (left, right) => left.Span.SequenceCompareTo(right.Span))))
+        {
+            names.Add(name);
+            names.Add(specification);
+        }
+
+        return new CosDictionary { ["Names"] = names };
+    }
+
+    /// <summary>Writes one file and its specification.</summary>
+    /// <returns>The reference of the file specification.</returns>
+    internal static CosIndirectReference Write(CosWriter writer, EmbeddedFile file, DateTimeOffset? modified)
     {
         var data = file.Data ?? default;
         var stream = new CosStream(data, CosStreamCompression.Flate);

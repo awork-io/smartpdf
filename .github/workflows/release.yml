@@ -21,7 +21,7 @@ jobs:
 
   pack-and-publish:
     needs: verify
-    runs-on: k8s-github-runner-light
+    runs-on: ubuntu-latest
     environment: main
     steps:
       - uses: actions/checkout@v4

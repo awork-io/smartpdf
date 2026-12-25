@@ -82,7 +82,9 @@ internal static class XmpMetadata
         Property(xmp, "xmp:CreatorTool", document.CreatorTool);
         Property(xmp, "xmp:CreateDate", Date(document.Created));
         Property(xmp, "xmp:ModifyDate", Date(document.Modified));
-        Property(xmp, "pdf:Producer", Producer);
+        Container(xmp, "dc:description", "rdf:Alt", " xml:lang=\"x-default\"", document.Subject);
+        Property(xmp, "pdf:Keywords", document.Keywords);
+        Property(xmp, "pdf:Producer", string.IsNullOrWhiteSpace(document.Producer) ? Producer : document.Producer);
 
         if (settings.PdfA)
         {
