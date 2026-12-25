@@ -1,0 +1,29 @@
+{
+  "title": "Hello SmartPdf",
+  "language": "en-US",
+  "conformance": ["PdfA2b", "PdfUA1"],
+  "sections": [
+    {
+      "content": [
+        {"type": "heading", "level": 1, "text": "Hello SmartPdf"},
+        {
+          "type": "paragraph",
+          "inlines": [
+            "Pure managed .NET — ",
+            {"type": "strong", "inlines": ["PDF/A-2b + PDF/UA-1"]},
+            " out of the box."
+          ]
+        },
+        {"type": "paragraph", "text": "Edit the JSON on the left and the PDF follows. Nothing leaves your browser."},
+        {
+          "type": "list",
+          "items": [
+            {"text": "No server, no native libraries"},
+            {"text": "Structured diagnostics with JSON Pointer paths"},
+            {"text": "A layout report for every node"}
+          ]
+        }
+      ]
+    }
+  ]
+}

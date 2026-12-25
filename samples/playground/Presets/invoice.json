@@ -1,0 +1,501 @@
+{
+  "title": "Invoice INV-2026-0042",
+  "language": "en-GB",
+  "author": "Nordlicht Studio GmbH",
+  "conformance": ["PdfA2b", "PdfUA1"],
+  "theme": {
+    "text": {"weight": "Normal", "fontSize": 9.5, "color": "#1F2937", "lineHeight": 1.35},
+    "heading1": {"weight": "Bold", "fontSize": 26, "lineHeight": 1.15},
+    "heading2": {"weight": "Bold", "fontSize": 12.5, "color": "#10294A"},
+    "strong": {"weight": "Bold"},
+    "link": {"color": "#1D4ED8"},
+    "styles": {
+      "brand": {"weight": "Bold", "fontSize": 19, "color": "#FFFFFF"},
+      "detail": {"fontSize": 8, "color": "#64748B"},
+      "footer": {"fontSize": 7.5, "color": "#64748B"},
+      "label": {"weight": "Bold", "fontSize": 8, "color": "#64748B"},
+      "number": {"weight": "Bold", "fontSize": 11, "color": "#5EEAD4", "align": "End"},
+      "party": {"weight": "Bold", "fontSize": 10.5, "color": "#10294A"},
+      "sender": {"fontSize": 8.5, "color": "#B9CBE4"},
+      "tagline": {"fontSize": 9, "color": "#B9CBE4"}
+    }
+  },
+  "sections": [
+    {
+      "page": {
+        "size": "A4",
+        "margin": {
+          "top": 39.68503937007874,
+          "right": 45.35433070866142,
+          "bottom": 39.68503937007874,
+          "left": 45.35433070866142
+        }
+      },
+      "footer": {
+        "type": "column",
+        "children": [
+          {"type": "divider", "color": "#DCE3EC", "thickness": 0.75},
+          {"type": "spacer", "size": 6},
+          {
+            "type": "row",
+            "children": [
+              {
+                "type": "paragraph",
+                "inlines": ["Nordlicht Studio GmbH · Amtsgericht Hamburg HRB 000000"],
+                "styleName": "footer"
+              },
+              {
+                "type": "paragraph",
+                "inlines": ["Page ", {"type": "pageNumber"}, " of ", {"type": "pageCount"}],
+                "style": {"align": "End"},
+                "styleName": "footer"
+              }
+            ]
+          }
+        ]
+      },
+      "content": [
+        {
+          "type": "box",
+          "children": [
+            {
+              "type": "row",
+              "children": [
+                {
+                  "type": "column",
+                  "children": [
+                    {"type": "paragraph", "inlines": ["Nordlicht Studio"], "styleName": "brand"},
+                    {
+                      "type": "paragraph",
+                      "inlines": ["Design and engineering for digital products"],
+                      "styleName": "tagline"
+                    },
+                    {"type": "spacer", "size": 10},
+                    {
+                      "type": "paragraph",
+                      "inlines": ["Speicherstadt 12 · 20457 Hamburg · Germany"],
+                      "styleName": "sender"
+                    },
+                    {"type": "paragraph", "inlines": ["VAT ID DE 318 442 907"], "styleName": "sender"}
+                  ]
+                },
+                {
+                  "type": "column",
+                  "children": [
+                    {
+                      "type": "heading",
+                      "level": 1,
+                      "inlines": ["Invoice"],
+                      "style": {"color": "#FFFFFF", "align": "End"}
+                    },
+                    {"type": "paragraph", "inlines": ["INV-2026-0042"], "styleName": "number"},
+                    {"type": "spacer", "size": 6},
+                    {
+                      "type": "paragraph",
+                      "inlines": ["Amount due by 15 January 2027"],
+                      "style": {"align": "End"},
+                      "styleName": "sender"
+                    }
+                  ]
+                }
+              ],
+              "gap": 16
+            }
+          ],
+          "style": {
+            "padding": {"top": 18, "right": 20, "bottom": 18, "left": 20},
+            "background": "#10294A",
+            "cornerRadius": 10
+          }
+        },
+        {"type": "spacer", "size": 18},
+        {
+          "type": "row",
+          "children": [
+            {
+              "type": "column",
+              "children": [
+                {"type": "paragraph", "inlines": ["BILLED TO"], "styleName": "label"},
+                {"type": "spacer", "size": 3},
+                {"type": "paragraph", "inlines": ["Aurora Logistics AG"], "styleName": "party"},
+                {"type": "paragraph", "inlines": ["Accounts Payable\nHafenstraße 48\n28217 Bremen\nGermany"]}
+              ]
+            },
+            {
+              "type": "column",
+              "children": [
+                {"type": "paragraph", "inlines": ["PROJECT"], "styleName": "label"},
+                {"type": "spacer", "size": 3},
+                {"type": "paragraph", "inlines": ["Customer portal 2.0"], "styleName": "party"},
+                {
+                  "type": "paragraph",
+                  "inlines": ["Purchase order AL-88213\nContact: Jana Petersen\nSeptember to December 2026"]
+                }
+              ]
+            },
+            {
+              "type": "table",
+              "rows": [
+                {"cells": ["Issue date", "18 Dec 2026"]},
+                {"cells": ["Due date", "15 Jan 2027"]},
+                {"cells": ["Customer", "C-10482"]},
+                {"cells": ["Currency", "EUR"]}
+              ],
+              "columns": ["1fr", {"width": "auto", "align": "End"}],
+              "headerColumns": 1,
+              "style": {
+                "cellPadding": {"top": 3, "right": 2, "bottom": 3, "left": 2},
+                "rowBorder": {"width": 0.5, "color": "#DCE3EC"},
+                "headerText": {"color": "#64748B"}
+              }
+            }
+          ],
+          "gap": 18
+        },
+        {"type": "spacer", "size": 16},
+        {"type": "heading", "level": 2, "inlines": ["Services"]},
+        {"type": "spacer", "size": 6},
+        {
+          "type": "table",
+          "rows": [
+            {"cells": ["#", "Description", "Qty", "Unit price", "Amount"]},
+            {
+              "cells": [
+                "1",
+                {
+                  "content": [
+                    {"type": "paragraph", "inlines": ["Discovery workshop"]},
+                    {
+                      "type": "paragraph",
+                      "inlines": ["Two days on site with operations and dispatch"],
+                      "styleName": "detail"
+                    }
+                  ]
+                },
+                "2",
+                "1,450.00 €",
+                "2,900.00 €"
+              ]
+            },
+            {
+              "cells": [
+                "2",
+                {
+                  "content": [
+                    {"type": "paragraph", "inlines": ["Stakeholder interviews"]},
+                    {"type": "paragraph", "inlines": ["Eight interviews with written summary"], "styleName": "detail"}
+                  ]
+                },
+                "8",
+                "180.00 €",
+                "1,440.00 €"
+              ]
+            },
+            {"cells": ["3", "User journey mapping", "1", "1,200.00 €", "1,200.00 €"]},
+            {"cells": ["4", "Information architecture", "1", "980.00 €", "980.00 €"]},
+            {
+              "cells": [
+                "5",
+                {
+                  "content": [
+                    {"type": "paragraph", "inlines": ["Wireframes"]},
+                    {"type": "paragraph", "inlines": ["Desktop and mobile, 24 screens"], "styleName": "detail"}
+                  ]
+                },
+                "24",
+                "95.00 €",
+                "2,280.00 €"
+              ]
+            },
+            {
+              "cells": [
+                "6",
+                {
+                  "content": [
+                    {"type": "paragraph", "inlines": ["Visual design system"]},
+                    {
+                      "type": "paragraph",
+                      "inlines": ["Colors, type scale, components and icons"],
+                      "styleName": "detail"
+                    }
+                  ]
+                },
+                "1",
+                "3,600.00 €",
+                "3,600.00 €"
+              ]
+            },
+            {"cells": ["7", "Dashboard design", "1", "1,850.00 €", "1,850.00 €"]},
+            {"cells": ["8", "Shipment tracking design", "1", "1,420.00 €", "1,420.00 €"]},
+            {
+              "cells": [
+                "9",
+                {
+                  "content": [
+                    {"type": "paragraph", "inlines": ["Clickable prototype"]},
+                    {"type": "paragraph", "inlines": ["For two rounds of usability tests"], "styleName": "detail"}
+                  ]
+                },
+                "1",
+                "1,650.00 €",
+                "1,650.00 €"
+              ]
+            },
+            {
+              "cells": [
+                "10",
+                {
+                  "content": [
+                    {"type": "paragraph", "inlines": ["Usability testing"]},
+                    {"type": "paragraph", "inlines": ["Ten sessions, recorded and analysed"], "styleName": "detail"}
+                  ]
+                },
+                "10",
+                "160.00 €",
+                "1,600.00 €"
+              ]
+            },
+            {"cells": ["11", "Frontend implementation", "64", "115.00 €", "7,360.00 €"]},
+            {
+              "cells": [
+                "12",
+                {
+                  "content": [
+                    {"type": "paragraph", "inlines": ["Backend integration"]},
+                    {
+                      "type": "paragraph",
+                      "inlines": ["Transport management and billing interfaces"],
+                      "styleName": "detail"
+                    }
+                  ]
+                },
+                "48",
+                "125.00 €",
+                "6,000.00 €"
+              ]
+            },
+            {"cells": ["13", "Single sign-on", "12", "125.00 €", "1,500.00 €"]},
+            {"cells": ["14", "Role and permission model", "10", "125.00 €", "1,250.00 €"]},
+            {
+              "cells": [
+                "15",
+                {
+                  "content": [
+                    {"type": "paragraph", "inlines": ["Reporting module"]},
+                    {"type": "paragraph", "inlines": ["Exports as PDF and CSV"], "styleName": "detail"}
+                  ]
+                },
+                "22",
+                "115.00 €",
+                "2,530.00 €"
+              ]
+            },
+            {"cells": ["16", "Notification service", "14", "115.00 €", "1,610.00 €"]},
+            {
+              "cells": [
+                "17",
+                {
+                  "content": [
+                    {"type": "paragraph", "inlines": ["Map view"]},
+                    {"type": "paragraph", "inlines": ["Live positions with clustering"], "styleName": "detail"}
+                  ]
+                },
+                "18",
+                "115.00 €",
+                "2,070.00 €"
+              ]
+            },
+            {
+              "cells": [
+                "18",
+                {
+                  "content": [
+                    {"type": "paragraph", "inlines": ["Accessibility audit"]},
+                    {"type": "paragraph", "inlines": ["WCAG 2.2 AA with remediation list"], "styleName": "detail"}
+                  ]
+                },
+                "1",
+                "1,900.00 €",
+                "1,900.00 €"
+              ]
+            },
+            {"cells": ["19", "Accessibility fixes", "16", "115.00 €", "1,840.00 €"]},
+            {"cells": ["20", "Performance tuning", "12", "125.00 €", "1,500.00 €"]},
+            {
+              "cells": [
+                "21",
+                {
+                  "content": [
+                    {"type": "paragraph", "inlines": ["Automated tests"]},
+                    {"type": "paragraph", "inlines": ["End-to-end coverage of the booking flow"], "styleName": "detail"}
+                  ]
+                },
+                "20",
+                "105.00 €",
+                "2,100.00 €"
+              ]
+            },
+            {"cells": ["22", "Deployment pipeline", "1", "1,350.00 €", "1,350.00 €"]},
+            {
+              "cells": [
+                "23",
+                {
+                  "content": [
+                    {"type": "paragraph", "inlines": ["Data migration"]},
+                    {"type": "paragraph", "inlines": ["Three years of shipment history"], "styleName": "detail"}
+                  ]
+                },
+                "1",
+                "2,200.00 €",
+                "2,200.00 €"
+              ]
+            },
+            {"cells": ["24", "Documentation", "12", "95.00 €", "1,140.00 €"]},
+            {
+              "cells": [
+                "25",
+                {
+                  "content": [
+                    {"type": "paragraph", "inlines": ["Team training"]},
+                    {"type": "paragraph", "inlines": ["Two half-day sessions"], "styleName": "detail"}
+                  ]
+                },
+                "2",
+                "750.00 €",
+                "1,500.00 €"
+              ]
+            },
+            {"cells": ["26", "Project management", "30", "105.00 €", "3,150.00 €"]},
+            {
+              "cells": [
+                "27",
+                {
+                  "content": [
+                    {"type": "paragraph", "inlines": ["Go-live support"]},
+                    {"type": "paragraph", "inlines": ["On call during the first week"], "styleName": "detail"}
+                  ]
+                },
+                "5",
+                "640.00 €",
+                "3,200.00 €"
+              ]
+            },
+            {
+              "cells": [
+                "28",
+                {
+                  "content": [
+                    {"type": "paragraph", "inlines": ["Hosting setup"]},
+                    {"type": "paragraph", "inlines": ["First three months included"], "styleName": "detail"}
+                  ]
+                },
+                "1",
+                "890.00 €",
+                "890.00 €"
+              ]
+            }
+          ],
+          "columns": [
+            24,
+            "1fr",
+            {"width": 34, "align": "End"},
+            {"width": 72, "align": "End"},
+            {"width": 76, "align": "End"}
+          ],
+          "headerRows": 1,
+          "style": {
+            "cellPadding": {"top": 4.5, "right": 6, "bottom": 4.5, "left": 6},
+            "border": {"width": 0.75, "color": "#DCE3EC"},
+            "rowBorder": {"width": 0.5, "color": "#DCE3EC"},
+            "headerBackground": "#E6EDF7",
+            "alternateRowBackground": "#F5F8FC",
+            "headerText": {"weight": "Bold", "fontSize": 8.5, "color": "#10294A"}
+          }
+        },
+        {"type": "spacer", "size": 12},
+        {
+          "type": "row",
+          "children": [
+            {"type": "column", "children": []},
+            {
+              "type": "box",
+              "children": [
+                {
+                  "type": "table",
+                  "rows": [
+                    {"cells": ["Subtotal", "62,010.00 €"]},
+                    {"cells": ["Partner discount 3 %", "−1,860.30 €"]},
+                    {"cells": ["VAT 19 %", "11,428.44 €"]},
+                    {
+                      "cells": ["Total due", "71,578.14 €"],
+                      "style": {"weight": "Bold", "fontSize": 12.5, "color": "#10294A"}
+                    }
+                  ],
+                  "columns": ["1fr", {"width": "auto", "align": "End"}],
+                  "headerColumns": 1,
+                  "style": {
+                    "cellPadding": {"top": 3.5, "right": 4, "bottom": 3.5, "left": 4},
+                    "rowBorder": {"width": 0.5, "color": "#C7D2E0"}
+                  }
+                }
+              ],
+              "style": {
+                "padding": {"top": 8, "right": 10, "bottom": 8, "left": 10},
+                "background": "#EDF2F9",
+                "cornerRadius": 8,
+                "width": 250
+              }
+            }
+          ],
+          "keepTogether": true
+        },
+        {"type": "spacer", "size": 14},
+        {"type": "heading", "level": 2, "inlines": ["Payment terms"]},
+        {"type": "spacer", "size": 4},
+        {
+          "type": "list",
+          "items": [
+            {
+              "content": [
+                {
+                  "type": "paragraph",
+                  "inlines": ["Payment is due within 28 days of the issue date, without deduction."]
+                }
+              ]
+            },
+            {
+              "content": [
+                {"type": "paragraph", "inlines": ["Transfer to IBAN DE89 3704 0044 0532 0130 00, BIC COBADEFFXXX."]}
+              ]
+            },
+            {
+              "content": [
+                {"type": "paragraph", "inlines": ["Quote the invoice number INV-2026-0042 as the payment reference."]}
+              ]
+            },
+            {
+              "content": [
+                {
+                  "type": "paragraph",
+                  "inlines": ["Late payments accrue interest of 9 percentage points above the base rate (§ 288 BGB)."]
+                }
+              ]
+            }
+          ],
+          "ordered": true
+        },
+        {"type": "spacer", "size": 10},
+        {
+          "type": "paragraph",
+          "inlines": [
+            "Questions about this invoice? Write to ",
+            {"type": "link", "inlines": ["billing@nordlicht.example"], "uri": "mailto:billing@nordlicht.example"},
+            " or visit ",
+            {"type": "link", "inlines": ["nordlicht.example/invoices"], "uri": "https://nordlicht.example/invoices"},
+            "."
+          ]
+        }
+      ]
+    }
+  ]
+}

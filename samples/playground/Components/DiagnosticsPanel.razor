@@ -1,0 +1,58 @@
+<div class="diagnostics">
+    @if (Diagnostics.Count == 0)
+    {
+        <div class="clean">
+            <span aria-hidden="true">✓</span>
+            <div>
+                <strong>0 diagnostics@(Profiles.Count == 0 ? "" : $" — {string.Join(" + ", Profiles.Select(ProfileName))} preflight passed")</strong>
+                <p>
+                    @if (Profiles.Count == 0)
+                    {
+                        <text>No conformance profile was requested. Add one, such as <code>"conformance": ["PdfA2b", "PdfUA1"]</code>, to run its preflight.</text>
+                    }
+                    else
+                    {
+                        <text>This is SmartPdf's own preflight. The library's CI checks its output with veraPDF.</text>
+                    }
+                </p>
+            </div>
+        </div>
+    }
+    else
+    {
+        <ul>
+            @foreach (var diagnostic in Diagnostics)
+            {
+                <li class="diagnostic @diagnostic.Severity.ToString().ToLowerInvariant()">
+                    <div class="diagnostic-head">
+                        <span class="severity">@diagnostic.Severity</span>
+                        <code class="code">@diagnostic.Code</code>
+                        <code class="path">@(diagnostic.Path.Length == 0 ? "(document)" : diagnostic.Path)</code>
+                        @if (diagnostic.RequirementId is { } requirement)
+                        {
+                            <span class="muted">@requirement</span>
+                        }
+                    </div>
+                    <p>@diagnostic.Message</p>
+                    @if (diagnostic.FixHint is { } hint)
+                    {
+                        <p class="hint"><strong>Fix:</strong> @hint</p>
+                    }
+                </li>
+            }
+        </ul>
+    }
+</div>
+
+@code {
+    /// <summary>The diagnostics of the last render.</summary>
+    [Parameter, EditorRequired]
+    public IReadOnlyList<Diagnostic> Diagnostics { get; set; } = [];
+
+    /// <summary>The conformance profiles the document asked for.</summary>
+    [Parameter, EditorRequired]
+    public IReadOnlyList<ConformanceProfile> Profiles { get; set; } = [];
+
+    private static string ProfileName(ConformanceProfile profile) =>
+        profile.ToString().Replace("PdfUA", "PDF/UA-", StringComparison.Ordinal).Replace("PdfA", "PDF/A-", StringComparison.Ordinal);
+}

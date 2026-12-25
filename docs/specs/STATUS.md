@@ -27,3 +27,4 @@
 | [LAY-004](layout/LAY-004-layers-and-positioning.md) | M9 | verified | `LAY-004/R1` – `LAY-004/R4` |
 | [COS-003](cos/COS-003-cos-reader.md) | M8 | verified | `COS-003/R1` – `COS-003/R5` |
 | [DOC-004](document/DOC-004-merge-split-stamp.md) | M8 | verified | `DOC-004/R1` – `DOC-004/R5` |
+| [BAR-001](imaging/BAR-001-vector-qr-and-barcodes.md) | M9 | verified | `BAR-001/R1` – `BAR-001/R4` |

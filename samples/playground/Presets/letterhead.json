@@ -1,0 +1,116 @@
+{
+  "title": "Partnership Offer",
+  "language": "en-US",
+  "conformance": ["PdfA2b", "PdfUA1"],
+  "theme": {
+    "text": {"fontSize": 10.5, "color": "#1F2937", "lineHeight": 1.45},
+    "heading1": {"fontSize": 18, "color": "#10294A"},
+    "styles": {
+      "company": {"weight": "Bold", "fontSize": 15, "color": "#10294A", "align": "End"},
+      "address": {"fontSize": 8.5, "color": "#64748B", "align": "End"},
+      "footer": {"fontSize": 7.5, "color": "#64748B", "align": "Center"},
+      "watermark": {"weight": "Bold", "fontSize": 96, "color": "#0F766E1F", "align": "Center"}
+    }
+  },
+  "resources": {
+    "logo": {
+      "type": "inline",
+      "data": "PHN2ZyB4bWxucz0iaHR0cDovL3d3dy53My5vcmcvMjAwMC9zdmciIHZpZXdCb3g9IjAgMCA0OCA0OCI+PHJlY3Qgd2lkdGg9IjQ4IiBoZWlnaHQ9IjQ4IiByeD0iMTEiIGZpbGw9IiMyREQ0QkYiLz48cGF0aCBkPSJNMTIgMzQgTDI0IDEyIEwzNiAzNCBaIiBmaWxsPSIjMEIxMjIwIi8+PGNpcmNsZSBjeD0iMjQiIGN5PSIyOCIgcj0iNCIgZmlsbD0iIzJERDRCRiIvPjwvc3ZnPg=="
+    }
+  },
+  "sections": [
+    {
+      "page": {"size": "A4", "margin": {"top": "20mm", "right": "22mm", "bottom": "18mm", "left": "22mm"}},
+      "background": {
+        "type": "positioned",
+        "anchor": "Center",
+        "rotation": -40,
+        "width": 500,
+        "child": {"type": "paragraph", "text": "DRAFT", "styleName": "watermark"}
+      },
+      "header": {
+        "type": "column",
+        "gap": 8,
+        "children": [
+          {
+            "type": "row",
+            "children": [
+              {"type": "image", "resourceName": "logo", "alt": "Northwind Labs logo", "width": 40},
+              {
+                "type": "column",
+                "children": [
+                  {"type": "paragraph", "text": "Northwind Labs", "styleName": "company"},
+                  {
+                    "type": "paragraph",
+                    "text": "12 Harbour Street · 20457 Hamburg · hello@northwind.example",
+                    "styleName": "address"
+                  }
+                ]
+              }
+            ]
+          },
+          {"type": "divider", "color": "#2DD4BF", "thickness": 2},
+          {"type": "spacer", "size": 18}
+        ]
+      },
+      "footer": {
+        "type": "column",
+        "gap": 4,
+        "children": [
+          {"type": "divider", "color": "#DCE3EC"},
+          {
+            "type": "paragraph",
+            "styleName": "footer",
+            "inlines": ["Northwind Labs · Confidential · Page ", {"type": "pageNumber"}, " of ", {"type": "pageCount"}]
+          }
+        ]
+      },
+      "content": [
+        {"type": "paragraph", "text": "Contoso AG\nMs Jordan Example\nSample Road 1\n10115 Berlin"},
+        {"type": "spacer", "size": 24},
+        {"type": "paragraph", "text": "25 December 2026", "style": {"align": "End"}},
+        {"type": "spacer", "size": 12},
+        {"type": "heading", "level": 1, "text": "Partnership offer 2027"},
+        {"type": "spacer", "size": 8},
+        {"type": "paragraph", "text": "Dear Jordan,"},
+        {"type": "spacer", "size": 8},
+        {
+          "type": "paragraph",
+          "text": "thank you for the productive workshop. As discussed, we would like to support your document platform with a fully managed PDF pipeline: accessible by default, archivable, and without native dependencies."
+        },
+        {"type": "spacer", "size": 8},
+        {
+          "type": "list",
+          "items": [
+            {"text": "PDF/A-2b and PDF/UA-1 output from the same document definition"},
+            {"text": "The same engine on your servers and in your customers' browsers"},
+            {"text": "Deterministic bytes, so that changes show up in your tests"}
+          ]
+        },
+        {"type": "spacer", "size": 8},
+        {
+          "type": "box",
+          "style": {
+            "background": "#F0FDFA",
+            "padding": 12,
+            "cornerRadius": 6,
+            "border": {"width": 0.75, "color": "#2DD4BF"}
+          },
+          "children": [
+            {
+              "type": "paragraph",
+              "inlines": [
+                {"type": "strong", "inlines": ["Next step: "]},
+                "a two-week pilot with your three most used document templates."
+              ]
+            }
+          ]
+        },
+        {"type": "spacer", "size": 16},
+        {"type": "paragraph", "text": "Kind regards"},
+        {"type": "spacer", "size": 28},
+        {"type": "paragraph", "text": "Alex Morgan\nHead of Partnerships"}
+      ]
+    }
+  ]
+}

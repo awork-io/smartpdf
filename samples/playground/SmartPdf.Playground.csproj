@@ -1,0 +1,29 @@
+<Project Sdk="Microsoft.NET.Sdk.BlazorWebAssembly">
+  <!-- Not part of SmartPdf.slnx, so that `dotnet test` stays fast. Run with `dotnet run`. -->
+  <PropertyGroup>
+    <TargetFramework>net10.0</TargetFramework>
+    <IsPackable>false</IsPackable>
+    <GenerateDocumentationFile>false</GenerateDocumentationFile>
+    <!-- Package versions live here, not in the root Directory.Packages.props. -->
+    <ManagePackageVersionsCentrally>false</ManagePackageVersionsCentrally>
+    <!-- SmartPdf formats and parses invariantly, so the ICU data is not needed. -->
+    <InvariantGlobalization>true</InvariantGlobalization>
+    <!-- Diagnostics quote .NET exception messages; without this a trimmed app shows only resource keys. -->
+    <UseSystemResourceKeys>false</UseSystemResourceKeys>
+    <!-- Fingerprinted script names, so that a new deployment is not served from an old cache. -->
+    <OverrideHtmlAssetPlaceholders>true</OverrideHtmlAssetPlaceholders>
+  </PropertyGroup>
+  <ItemGroup>
+    <PackageReference Include="Microsoft.AspNetCore.Components.WebAssembly" Version="10.0.*" />
+    <PackageReference Include="Microsoft.AspNetCore.Components.WebAssembly.DevServer" Version="10.0.*" PrivateAssets="all" />
+  </ItemGroup>
+  <ItemGroup>
+    <ProjectReference Include="../../src/SmartPdf/SmartPdf.csproj" />
+    <ProjectReference Include="../../src/SmartPdf.EInvoice/SmartPdf.EInvoice.csproj" />
+  </ItemGroup>
+  <ItemGroup>
+    <!-- Only embedded: without this, the SDK also copies them next to the published site. -->
+    <Content Remove="Presets/*.json" />
+    <EmbeddedResource Include="Presets/*.json" LogicalName="%(Filename).json" />
+  </ItemGroup>
+</Project>

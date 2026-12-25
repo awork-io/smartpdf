@@ -93,6 +93,7 @@ Operations never throw for bad files: check `Succeeded` and `Diagnostics`. Merge
 |---|---|---|---|
 | **`SmartPdf`** | Apache-2.0 | Zero-config entry point (`doc.Save`, `doc.Render`, `Pdf.RenderJson`) bundling Core + Default Fonts + SVG; `Image` takes JPEG, PNG and SVG | AOT + WASM |
 | **`SmartPdf.Core`** | Apache-2.0 | Pure BCL PDF engine: COS, TTF/CFF subsetting, OpenType/BiDi shaping, PNG/JPEG, layout, PDF/A, PDF/UA, AcroForms, AES-256 | AOT + WASM |
+| **`SmartPdf.Barcodes`** | Apache-2.0 | Pure-C# vector QR codes (ISO/IEC 18004 v1–40, SEPA/EPC GiroCode), Code 128, and EAN-13 (`ToSvg` / `ToVectorGraphic`) | AOT + WASM |
 | **`SmartPdf.Fonts.Default`** | Apache-2.0 + OFL-1.1 | Bundled Noto Sans Regular, Bold & Italic (`DefaultFonts`) | AOT + WASM |
 | **`SmartPdf.EInvoice`** | Apache-2.0 | ZUGFeRD 2.3 / Factur-X 1.0 (EN 16931) & XRechnung 3.0 UN/CEFACT CII XML + `doc.WithEInvoice(invoice)` | AOT + WASM |
 | **`SmartPdf.Svg`** | Apache-2.0 | Pure-C# SVG-to-vector PDF Form XObject importer. Part of `SmartPdf`; with `SmartPdf.Core` use `RenderOptions.WithSvg()` | AOT + WASM |

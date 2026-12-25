@@ -1,0 +1,8 @@
+<Project Sdk="Microsoft.NET.Sdk">
+  <PropertyGroup>
+    <Description>Pure managed vector QR codes (including SEPA/EPC GiroCode) and 1D barcodes (Code 128, EAN-13) for SmartPdf — zero native dependencies, AOT and WASM safe.</Description>
+  </PropertyGroup>
+  <ItemGroup>
+    <ProjectReference Include="..\SmartPdf.Core\SmartPdf.Core.csproj" />
+  </ItemGroup>
+</Project>

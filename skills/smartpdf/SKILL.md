@@ -17,6 +17,7 @@ SmartPdf is a **100% pure managed .NET** PDF creation library (zero native binar
 | `SmartPdf.Core` | Engine only (zero font data, pure BCL). Bring your own TTF/OTF fonts via `Resources` or `RenderOptions.DefaultFont`. |
 | `SmartPdf.EInvoice` | Generate **ZUGFeRD 2.3 / Factur-X 1.0 (EN 16931)** and **XRechnung 3.0** CII XML and attach to a PDF in one line (`doc.WithEInvoice(invoice)`). |
 | `SmartPdf.Svg` | Part of `SmartPdf`. With `SmartPdf.Core`, allow SVG images with `options.WithSvg()`. Also inspects SVGs (`SvgDocument.Parse`). |
+| `SmartPdf.Barcodes` | Pure-C# vector QR codes (including SEPA/EPC GiroCode via `EpcQrCode`), Code 128, and EAN-13 (`ToSvg()` works directly in `new Image(...)`). |
 | `SmartPdf.Signatures` | Sign rendered PDFs with **PAdES B-B** detached CMS signatures (`PdfSigner.Sign(result.Revision!, cert, options)`). |
 
 ## 2. Quick Start (C#)

@@ -1,0 +1,35 @@
+<!DOCTYPE html>
+<html lang="en">
+
+<head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <meta name="description" content="Try SmartPdf in your browser: JSON in, PDF/A and PDF/UA documents out. No server." />
+    <meta name="color-scheme" content="dark" />
+    <title>SmartPdf Playground</title>
+    <base href="/" />
+    <link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'%3E%3Crect width='32' height='32' rx='7' fill='%232dd4bf'/%3E%3Ctext x='16' y='23' font-family='sans-serif' font-size='20' font-weight='700' text-anchor='middle' fill='%230b1220'%3ES%3C/text%3E%3C/svg%3E" />
+    <link rel="stylesheet" href="css/app.css" />
+    <link rel="preload" id="webassembly" />
+    <script type="importmap"></script>
+</head>
+
+<body>
+    <div id="app">
+        <div class="loading" role="status">
+            <div class="loading-bar"></div>
+            <p>Loading the .NET runtime and SmartPdf…</p>
+        </div>
+    </div>
+
+    <noscript>The playground needs JavaScript and WebAssembly.</noscript>
+
+    <div id="blazor-error-ui">
+        Something went wrong.
+        <a href="." class="reload">Reload</a>
+    </div>
+
+    <script src="_framework/blazor.webassembly#[.{fingerprint}].js"></script>
+</body>
+
+</html>

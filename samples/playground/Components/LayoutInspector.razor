@@ -1,0 +1,107 @@
+<div class="inspector">
+    @if (Report.Pages.Count == 0)
+    {
+        <div class="empty">There is no layout to inspect. See the Diagnostics tab.</div>
+    }
+    else
+    {
+        var sheet = Report.Pages[Math.Min(pageIndex, Report.Pages.Count - 1)];
+
+        <div class="page-picker">
+            @for (var i = 0; i < Report.Pages.Count; i++)
+            {
+                var index = i;
+                var overflows = Report.Pages[i].Boxes.Any(b => b.Overflow);
+                <button type="button" class="chip @(sheet.Number == index + 1 ? "active" : "") @(overflows ? "overflow" : "")"
+                        @onclick="() => Show(index)">Page @(index + 1)</button>
+            }
+            <span class="muted">
+                @Points(sheet.Width) × @Points(sheet.Height) pt · section @sheet.SectionIndex · @sheet.Boxes.Count boxes ·
+                @sheet.Boxes.Count(b => b.Overflow) overflowing
+            </span>
+        </div>
+
+        <div class="inspector-body">
+            <div class="canvas">
+                <svg viewBox="0 0 @Number(sheet.Width) @Number(sheet.Height)" role="img" aria-label="Layout boxes of page @sheet.Number">
+                    <rect class="paper" x="0" y="0" width="@Number(sheet.Width)" height="@Number(sheet.Height)" />
+                    @for (var i = 0; i < sheet.Boxes.Count; i++)
+                    {
+                        var index = i;
+                        var box = sheet.Boxes[i];
+                        <rect class="box @(box.Overflow ? "overflow" : "") @(selected == index ? "selected" : "")"
+                              style="--kind: @KindColor(box.Kind)"
+                              x="@Number(box.Bounds.X)" y="@Number(box.Bounds.Y)"
+                              width="@Number(Math.Max(0, box.Bounds.Width))" height="@Number(Math.Max(0, box.Bounds.Height))"
+                              @onclick="() => selected = index">
+                            <title>@box.Kind @box.NodePath</title>
+                        </rect>
+                    }
+                </svg>
+                <ul class="legend">
+                    @foreach (var kind in sheet.Boxes.Select(b => b.Kind).Distinct().Order(StringComparer.Ordinal))
+                    {
+                        <li style="--kind: @KindColor(kind)">@kind</li>
+                    }
+                </ul>
+            </div>
+
+            <div class="details">
+                @if (selected is { } chosen && chosen < sheet.Boxes.Count)
+                {
+                    var box = sheet.Boxes[chosen];
+                    <dl class="card">
+                        <dt>Node</dt><dd><code>@box.NodePath</code> · @box.Kind</dd>
+                        <dt>Bounds</dt><dd>@Bounds(box.Bounds)</dd>
+                        @if (box.Style is { } style)
+                        {
+                            <dt>Style</dt><dd>@Points(style.FontSize.Points) pt · line height @Points(style.LineHeight) · @style.Color · @style.Align</dd>
+                        }
+                        @if (box.Font is { } font)
+                        {
+                            <dt>Font</dt><dd>@Font(font)</dd>
+                        }
+                        @if (box.Text is { } text)
+                        {
+                            <dt>Text</dt><dd class="lines">@text</dd>
+                        }
+                    </dl>
+                }
+                else
+                {
+                    <p class="muted">Select a box on the page or a row below.</p>
+                }
+
+                <div class="table-scroll">
+                    <table>
+                        <thead>
+                            <tr>
+                                <th>NodePath</th>
+                                <th>Kind</th>
+                                <th>(X, Y, W, H)</th>
+                                <th>BreakReason</th>
+                                <th>Overflow</th>
+                                <th>ResolvedFont</th>
+                            </tr>
+                        </thead>
+                        <tbody>
+                            @for (var i = 0; i < sheet.Boxes.Count; i++)
+                            {
+                                var index = i;
+                                var box = sheet.Boxes[i];
+                                <tr class="@(selected == index ? "selected" : "") @(box.Overflow ? "overflow" : "")" @onclick="() => selected = index">
+                                    <td><button type="button" class="link">@box.NodePath</button></td>
+                                    <td><span class="kind" style="--kind: @KindColor(box.Kind)">@box.Kind</span></td>
+                                    <td>@Bounds(box.Bounds)</td>
+                                    <td>@box.BreakReason</td>
+                                    <td>@(box.Overflow ? "Yes" : "—")</td>
+                                    <td>@(box.Font is { } font ? Font(font) : "—")</td>
+                                </tr>
+                            }
+                        </tbody>
+                    </table>
+                </div>
+            </div>
+        </div>
+    }
+</div>

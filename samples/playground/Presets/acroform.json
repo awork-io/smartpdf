@@ -1,0 +1,66 @@
+{
+  "title": "Workshop Registration",
+  "language": "en-GB",
+  "conformance": ["PdfA2b", "PdfUA1"],
+  "theme": {
+    "text": {"fontSize": 10.5, "color": "#1F2937"},
+    "heading1": {"fontSize": 22, "color": "#10294A"},
+    "heading2": {"fontSize": 13, "color": "#0F766E"},
+    "styles": {"hint": {"fontSize": 8.5, "color": "#64748B"}}
+  },
+  "sections": [
+    {
+      "content": [
+        {"type": "heading", "level": 1, "text": "Workshop Registration"},
+        {
+          "type": "paragraph",
+          "text": "Fill in this form in your PDF reader. Every field is tagged and labelled for screen readers."
+        },
+        {"type": "spacer", "size": 14},
+        {"type": "heading", "level": 2, "text": "Participant"},
+        {"type": "spacer", "size": 6},
+        {
+          "type": "column",
+          "gap": 10,
+          "children": [
+            {
+              "type": "row",
+              "gap": 14,
+              "children": [
+                {"type": "textField", "name": "firstName", "label": "First name", "required": true},
+                {"type": "textField", "name": "lastName", "label": "Last name", "required": true}
+              ]
+            },
+            {"type": "textField", "name": "email", "label": "Email", "value": "ada@example.com"},
+            {
+              "type": "dropdown",
+              "name": "track",
+              "label": "Track",
+              "options": ["Layout engine", "Accessibility", "E-invoicing"],
+              "selected": "Accessibility"
+            }
+          ]
+        },
+        {"type": "spacer", "size": 16},
+        {"type": "heading", "level": 2, "text": "Options"},
+        {"type": "spacer", "size": 6},
+        {
+          "type": "column",
+          "gap": 8,
+          "children": [
+            {"type": "checkBox", "name": "vegetarian", "label": "Vegetarian lunch"},
+            {"type": "checkBox", "name": "newsletter", "label": "Send me the release notes", "checked": true}
+          ]
+        },
+        {"type": "spacer", "size": 10},
+        {"type": "textField", "name": "notes", "label": "Notes", "multiline": true, "height": 80},
+        {"type": "spacer", "size": 8},
+        {
+          "type": "paragraph",
+          "text": "Field names are unique within the document and contain no periods.",
+          "styleName": "hint"
+        }
+      ]
+    }
+  ]
+}

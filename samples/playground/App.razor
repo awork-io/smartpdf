@@ -1,0 +1,119 @@
+<div class="shell">
+    <header class="topbar">
+        <div class="brand">
+            <span class="logo" aria-hidden="true">S</span>
+            <div>
+                <h1>SmartPdf <span>Playground</span></h1>
+                <p>Pure managed .NET PDFs, rendered in your browser</p>
+            </div>
+        </div>
+
+        <label class="preset">
+            <span>Preset</span>
+            <select value="@presetId" @onchange="OnPresetChangedAsync">
+                @foreach (var preset in Preset.All)
+                {
+                    <option value="@preset.Id">@preset.Name</option>
+                }
+            </select>
+        </label>
+
+        <div class="topbar-end">
+            <div class="stats" role="status">
+                <span class="dot @StatusClass"></span>
+                @Stats
+            </div>
+            @if (CanDownload)
+            {
+                <a class="btn primary" href="@pdfUrl" download="@FileName">Download PDF</a>
+            }
+            else
+            {
+                <button type="button" class="btn primary" disabled>Download PDF</button>
+            }
+        </div>
+    </header>
+
+    <main class="workspace">
+        <section class="pane editor" aria-label="Document JSON">
+            <div class="pane-bar">
+                <h2>Document JSON</h2>
+                <div class="actions">
+                    <button type="button" class="btn" @onclick="FormatJson">Format JSON</button>
+                    <button type="button" class="btn accent" id="render-button" title="Ctrl/⌘ + Enter" @onclick="RenderAsync">Render</button>
+                </div>
+            </div>
+            <textarea id="json-editor" aria-label="Document JSON" spellcheck="false" autocomplete="off" autocapitalize="off" wrap="off"
+                      @bind:get="json" @bind:set="OnJsonChangedAsync" @bind:event="oninput"></textarea>
+            @if (formatError is not null)
+            {
+                <div class="editor-error" role="alert">@formatError</div>
+            }
+        </section>
+
+        <section class="pane output" aria-label="Output">
+            <div class="pane-bar">
+                <div class="tabs" role="tablist">
+                    @foreach (var tab in Tabs)
+                    {
+                        <button type="button" role="tab" class="tab @(activeTab == tab ? "active" : "")"
+                                aria-selected="@(activeTab == tab ? "true" : "false")" @onclick="() => activeTab = tab">
+                            @TabName(tab)
+                            @if (tab == OutputTab.Diagnostics && ProblemCount > 0)
+                            {
+                                <span class="count @StatusClass">@ProblemCount</span>
+                            }
+                        </button>
+                    }
+                </div>
+            </div>
+
+            <div class="tab-panel" role="tabpanel">
+                @if (engineError is not null)
+                {
+                    <div class="notice error" role="alert">
+                        <strong>SmartPdf threw an exception.</strong> This is a bug: documents should only ever produce diagnostics.
+                        <pre>@engineError</pre>
+                    </div>
+                }
+
+                @if (rendering is null)
+                {
+                    <div class="empty">Rendering…</div>
+                }
+                else if (activeTab == OutputTab.Preview)
+                {
+                    <div class="preview">
+                        @if (pdfUrl is null)
+                        {
+                            <div class="empty">No PDF was produced. See the Diagnostics tab.</div>
+                        }
+                        else
+                        {
+                            @if (rendering.Result.Pdf.IsEmpty)
+                            {
+                                <div class="notice warning">Showing the last successful render. The current JSON produced no PDF.</div>
+                            }
+                            else if (!rendering.Result.Succeeded)
+                            {
+                                <div class="notice warning">This PDF is incomplete because of errors. See the Diagnostics tab.</div>
+                            }
+
+                            @* A new element for each URL, so that the browser history does not grow with every render. *@
+                            <iframe @key="pdfUrl" src="@($"{pdfUrl}#view=FitH&navpanes=0")" title="PDF preview"></iframe>
+                            <p class="fallback">No preview? <a href="@pdfUrl" target="_blank" rel="noopener">Open the PDF</a></p>
+                        }
+                    </div>
+                }
+                else if (activeTab == OutputTab.Layout)
+                {
+                    <LayoutInspector Report="rendering.Result.Layout" />
+                }
+                else
+                {
+                    <DiagnosticsPanel Diagnostics="rendering.Result.Diagnostics" Profiles="rendering.Profiles" />
+                }
+            </div>
+        </section>
+    </main>
+</div>

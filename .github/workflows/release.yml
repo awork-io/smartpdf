@@ -60,6 +60,7 @@ jobs:
             src/SmartPdf/SmartPdf.csproj \
             src/SmartPdf.EInvoice/SmartPdf.EInvoice.csproj \
             src/SmartPdf.Svg/SmartPdf.Svg.csproj \
+            src/SmartPdf.Barcodes/SmartPdf.Barcodes.csproj \
             src/SmartPdf.Signatures/SmartPdf.Signatures.csproj
           do
             dotnet pack "$proj" \
