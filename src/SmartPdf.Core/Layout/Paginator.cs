@@ -8,14 +8,25 @@ internal static class Paginator
 {
     private const int MaximumPasses = 6;
 
+    /// <summary>The pages of a document; none, and reported, if the page limit does not allow them.</summary>
     internal static DocumentFragment Layout(PdfDocument document, RenderOptions options, DiagnosticBag diagnostics)
     {
+        if (options.MaxPages < 1)
+        {
+            diagnostics.Error(
+                "SPDF-LAY-010", "/sections", "The page limit allows no page.",
+                "Set RenderOptions.MaxPages to 1 or more, or leave it unset.", "LAY-005/R3");
+            return new DocumentFragment([]);
+        }
+
         var resources = new ResourceLibrary(document, options.ResourceResolver, options.VectorDecoder);
         var ids = DocumentIds.Collect(document, diagnostics);
         var pageCount = 1;
         IReadOnlyDictionary<string, int> pageNumbers = new Dictionary<string, int>();
         for (var pass = 1; ; pass++)
         {
+            options.CancellationToken.ThrowIfCancellationRequested();
+
             // Only the problems of the last pass count.
             var found = new DiagnosticBag();
             var measurer = new BlockMeasurer(document, options, resources, found)
@@ -24,7 +35,12 @@ internal static class Paginator
                 TotalPages = pageCount,
                 BodyPageNumbers = pageNumbers,
             };
-            var pages = Pages(document, measurer, found);
+            if (Pages(document, options, measurer, found) is not { } pages)
+            {
+                diagnostics.AddRange(found.Items);
+                return new DocumentFragment([]);
+            }
+
             var actual = PageNumbers(pages);
             var stable = (!measurer.UsedPageCount || pages.Count == pageCount)
                 && actual.All(field => pageNumbers.GetValueOrDefault(field.Key, 1) == field.Value);
@@ -48,7 +64,11 @@ internal static class Paginator
         }
     }
 
-    private static List<PageFragment> Pages(PdfDocument document, BlockMeasurer measurer, DiagnosticBag diagnostics)
+    private static List<PageFragment>? Pages(
+        PdfDocument document,
+        RenderOptions options,
+        BlockMeasurer measurer,
+        DiagnosticBag diagnostics)
     {
         var pages = new List<PageFragment>();
         for (var s = 0; s < document.Sections.Count; s++)
@@ -56,7 +76,10 @@ internal static class Paginator
             var path = string.Create(CultureInfo.InvariantCulture, $"/sections/{s}");
             if (document.Sections[s] is { } section)
             {
-                Section(section, s, path, measurer, pages, diagnostics);
+                if (!Section(section, s, path, options, measurer, pages, diagnostics))
+                {
+                    return null;
+                }
             }
             else
             {
@@ -73,10 +96,12 @@ internal static class Paginator
         return pages;
     }
 
-    private static void Section(
+    // False if the pages of the section do not fit under the page limit.
+    private static bool Section(
         Section section,
         int index,
         string path,
+        RenderOptions options,
         BlockMeasurer measurer,
         List<PageFragment> pages,
         DiagnosticBag diagnostics)
@@ -100,6 +125,16 @@ internal static class Paginator
 
         for (var first = true; rest is not null; first = false)
         {
+            options.CancellationToken.ThrowIfCancellationRequested();
+            if (pages.Count >= options.MaxPages)
+            {
+                diagnostics.Error(
+                    "SPDF-LAY-010", path,
+                    string.Create(CultureInfo.InvariantCulture, $"The document needs more than the {options.MaxPages} pages allowed."),
+                    "Raise RenderOptions.MaxPages or shorten the document.", "LAY-005/R3");
+                return false;
+            }
+
             // Header and footer can differ between pages, so they are measured for each one.
             measurer.RepeatedPage = pages.Count + 1;
             if (!first)
@@ -128,6 +163,7 @@ internal static class Paginator
         }
 
         measurer.RepeatedPage = null;
+        return true;
 
         // A layer covers the whole page. Like the header it is measured for each page.
         List<Fragment> Layer(BlockNode? node, string layerPath) => node is null

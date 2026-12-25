@@ -40,6 +40,9 @@ internal sealed class DocumentBuilder
 
     internal DateTimeOffset? Modified { get; set; }
 
+    /// <summary>Gets or sets the token that ends <see cref="Write"/>.</summary>
+    internal CancellationToken CancellationToken { get; set; }
+
     /// <summary>Gets or sets the password encryption of the file, which makes it PDF 2.0.</summary>
     internal PdfEncryption? Encryption { get; set; }
 
@@ -111,6 +114,7 @@ internal sealed class DocumentBuilder
 
     internal CosRevision Write(DocumentSettings settings)
     {
+        CancellationToken.ThrowIfCancellationRequested();
         var transform = Encryption is null ? null : new CosEncryptionTransform(Encryption);
         var writer = new CosWriter(settings.Pdf20 || transform is not null ? PdfVersion.Pdf20 : PdfVersion.Pdf17, transform);
         var catalog = writer.Reserve();
@@ -131,6 +135,7 @@ internal sealed class DocumentBuilder
         var internalLinks = new List<(LinkAnnotation Link, CosIndirectReference Reference, int? StructParent)>();
         for (var i = 0; i < _pages.Count; i++)
         {
+            CancellationToken.ThrowIfCancellationRequested();
             WritePage(writer, _pages[i], pages[i], pageTree, fonts, images, forms, annotations[i], tagged);
             for (var a = 0; a < _pages[i].Annotations.Count; a++)
             {
@@ -153,11 +158,13 @@ internal sealed class DocumentBuilder
 
         for (var i = 0; i < _fonts.Count; i++)
         {
+            CancellationToken.ThrowIfCancellationRequested();
             _fonts[i].WriteTo(writer, fonts[i]);
         }
 
         for (var i = 0; i < _images.Count; i++)
         {
+            CancellationToken.ThrowIfCancellationRequested();
             ImageXObject.Write(writer, images[i], _images[i]);
         }
 

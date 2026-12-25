@@ -29,3 +29,4 @@
 | [DOC-004](document/DOC-004-merge-split-stamp.md) | M8 | verified | `DOC-004/R1` – `DOC-004/R5` |
 | [BAR-001](imaging/BAR-001-vector-qr-and-barcodes.md) | M9 | verified | `BAR-001/R1` – `BAR-001/R4` |
 | [DOC-005](document/DOC-005-existing-pdf-facturx.md) | M10 | verified | `DOC-005/R1` – `DOC-005/R4` |
+| [LAY-005](layout/LAY-005-truncation-clipping-and-limits.md) | M11 | verified | `LAY-005/R1` – `LAY-005/R4` |

@@ -28,6 +28,12 @@ public sealed record Paragraph(NodeList<InlineNode> Inlines) : BlockNode
     /// </summary>
     public int? Widows { get; init; }
 
+    /// <summary>
+    /// The most lines the paragraph has. Text that wraps to more is cut, and the last line ends with an ellipsis;
+    /// unlimited if not set.
+    /// </summary>
+    public int? MaxLines { get; init; }
+
     /// <summary>Text style overrides.</summary>
     public TextStyle? Style { get; init; }
 

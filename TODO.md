@@ -56,6 +56,9 @@
 - [x] **M10 — Factur-X on Existing PDFs (`DOC-005`)**
   - `DOC-005` (`verified`): `PdfOperations` / `Pdf.AttachFacturX`, `ReadFacturX` and `CheckPdfA3b` for invoice PDFs from other systems, verified with `veraPDF 3b` (also the negative cases), Mustang, `qpdf` and `mutool`.
 
+- [x] **M11 — Truncation, Clipping & Render Limits (`LAY-005`)**
+  - `LAY-005` (`verified`): `Paragraph.MaxLines` with ellipsis, `BoxStyle.Clip` following `CornerRadius`, `RenderOptions.MaxPages` and `CancellationToken`, plus the `07-project-timeline-gantt` gallery sample, verified with `qpdf`, `veraPDF 2b + ua1`, `pdftotext` and `mutool` pixel checks.
+
 ## Next Up (Active Queue)
 
 Nothing is scheduled. Pick from the backlog.
@@ -76,6 +79,7 @@ Nothing is scheduled. Pick from the backlog.
 - Layers: split a `Stack` across pages (it moves as a whole today).
 - Tables: split a row taller than a page, footer rows (`TFoot`), captions, vertical alignment.
 - Links to headings inside the document, and underlines.
+- `MaxPages` is checked while pages are filled; a huge document is still measured first. Use the `CancellationToken` for a time limit.
 - `SmartPdf.Fonts.Default`: the Bold face (2.000, 2015) is older than Regular (2.007); take both from one Noto release.
 - JPEG follow-up: set `/ColorTransform 0` for rare RGB JPEGs with no Adobe APP14 marker and `R`/`G`/`B` component IDs.
 - PNG follow-up: read optional PNG `eXIf` orientation chunk.

@@ -26,6 +26,9 @@ internal sealed class PdfEmitter
     // How the content being painted is turned; null if it is upright.
     private TransformMatrix? _turn;
 
+    // The upright rectangle that the clipped boxes around the content leave visible, in PDF coordinates.
+    private LayoutRect? _visible;
+
     private PdfEmitter(DocumentBuilder document) => Document = document;
 
     internal DocumentBuilder Document { get; }
@@ -33,10 +36,11 @@ internal sealed class PdfEmitter
     /// <summary>Gets what could not be written.</summary>
     internal IReadOnlyList<Diagnostic> Problems => _problems.Items;
 
-    internal static PdfEmitter Emit(PdfDocument source, DocumentFragment layout, IResourceResolver resolver)
+    internal static PdfEmitter Emit(PdfDocument source, DocumentFragment layout, RenderOptions options)
     {
         var emitter = new PdfEmitter(new DocumentBuilder
         {
+            CancellationToken = options.CancellationToken,
             Title = source.Title,
             Language = source.Language,
             Author = source.Author,
@@ -50,6 +54,7 @@ internal sealed class PdfEmitter
 
         foreach (var page in layout.Pages)
         {
+            options.CancellationToken.ThrowIfCancellationRequested();
             var target = emitter.Document.AddPage(page.Width, page.Height);
             foreach (var fragment in page.Background)
             {
@@ -83,7 +88,7 @@ internal sealed class PdfEmitter
         }
 
         emitter.ResolveDestinations(layout);
-        emitter.Attach(source, new ResourceLibrary(source, resolver));
+        emitter.Attach(source, new ResourceLibrary(source, options.ResourceResolver));
         emitter.MapPaths();
         return emitter;
     }
@@ -200,6 +205,7 @@ internal sealed class PdfEmitter
 
     private void Paint(DocumentPage page, Fragment fragment, bool artifact, StructureElement parent, bool taggedLater = false)
     {
+        Document.CancellationToken.ThrowIfCancellationRequested();
         var before = page.Painted.Count;
         switch (fragment)
         {
@@ -220,9 +226,21 @@ internal sealed class PdfEmitter
                 var element = !repeated && box.Tag is { } tag ? Element(tag, parent) : parent;
                 Decorate(page, box);
                 Record(page, before, box.NodePath);
+                var visibleOutside = _visible;
+                if (box.Decoration.Clip)
+                {
+                    Clip(page, box);
+                }
+
                 foreach (var child in box.Children)
                 {
                     Paint(page, child, repeated, element, taggedLater || box.TaggedLater);
+                }
+
+                if (box.Decoration.Clip)
+                {
+                    page.Content.RestoreState();
+                    _visible = visibleOutside;
                 }
 
                 before = page.Painted.Count;
@@ -288,6 +306,37 @@ internal sealed class PdfEmitter
                     Math.Max(0, decoration.CornerRadius - (width / 2)), PathPaint.Stroke);
             }));
         }
+    }
+
+    // Clips to the area inside the border, until the graphics state is restored. The state is saved outside of
+    // marked content, so that the tagged content of the box can lie within it.
+    private void Clip(DocumentPage page, BoxFragment box)
+    {
+        var (bounds, decoration) = (box.Bounds, box.Decoration);
+        var shorter = Math.Max(0, Math.Min(bounds.Width, bounds.Height));
+        var border = Math.Min(decoration.BorderWidth, shorter / 2);
+        var radius = Math.Max(0, Math.Min(decoration.CornerRadius, shorter / 2) - border);
+        var inside = new LayoutRect
+        {
+            X = bounds.X + border,
+            Y = page.Height - bounds.Y - bounds.Height + border,
+            Width = Math.Max(0, bounds.Width - (2 * border)),
+            Height = Math.Max(0, bounds.Height - (2 * border)),
+        };
+
+        page.Content.SaveState();
+        page.Content.ClipRoundedRectangle(inside.X, inside.Y, inside.Width, inside.Height, radius);
+        var upright = _turn?.Around(inside) ?? inside;
+        _visible = _visible is { } around ? Intersection(around, upright) : upright;
+    }
+
+    // Empty, with no width or height, if the rectangles do not overlap.
+    private static LayoutRect Intersection(LayoutRect first, LayoutRect second)
+    {
+        var (left, bottom) = (Math.Max(first.X, second.X), Math.Max(first.Y, second.Y));
+        var right = Math.Min(first.X + first.Width, second.X + second.Width);
+        var top = Math.Min(first.Y + first.Height, second.Y + second.Height);
+        return new LayoutRect { X = left, Y = bottom, Width = Math.Max(0, right - left), Height = Math.Max(0, top - bottom) };
     }
 
     private void Image(DocumentPage page, ImageFragment image, bool artifact, StructureElement parent)
@@ -496,6 +545,16 @@ internal sealed class PdfEmitter
         {
             var bounds = new LayoutRect { X = left, Y = bottom, Width = right - left, Height = height };
             bounds = _turn?.Around(bounds) ?? bounds;
+            if (_visible is { } visible)
+            {
+                // What a clip hides cannot be clicked.
+                bounds = Intersection(bounds, visible);
+                if (bounds.Width <= 0 || bounds.Height <= 0)
+                {
+                    continue;
+                }
+            }
+
             if (taggedLater)
             {
                 _laterLinks.Add((page, target, bounds));

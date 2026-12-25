@@ -40,4 +40,13 @@ public sealed record RenderOptions
     /// PDF/A profile or with PDF/UA-1.
     /// </summary>
     public PdfEncryption? Encryption { get; init; }
+
+    /// <summary>
+    /// The most pages a document may have; unlimited if not set. A document that needs more is reported and not
+    /// written.
+    /// </summary>
+    public int? MaxPages { get; init; }
+
+    /// <summary>Ends the render with <see cref="OperationCanceledException"/> when cancelled.</summary>
+    public CancellationToken CancellationToken { get; init; }
 }

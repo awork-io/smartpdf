@@ -1,3 +1,5 @@
+using System.Text.Json.Serialization;
+
 namespace SmartPdf.Core.Model;
 
 /// <summary>
@@ -25,4 +27,11 @@ public sealed record BoxStyle
 
     /// <summary>Fixed height.</summary>
     public Length? Height { get; init; }
+
+    /// <summary>
+    /// Whether the children are painted only inside the border, following the rounded corners of
+    /// <see cref="CornerRadius"/>.
+    /// </summary>
+    [JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingDefault)]
+    public bool Clip { get; init; }
 }

@@ -54,7 +54,8 @@ internal sealed record MeasuredStack : MeasuredBlock
             Kind = Kind,
             Bounds = new LayoutRect { X = left, Y = top, Width = Width - Margin.Horizontal, Height = Height - Margin.Vertical },
             BreakReason = Reason,
-            Overflow = Overflow || (FixedHeight is { } height && Padding.Vertical + ContentHeight > height + Tolerance),
+            // A clip cuts off what does not fit on purpose.
+            Overflow = Overflow || (!Decoration.Clip && FixedHeight is { } height && Padding.Vertical + ContentHeight > height + Tolerance),
             Decoration = Decoration,
             Tag = Tag,
             Children = children,

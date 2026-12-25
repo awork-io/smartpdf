@@ -125,6 +125,26 @@ var section = new Section
 
 JSON: `"background"` / `"foreground"` on a section; `{"type":"positioned","anchor":"Center","rotation":-35,"child":{...}}`; `{"type":"stack","primary":{...},"foreground":[...]}`.
 
+### Dense layouts (timelines, Gantt charts, cards)
+
+- `Paragraph.MaxLines = 1` (JSON `"maxLines"`) cuts text to that many lines and ends it with `…`. `Table.Caption` takes it too. The removed text is not in the PDF; `LayoutBox.Text` shows what was painted. A `Link` keeps its full text as the annotation description.
+- `BoxStyle.Clip = true` (JSON `"style": {"clip": true}`) paints children only inside the border, following `CornerRadius`. It gives progress bars in pills and round avatars. It only hides: clipped text is still extracted and read aloud, and cut-off content is not reported as overflow. Never use it to redact.
+- For a chart, draw grid, markers and connectors as one SVG without `<text>`, make it the `Primary` of a `LayerStack`, and put bars and labels on top with `Positioned`. See [`samples/gallery/TimelineGanttSample.cs`](https://github.com/awork-io/smartpdf/blob/main/samples/gallery/TimelineGanttSample.cs).
+
+```csharp
+using SmartPdf.Core.Model;
+
+var bar = new Box([new Box([]) { Style = new BoxStyle { Width = 72, Height = 14, Background = Color.Parse("#1D4ED8") } }])
+{
+    Style = new BoxStyle { Width = 120, Height = 14, CornerRadius = 7, Background = Color.Parse("#3B82F6"), Clip = true },
+};
+var label = new Paragraph("Integrate CRM and newsletter sign-up") { MaxLines = 1 };
+```
+
+### Server limits
+
+Rendering untrusted or data-driven documents: set `new RenderOptions { MaxPages = 200, CancellationToken = token }`. Over the limit gives `SPDF-LAY-010` and no PDF; a cancelled token throws `OperationCanceledException`. `Pdf.Render` and `doc.Render` keep the bundled fonts when you pass these options.
+
 ## 5. Images & Logos (JPEG, PNG, SVG)
 
 `new Image("logo") { Alt = "Company logo", Width = Length.Mm(40) }` paints the resource `logo`. It works in content, table cells, layers, headers, footers and section backgrounds. Set `Width` or `Height`; the aspect ratio is kept. **Prefer SVG for logos and icons**: it stays vector.

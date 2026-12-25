@@ -159,7 +159,8 @@ internal sealed class TableMeasurer(BlockMeasurer measurer, DiagnosticBag diagno
 
         // A narrow table does not squeeze its title.
         var captionWidth = Math.Max(tableWidth, Math.Min(natural + Slack, width));
-        return measurer.Wrapped("caption", StructureRole.Caption, spans, style, captionPath, captionWidth) with
+        var maxLines = measurer.LineLimit(caption, captionPath);
+        return measurer.Wrapped("caption", StructureRole.Caption, spans, style, captionPath, captionWidth, maxLines) with
         {
             Tag = new StructureTag(captionPath, captionPath, StructureRole.Caption) { Parent = tag },
         };

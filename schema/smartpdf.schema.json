@@ -243,6 +243,9 @@
         },
         "height": {
           "$ref": "#/$defs/Length"
+        },
+        "clip": {
+          "type": "boolean"
         }
       },
       "additionalProperties": false
@@ -273,6 +276,10 @@
             },
             "widows": {
               "type": "integer"
+            },
+            "maxLines": {
+              "type": "integer",
+              "minimum": 1
             },
             "style": {
               "$ref": "#/$defs/TextStyle"
@@ -1024,6 +1031,10 @@
         },
         "widows": {
           "type": "integer"
+        },
+        "maxLines": {
+          "type": "integer",
+          "minimum": 1
         },
         "style": {
           "$ref": "#/$defs/TextStyle"

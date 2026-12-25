@@ -18,3 +18,4 @@ Generated PDFs are written to `samples/gallery/output/` (pass `--out <dir>` to p
 | `04-interactive-acroform.pdf` | Accessible PDF/A-2b + PDF/UA-1 **AcroForm** (`TextField`, `CheckBox`, `Dropdown`) |
 | `05-merged-stamped-bundle.pdf` | `Pdf.Merge` + `Pdf.Stamp` (page numbers + diagonal `COPY` watermark) on existing PDFs |
 | `06-existing-pdf-facturx.pdf` | `Pdf.AttachFacturX` + `Pdf.ReadFacturX` + `Pdf.CheckPdfA3b` turning an existing PDF into a PDF/A-3b Factur-X invoice |
+| `07-project-timeline-gantt.pdf` | A4 landscape **project timeline**: Gantt chart (inline **SVG** grid and dependencies, clipped progress pills, one-line labels with `MaxLines`, task links) plus a repeating-header task schedule, PDF/A-2b + PDF/UA-1 |

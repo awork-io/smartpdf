@@ -4,7 +4,7 @@ namespace SmartPdf.Core.Layout;
 
 /// <summary>
 /// Breaks the text of several styled spans into lines that fit a width (UAX #14), splitting a word between
-/// grapheme clusters only if it is wider than a line.
+/// grapheme clusters only if it is wider than a line. Text beyond a line limit is replaced by an ellipsis.
 /// </summary>
 internal sealed class TextWrapper
 {
@@ -16,11 +16,13 @@ internal sealed class TextWrapper
     private readonly ITextShaper _shaper;
     private readonly int[] _starts;
     private readonly string _text;
+    private readonly CancellationToken _cancellation;
 
-    internal TextWrapper(IReadOnlyList<InlineSpan> spans, ITextShaper shaper)
+    internal TextWrapper(IReadOnlyList<InlineSpan> spans, ITextShaper shaper, CancellationToken cancellation = default)
     {
         _spans = spans;
         _shaper = shaper;
+        _cancellation = cancellation;
         _starts = new int[spans.Count];
         for (var i = 1; i < spans.Count; i++)
         {
@@ -34,8 +36,9 @@ internal sealed class TextWrapper
     /// <param name="width">The available width in points.</param>
     /// <param name="style">The style of the block, for alignment.</param>
     /// <param name="overflow">Whether a single cluster is wider than a line.</param>
+    /// <param name="maxLines">The most lines to return; the last one ends with an ellipsis if text is left over.</param>
     /// <returns>The lines from top to bottom.</returns>
-    internal List<LineFragment> Wrap(double width, ResolvedStyle style, out bool overflow)
+    internal List<LineFragment> Wrap(double width, ResolvedStyle style, out bool overflow, int? maxLines = null)
     {
         overflow = false;
         var lines = new List<LineFragment>();
@@ -45,6 +48,8 @@ internal sealed class TextWrapper
         var from = 0;
         while (from < _text.Length)
         {
+            _cancellation.ThrowIfCancellationRequested();
+            var tooWide = false;
             while (opportunities[next].Index <= from)
             {
                 next++;
@@ -70,7 +75,7 @@ internal sealed class TextWrapper
                 if (end == 0)
                 {
                     end = clusters.Append(limit).Where(b => b > from).Min();
-                    overflow = true;
+                    tooWide = true;
                 }
 
                 // Nothing but white space is left of the word: it belongs to this line.
@@ -82,12 +87,22 @@ internal sealed class TextWrapper
                 mandatory = end == limit && opportunities[next].IsMandatory;
             }
 
-            lines.Add(Line(from, end, mandatory, width, style));
-            from = end;
-            while (!mandatory && from < _text.Length && IsHangingSpace(_text[from]))
+            var following = end;
+            while (!mandatory && following < _text.Length && IsHangingSpace(_text[following]))
             {
-                from++;
+                following++;
             }
+
+            if (lines.Count + 1 == maxLines && following < _text.Length)
+            {
+                lines.Add(Truncated(from, end, clusters, width, style, out tooWide));
+                overflow |= tooWide;
+                break;
+            }
+
+            overflow |= tooWide;
+            lines.Add(Line(from, end, mandatory, width, style));
+            from = following;
         }
 
         return lines;
@@ -100,6 +115,7 @@ internal sealed class TextWrapper
         var (from, lineStart, pieces) = (0, 0, 0.0);
         foreach (var opportunity in LineBreaker.Opportunities(_text))
         {
+            _cancellation.ThrowIfCancellationRequested();
             var visible = VisibleEnd(from, opportunity.Index);
             var piece = Measure(from, visible, !opportunity.IsMandatory);
             minimum = Math.Max(minimum, piece);
@@ -121,6 +137,54 @@ internal sealed class TextWrapper
 
         return (minimum, maximum);
     }
+
+    // The last allowed line: as many of its clusters as fit with an ellipsis behind them.
+    private LineFragment Truncated(int from, int end, List<int> clusters, double width, ResolvedStyle style, out bool tooWide)
+    {
+        foreach (var cut in clusters.Where(b => b > from && b < end).Append(end).Prepend(from).OrderDescending())
+        {
+            var kept = cut;
+            while (kept > from && (char.IsWhiteSpace(_text[kept - 1]) || _text[kept - 1] is SoftHyphen or ZeroWidthSpace))
+            {
+                kept--;
+            }
+
+            var line = Ellipsized(from, kept);
+            tooWide = line.Measure(0, line._text.Length, lineEnd: false) > width + MeasuredBlock.Tolerance;
+            if (!tooWide || kept == from)
+            {
+                return line.Line(0, line._text.Length, mandatory: true, width, style);
+            }
+        }
+
+        throw new InvalidOperationException("A line always has a cut at its start.");
+    }
+
+    // The text of a range with an ellipsis in the style of its last span.
+    private TextWrapper Ellipsized(int from, int to)
+    {
+        var spans = new List<InlineSpan>();
+        for (var i = 0; i < _spans.Count; i++)
+        {
+            var start = Math.Max(from, _starts[i]);
+            var end = Math.Min(to, _starts[i] + _spans[i].Text.Length);
+            if (start < end)
+            {
+                spans.Add(_spans[i] with { Text = _text[start..end] });
+            }
+        }
+
+        if (spans.Count == 0)
+        {
+            spans.Add(SpanAt(from) with { Text = string.Empty });
+        }
+
+        var last = spans[^1];
+        spans[^1] = last with { Text = last.Text + (last.Font.GetGlyphId('\u2026') == 0 ? "..." : "\u2026") };
+        return new TextWrapper(spans, _shaper, _cancellation);
+    }
+
+    private InlineSpan SpanAt(int index) => _spans[Math.Max(0, Array.FindLastIndex(_starts, s => s <= index))];
 
     private static bool IsHangingSpace(char c) =>
         c is ' ' or '\u1680' or (>= '\u2000' and <= '\u2006') or (>= '\u2008' and <= '\u200A') or '\u205F' or '\u3000';
@@ -267,7 +331,7 @@ internal sealed class TextWrapper
         // An empty line takes its height from the span it is in.
         InlineSpan[] styles = pieces.Count > 0
             ? [.. pieces.Select(static p => p.Span)]
-            : [_spans[Math.Max(0, Array.FindLastIndex(_starts, s => s <= from))]];
+            : [SpanAt(from)];
         var extents = styles.Select(Extent).ToArray();
         var above = extents.Max(static e => e.Above);
         var height = above + extents.Max(static e => e.Below);

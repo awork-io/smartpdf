@@ -210,6 +210,24 @@ internal sealed class ContentStreamBuilder
         _buffer.Write("W\nn\n"u8);
     }
 
+    /// <summary>
+    /// Limits painting to a rectangle with rounded corners, until the graphics state saved before is restored.
+    /// </summary>
+    internal void ClipRoundedRectangle(double x, double y, double width, double height, double radius)
+    {
+        ThrowIfNegativeSize(width, height);
+        ArgumentOutOfRangeException.ThrowIfNegative(radius);
+        radius = Math.Min(radius, Math.Min(width, height) / 2);
+        if (radius == 0)
+        {
+            ClipRectangle(x, y, width, height);
+            return;
+        }
+
+        RoundedRectanglePath(x, y, width, height, radius);
+        _buffer.Write("W\nn\n"u8);
+    }
+
     /// <summary>Paints a rectangle.</summary>
     internal void DrawRectangle(double x, double y, double width, double height, PathPaint paint)
     {
@@ -237,12 +255,18 @@ internal sealed class ContentStreamBuilder
             return;
         }
 
+        RecordPaint();
+        RoundedRectanglePath(x, y, width, height, radius);
+        Paint(paint);
+    }
+
+    // Counter-clockwise from the start of the bottom edge.
+    private void RoundedRectanglePath(double x, double y, double width, double height, double radius)
+    {
         // How far the control points are from the corner of the surrounding rectangle.
         var inset = radius * (1 - Kappa);
         var (right, top) = (x + width, y + height);
 
-        // Counter-clockwise from the start of the bottom edge.
-        RecordPaint();
         MoveTo(x + radius, y);
         LineTo(right - radius, y);
         CurveTo(right - inset, y, right, y + inset, right, y + radius);
@@ -253,7 +277,6 @@ internal sealed class ContentStreamBuilder
         LineTo(x, y + radius);
         CurveTo(x, y + inset, x + inset, y, x + radius, y);
         _buffer.Write("h\n"u8);
-        Paint(paint);
     }
 
     /// <summary>Strokes a straight line, such as a divider rule, in the current line style.</summary>

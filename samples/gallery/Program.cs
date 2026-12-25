@@ -46,7 +46,8 @@ internal static class Program
         }
 
         SaveBytes("06-existing-pdf-facturx.pdf", attached.Pdf, attached.Diagnostics.Count, outputDir);
-        Console.WriteLine($"All 6 showcase PDFs written to {outputDir}");
+        Save("07-project-timeline-gantt.pdf", TimelineGanttSample.Create().Render(), outputDir);
+        Console.WriteLine($"All 7 showcase PDFs written to {outputDir}");
         return 0;
     }
 

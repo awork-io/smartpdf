@@ -81,6 +81,8 @@ internal sealed class BlockMeasurer(PdfDocument document, RenderOptions options,
 
     internal MeasuredBlock? Block(BlockNode? node, string path, double width, double maxHeight, int depth)
     {
+        options.CancellationToken.ThrowIfCancellationRequested();
+
         if (node is null || depth > MaximumDepth)
         {
             diagnostics.Error(
@@ -174,7 +176,8 @@ internal sealed class BlockMeasurer(PdfDocument document, RenderOptions options,
 
     private MeasuredText Paragraph(Paragraph paragraph, string path, double width)
     {
-        var text = Text("paragraph", StructureRole.P, paragraph.Inlines, ParagraphStyle(paragraph, path), path, width);
+        var text = Text(
+            "paragraph", StructureRole.P, paragraph.Inlines, ParagraphStyle(paragraph, path), path, width, LineLimit(paragraph, path));
         return text with
         {
             Orphans = LineCount(paragraph.Orphans, path + "/orphans"),
@@ -211,7 +214,19 @@ internal sealed class BlockMeasurer(PdfDocument document, RenderOptions options,
     internal ResolvedStyle ParagraphStyle(Paragraph paragraph, string path) =>
         StyleResolver.Paragraph(document.Theme, paragraph, path, Layers, diagnostics);
 
-    internal TextWrapper Wrapper(IReadOnlyList<InlineSpan> spans) => new(spans, options.TextShaper);
+    internal TextWrapper Wrapper(IReadOnlyList<InlineSpan> spans) => new(spans, options.TextShaper, options.CancellationToken);
+
+    /// <summary>The line limit of a paragraph; an unusable one is reported and ignored.</summary>
+    internal int? LineLimit(Paragraph paragraph, string path)
+    {
+        if (paragraph.MaxLines is null or >= 1)
+        {
+            return paragraph.MaxLines;
+        }
+
+        diagnostics.Error("SPDF-LAY-011", path + "/maxLines", "The value cannot be used.", "Use a number of lines from 1.", "LAY-005/R1");
+        return null;
+    }
 
     internal List<InlineSpan> Spans(NodeList<InlineNode>? inlines, string path, ResolvedStyle style)
     {
@@ -332,9 +347,10 @@ internal sealed class BlockMeasurer(PdfDocument document, RenderOptions options,
         NodeList<InlineNode>? inlines,
         ResolvedStyle style,
         string path,
-        double width)
+        double width,
+        int? maxLines = null)
     {
-        return Wrapped(kind, role, Spans(inlines, path + "/inlines", style), style, path, width);
+        return Wrapped(kind, role, Spans(inlines, path + "/inlines", style), style, path, width, maxLines);
     }
 
     internal MeasuredText Wrapped(
@@ -343,10 +359,11 @@ internal sealed class BlockMeasurer(PdfDocument document, RenderOptions options,
         List<InlineSpan> spans,
         ResolvedStyle style,
         string path,
-        double width)
+        double width,
+        int? maxLines = null)
     {
         var overflow = false;
-        var lines = spans.Count == 0 ? [] : Wrapper(spans).Wrap(width, style, out overflow);
+        var lines = spans.Count == 0 ? [] : Wrapper(spans).Wrap(width, style, out overflow, maxLines);
         return new MeasuredText
         {
             Path = path,
@@ -550,7 +567,10 @@ internal sealed class BlockMeasurer(PdfDocument document, RenderOptions options,
                 style?.Background,
                 style?.Border?.Color ?? default,
                 border,
-                style?.CornerRadius is { } radius ? Size(radius, stylePath + "/cornerRadius") : 0),
+                style?.CornerRadius is { } radius ? Size(radius, stylePath + "/cornerRadius") : 0)
+            {
+                Clip = style?.Clip ?? false,
+            },
             Children = children,
             BreakAfter = breakAfter,
         };

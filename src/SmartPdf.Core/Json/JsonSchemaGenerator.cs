@@ -214,6 +214,11 @@ internal sealed class JsonSchemaGenerator(JsonSerializerOptions options)
                 propertySchema["maximum"] = 6;
             }
 
+            if (info.Type == typeof(Paragraph) && property.Name == "maxLines")
+            {
+                propertySchema["minimum"] = 1;
+            }
+
             properties[property.Name] = propertySchema;
             if (property.Name != content
                 && (property.IsRequired || property.AssociatedParameter is { IsMemberInitializer: false, HasDefaultValue: false }))
