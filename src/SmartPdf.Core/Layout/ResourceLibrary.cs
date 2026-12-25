@@ -1,3 +1,4 @@
+using SmartPdf.Core.Diagnostics;
 using SmartPdf.Core.Fonts;
 using SmartPdf.Core.Imaging;
 using SmartPdf.Core.Model;
@@ -5,10 +6,10 @@ using SmartPdf.Core.Model;
 namespace SmartPdf.Core.Layout;
 
 /// <summary>Loads the named fonts, images and attached files of a document.</summary>
-internal sealed class ResourceLibrary(PdfDocument document, IResourceResolver resolver)
+internal sealed class ResourceLibrary(PdfDocument document, IResourceResolver resolver, IVectorGraphicDecoder? vectorDecoder = null)
 {
     private readonly Dictionary<string, (TrueTypeFont? Font, string Error)> _fonts = new(StringComparer.Ordinal);
-    private readonly Dictionary<string, (RasterImage? Image, string Error)> _images = new(StringComparer.Ordinal);
+    private readonly Dictionary<string, (LoadedImage? Image, string Error, NodeList<Diagnostic> Problems)> _images = new(StringComparer.Ordinal);
 
     internal TrueTypeFont? Font(string name, out string error)
     {
@@ -24,17 +25,17 @@ internal sealed class ResourceLibrary(PdfDocument document, IResourceResolver re
         return entry.Font;
     }
 
-    internal RasterImage? Image(string name, out string error)
+    /// <summary>Returns an image, and what its vector decoder found in it, with paths inside the graphic.</summary>
+    internal LoadedImage? Image(string name, out string error, out NodeList<Diagnostic> problems)
     {
         if (!_images.TryGetValue(name, out var entry))
         {
-            entry = Load(name, out var data, out var problem) && TryParseImage(data, out var image, out problem)
-                ? (image, string.Empty)
-                : (null, $"The image '{name}' cannot be used: {problem}");
+            entry = LoadImage(name);
             _images.Add(name, entry);
         }
 
         error = entry.Error;
+        problems = entry.Problems;
         return entry.Image;
     }
 
@@ -49,6 +50,30 @@ internal sealed class ResourceLibrary(PdfDocument document, IResourceResolver re
 
         error = $"The file '{name}' cannot be used: {problem}";
         return null;
+    }
+
+    private (LoadedImage? Image, string Error, NodeList<Diagnostic> Problems) LoadImage(string name)
+    {
+        NodeList<Diagnostic> problems = [];
+        if (Load(name, out var data, out var problem))
+        {
+            if (TryParseImage(data, out var raster, out problem))
+            {
+                return (new LoadedImage(raster!), string.Empty, problems);
+            }
+
+            if (vectorDecoder is not null && vectorDecoder.TryDecode(data.Span, out var graphic, out problems))
+            {
+                if (double.IsFinite(graphic.Width) && double.IsFinite(graphic.Height) && graphic.Width > 0 && graphic.Height > 0)
+                {
+                    return (new LoadedImage(graphic), string.Empty, problems);
+                }
+
+                problem = "The graphic has no size.";
+            }
+        }
+
+        return (null, $"The image '{name}' cannot be used: {problem}", problems);
     }
 
     private static bool TryParseImage(ReadOnlyMemory<byte> data, out RasterImage? image, out string? error)

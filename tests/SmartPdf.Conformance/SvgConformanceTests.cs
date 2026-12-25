@@ -5,7 +5,6 @@ using SmartPdf.Core.Cos;
 using SmartPdf.Core.Document;
 using SmartPdf.Svg;
 using SmartPdf.Tests;
-using SmartPdf.Tests.Imaging;
 using Xunit;
 
 namespace SmartPdf.Conformance;
@@ -69,7 +68,7 @@ public sealed class SvgConformanceTests
     [Spec("SVG-001/R6")]
     public void FigureWithGradients_PassesBothProfilesAndQpdf()
     {
-        var pdf = TaggedFigure(Parse(Gradients));
+        var pdf = TaggedFigure(Gradients);
 
         Assert.Empty(VeraPdf.Failures(pdf, "2b"));
         Assert.Empty(VeraPdf.Failures(pdf, "ua1"));
@@ -134,7 +133,7 @@ public sealed class SvgConformanceTests
     [Spec("SVG-001/R6")]
     public void Focus_MovesTheBrightSpotAndTheStrokeStaysOnTop()
     {
-        var rendered = MuPdf.Render(TaggedFigure(Parse(Gradients)));
+        var rendered = MuPdf.Render(TaggedFigure(Gradients));
 
         var atFocus = rendered.At(166, Size - 1 - 180);
         var opposite = rendered.At(184, Size - 1 - 180);
@@ -157,7 +156,7 @@ public sealed class SvgConformanceTests
     [Spec("SVG-001/R3")]
     public void FigureWithAnSvgForm_PassesBothProfilesAndQpdf()
     {
-        var pdf = TaggedFigure(Parse(Logo));
+        var pdf = TaggedFigure(Logo);
 
         Assert.Empty(VeraPdf.Failures(pdf, "2b"));
         Assert.Empty(VeraPdf.Failures(pdf, "ua1"));
@@ -173,7 +172,7 @@ public sealed class SvgConformanceTests
     [Spec("SVG-001/R3")]
     public void TaggedFigure_PaintsTheArtwork()
     {
-        var rendered = MuPdf.Render(TaggedFigure(Parse(Logo)));
+        var rendered = MuPdf.Render(TaggedFigure(Logo));
 
         Assert.Empty(Mismatches(rendered, [("card", 55, 45, (30, 64, 175)), ("red circle", 170, 45, (220, 38, 38))]));
     }
@@ -273,40 +272,18 @@ public sealed class SvgConformanceTests
         return writer.Finish(new CosDictionary { ["Root"] = catalog });
     }
 
-    // A PDF/A-2b and PDF/UA-1 page whose /Figure shows the artwork. The document builder cannot place a form yet, so
-    // it draws a placeholder image, and an incremental update replaces that object with a form that paints the SVG.
-    private static CosRevision TaggedFigure(SvgGraphic graphic)
+    // A PDF/A-2b and PDF/UA-1 page whose /Figure shows the artwork.
+    private static CosRevision TaggedFigure(string svg)
     {
+        Assert.True(SvgVectorDecoder.Instance.TryDecode(Encoding.UTF8.GetBytes(svg), out var graphic, out var diagnostics));
+        Assert.Empty(diagnostics);
         var document = new DocumentBuilder { Title = "Logo", Language = "en" };
         var page = document.AddPage(Size, Size);
         page.BeginElement(document.Structure.Add(StructureRole.Figure, "Company logo"));
-        page.DrawImage(TestImages.Png(TestPng.Encode(1, 1, TestPng.Gray, 8, static (_, _) => [0])), 0, 0, Size, Size);
+        page.DrawForm(document.AddForm(graphic), 0, 0, Size, Size);
         page.End();
         var result = ConformanceRenderer.Render(document, Both);
         Assert.Empty(result.Diagnostics);
-
-        // Without fonts the objects are catalog, page tree, page and then the image.
-        var placeholder = new CosIndirectReference(4);
-        Assert.Contains("\n4 0 obj\n<< /Type /XObject /Subtype /Image", Encoding.Latin1.GetString(result.Pdf!.Bytes.Span), StringComparison.Ordinal);
-
-        var writer = CosWriter.CreateIncrementalUpdate(result.Pdf!);
-        var svg = SvgPdfWriter.Write(writer, graphic);
-
-        // An image covers the unit square, so the replacement does too.
-        var wrapper = new CosStream("/Svg Do\n"u8.ToArray());
-        wrapper.Dictionary["Type"] = new CosName("XObject");
-        wrapper.Dictionary["Subtype"] = new CosName("Form");
-        wrapper.Dictionary["BBox"] = new CosArray
-        {
-            new CosInteger(0), new CosInteger(0), new CosReal(graphic.WidthInPoints), new CosReal(graphic.HeightInPoints),
-        };
-        wrapper.Dictionary["Matrix"] = new CosArray
-        {
-            new CosReal(1 / graphic.WidthInPoints), new CosInteger(0), new CosInteger(0), new CosReal(1 / graphic.HeightInPoints),
-            new CosInteger(0), new CosInteger(0),
-        };
-        wrapper.Dictionary["Resources"] = new CosDictionary { ["XObject"] = new CosDictionary { ["Svg"] = svg } };
-        writer.WriteObject(placeholder, wrapper);
-        return writer.Finish();
+        return result.Pdf!;
     }
 }

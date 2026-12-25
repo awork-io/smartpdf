@@ -1,11 +1,13 @@
 using SmartPdf.Core.Layout;
 using SmartPdf.Core.Model;
 using SmartPdf.Fonts;
+using SmartPdf.Svg;
 
 namespace SmartPdf;
 
 /// <summary>
-/// Turns documents into PDFs with no setup: text that names no font family is painted in Noto Sans.
+/// Turns documents into PDFs with no setup: text that names no font family is painted in Noto Sans, and images may be
+/// JPEG, PNG or SVG.
 /// </summary>
 public static class Pdf
 {
@@ -16,7 +18,7 @@ public static class Pdf
     /// </param>
     /// <returns>The PDF, the diagnostics and the layout.</returns>
     public static RenderResult Render(PdfDocument document, RenderOptions? options = null) =>
-        SmartPdfRenderer.Render(document, WithDefaultFonts(options));
+        SmartPdfRenderer.Render(document, WithDefaults(options));
 
     /// <summary>Reads a JSON document and renders it. Invalid JSON is reported as a diagnostic.</summary>
     /// <param name="json">The JSON form of a document.</param>
@@ -25,23 +27,22 @@ public static class Pdf
     /// </param>
     /// <returns>The PDF, the diagnostics and the layout.</returns>
     public static RenderResult RenderJson(string json, RenderOptions? options = null) =>
-        SmartPdfRenderer.RenderJson(json, WithDefaultFonts(options));
+        SmartPdfRenderer.RenderJson(json, WithDefaults(options));
 
     // A host font comes without Noto Bold, so that two type families are never mixed by accident.
-    private static RenderOptions WithDefaultFonts(RenderOptions? options)
+    private static RenderOptions WithDefaults(RenderOptions? options)
     {
-        if (options is null)
+        var result = options ?? DefaultFonts.CreateRenderOptions();
+        if (result.DefaultFont is null)
         {
-            return DefaultFonts.CreateRenderOptions();
-        }
-
-        return options.DefaultFont is null
-            ? options with
+            result = result with
             {
                 DefaultFont = DefaultFonts.Regular,
-                DefaultBoldFont = options.DefaultBoldFont ?? DefaultFonts.Bold,
-                DefaultItalicFont = options.DefaultItalicFont ?? DefaultFonts.Italic,
-            }
-            : options;
+                DefaultBoldFont = result.DefaultBoldFont ?? DefaultFonts.Bold,
+                DefaultItalicFont = result.DefaultItalicFont ?? DefaultFonts.Italic,
+            };
+        }
+
+        return result.VectorDecoder is null ? result.WithSvg() : result;
     }
 }

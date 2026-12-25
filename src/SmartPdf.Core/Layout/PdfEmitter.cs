@@ -319,7 +319,7 @@ internal sealed class PdfEmitter
             page.BeginElement(Element(new StructureTag(image.NodePath, image.NodePath, StructureRole.Figure), parent, image.AlternateText));
         }
 
-        page.DrawImage(image.Image, bounds.X, page.Height - bounds.Y - bounds.Height, bounds.Width, bounds.Height);
+        image.Image.Draw(Document, page, bounds.X, page.Height - bounds.Y - bounds.Height, bounds.Width, bounds.Height);
         page.End();
     }
 

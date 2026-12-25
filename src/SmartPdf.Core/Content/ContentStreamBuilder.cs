@@ -349,6 +349,23 @@ internal sealed class ContentStreamBuilder
         _buffer.Write("Do\nQ\n"u8);
     }
 
+    /// <summary>
+    /// Draws a form XObject, scaled from its own coordinates, with its origin at (<paramref name="x"/>,
+    /// <paramref name="y"/>).
+    /// </summary>
+    internal void DrawForm(CosName resourceName, double x, double y, double scaleX, double scaleY)
+    {
+        ThrowIfNegativeSize(scaleX, scaleY);
+        RecordPaint();
+        _buffer.Write("q\n"u8);
+
+        // The scale of a large drawing is small, so it needs more digits than a coordinate.
+        Operands(new CosReal(Math.Round(scaleX, 8)), Number(0), Number(0), new CosReal(Math.Round(scaleY, 8)), Number(x), Number(y));
+        _buffer.Write("cm\n"u8);
+        Operands(resourceName);
+        _buffer.Write("Do\nQ\n"u8);
+    }
+
     /// <summary>Shows a run with its baseline origin at (<paramref name="x"/>, <paramref name="y"/>).</summary>
     internal void ShowGlyphRun(GlyphRun run, EmbeddedFont font, CosName resourceName, double fontSize, double x, double y)
     {

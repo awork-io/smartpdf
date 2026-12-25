@@ -21,7 +21,7 @@
 | [DOC-003](document/DOC-003-acroforms-and-facturx.md) | M5 | verified | `DOC-003/R1` – `DOC-003/R5` |
 | [SIG-001](signatures/SIG-001-pades-digital-signatures.md) | M6 | verified | `SIG-001/R1` – `SIG-001/R4` |
 | [TXT-003](text/TXT-003-bidi-hebrew-arabic.md) | M6 | verified | `TXT-003/R1` – `TXT-003/R4` |
-| [SVG-001](imaging/SVG-001-svg-vector-import.md) | M6 | verified | `SVG-001/R1` – `SVG-001/R6` |
+| [SVG-001](imaging/SVG-001-svg-vector-import.md) | M6 | verified | `SVG-001/R1` – `SVG-001/R7` |
 | [EINV-001](einvoice/EINV-001-zugferd-facturx-xrechnung.md) | M7 | verified | `EINV-001/R1` – `EINV-001/R5` |
 | [LAY-003](layout/LAY-003-full-tables-and-complex-layout.md) | M8 | verified | `LAY-003/R1` – `LAY-003/R5` |
 | [LAY-004](layout/LAY-004-layers-and-positioning.md) | M9 | verified | `LAY-004/R1` – `LAY-004/R4` |

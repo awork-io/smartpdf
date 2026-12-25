@@ -40,7 +40,7 @@
 | `SPDF-FNT-003` | Error | No font for a text; the text is left out. |
 | `SPDF-FNT-004` | Error | A font resource is missing or is not a TrueType font. |
 | `SPDF-FNT-005` | Warning | A glyph is missing and no profile is requested (profiles report `SPDF-FNT-001`). |
-| `SPDF-IMG-003` | Error | An image resource is missing or is not a JPEG or PNG. |
+| `SPDF-IMG-003` | Error | An image resource is missing or is not a JPEG, PNG or, with a vector decoder, SVG. |
 
 ## Non-Goals
 

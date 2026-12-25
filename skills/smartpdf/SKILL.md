@@ -13,10 +13,10 @@ SmartPdf is a **100% pure managed .NET** PDF creation library (zero native binar
 
 | Package | When to use |
 |---|---|
-| `SmartPdf` | **Default choice.** Includes `SmartPdf.Core` + bundled OFL Noto Sans Regular, Bold & Italic (`doc.Save("out.pdf")`, `doc.Render()`, `Pdf.RenderJson(json)`). |
+| `SmartPdf` | **Default choice.** Includes `SmartPdf.Core` + bundled OFL Noto Sans Regular, Bold & Italic + SVG images (`doc.Save("out.pdf")`, `doc.Render()`, `Pdf.RenderJson(json)`). |
 | `SmartPdf.Core` | Engine only (zero font data, pure BCL). Bring your own TTF/OTF fonts via `Resources` or `RenderOptions.DefaultFont`. |
 | `SmartPdf.EInvoice` | Generate **ZUGFeRD 2.3 / Factur-X 1.0 (EN 16931)** and **XRechnung 3.0** CII XML and attach to a PDF in one line (`doc.WithEInvoice(invoice)`). |
-| `SmartPdf.Svg` | Parse SVG XML into a vector PDF Form XObject (`SvgDocument.Parse` → `SvgPdfWriter.Write`). |
+| `SmartPdf.Svg` | Part of `SmartPdf`. With `SmartPdf.Core`, allow SVG images with `options.WithSvg()`. Also inspects SVGs (`SvgDocument.Parse`). |
 | `SmartPdf.Signatures` | Sign rendered PDFs with **PAdES B-B** detached CMS signatures (`PdfSigner.Sign(result.Revision!, cert, options)`). |
 
 ## 2. Quick Start (C#)
@@ -124,7 +124,23 @@ var section = new Section
 
 JSON: `"background"` / `"foreground"` on a section; `{"type":"positioned","anchor":"Center","rotation":-35,"child":{...}}`; `{"type":"stack","primary":{...},"foreground":[...]}`.
 
-## 5. Self-Correction Loop (Diagnostics & Layout Telemetry)
+## 5. Images & Logos (JPEG, PNG, SVG)
+
+`new Image("logo") { Alt = "Company logo", Width = Length.Mm(40) }` paints the resource `logo`. It works in content, table cells, layers, headers, footers and section backgrounds. Set `Width` or `Height`; the aspect ratio is kept. **Prefer SVG for logos and icons**: it stays vector.
+
+```json
+{
+  "title": "Letterhead",
+  "language": "en-US",
+  "resources": { "logo": { "type": "inline", "data": "PHN2ZyB4bWxucz0iaHR0cDovL3d3dy53My5vcmcvMjAwMC9zdmciIHZpZXdCb3g9IjAgMCA0MCAyMCI+PHJlY3Qgd2lkdGg9IjQwIiBoZWlnaHQ9IjIwIiBmaWxsPSIjMWU0MGFmIi8+PC9zdmc+" } },
+  "sections": [{ "content": [{ "type": "image", "resourceName": "logo", "alt": "Company logo", "width": "40mm" }] }]
+}
+```
+
+- `data` is base64. In C#: `ResourceSource.Inline(bytes)`; `ResourceSource.External(location)` needs a `ResourceResolver`.
+- SVG `<text>`, `<image>`, filters, masks, clip paths, patterns and CSS `<style>` are **not supported**. They are dropped with an `SPDF-SVG-*` warning at the image's path. Convert text to paths and use presentation attributes.
+
+## 6. Self-Correction Loop (Diagnostics & Layout Telemetry)
 
 Never guess why a PDF failed or overflowed. Always inspect `result.Diagnostics` and `result.Layout`:
 
@@ -135,7 +151,7 @@ Never guess why a PDF failed or overflowed. Always inspect `result.Diagnostics` 
    - Inspect `result.Layout.Pages` → `Boxes` (`NodePath`, `Bounds`, `BreakReason`, `Overflow`, `ResolvedFont`).
    - Catch overflowing boxes or unexpected page splits programmatically without OCR/screenshots.
 
-## 6. Rules for Beautiful, Compliant PDFs
+## 7. Rules for Beautiful, Compliant PDFs
 
 - **Accessibility (PDF/UA-1 / PDF/UA-2):** Always set `Title`, valid BCP-47 `Language` (e.g. `"en-US"`, `"de-DE"`), `Image.Alt` (or `AltText.Decorative` for decorative graphics), and `Label` on form fields (`TextField`, `CheckBox`, `Dropdown`). Under PDF/UA-1, do not skip heading levels (`H1` → `H2`, never `H1` → `H3`).
 - **Pagination:** Use `BreakBefore = true`, `KeepTogether = true`, `KeepWithNext = true` on any block, `new PageBreak()` between blocks, or separate `Section`s to change page size/orientation/headers/footers. Set `HeaderRows = 1` on multi-page tables so headers repeat automatically.
@@ -146,4 +162,4 @@ Never guess why a PDF failed or overflowed. Always inspect `result.Diagnostics` 
   - Modern PDF 2.0: `[ConformanceProfile.PdfA4, ConformanceProfile.PdfUA2]`
   - **Never** combine `PdfA*` with `RenderOptions.Encryption` (forbidden by PDF/A).
 
-See [references/recipes.md](references/recipes.md) for E-Invoicing (`SmartPdf.EInvoice`), AES-256 encryption, AcroForms, PAdES signing, and SVG embedding snippets.
+See [references/recipes.md](references/recipes.md) for E-Invoicing (`SmartPdf.EInvoice`), AES-256 encryption, AcroForms, PAdES signing, and SVG logo snippets.

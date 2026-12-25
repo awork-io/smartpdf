@@ -15,6 +15,8 @@ internal sealed class DocumentBuilder
     private readonly List<EmbeddedFont> _fonts = [];
     private readonly Dictionary<RasterImage, int> _imageIndices = [];
     private readonly List<RasterImage> _images = [];
+    private readonly Dictionary<IVectorGraphic, int> _formIndices = new(ReferenceEqualityComparer.Instance);
+    private readonly List<IVectorGraphic> _forms = [];
 
     internal DocumentBuilder() => Structure = new StructureElement(this, StructureRole.Document, alternateText: null);
 
@@ -81,6 +83,25 @@ internal sealed class DocumentBuilder
         return (index, ImageName(index));
     }
 
+    /// <summary>
+    /// Returns the document-wide index of a vector graphic, adding it on first use. It is written once, as a form
+    /// XObject.
+    /// </summary>
+    internal int AddForm(IVectorGraphic graphic)
+    {
+        if (!_formIndices.TryGetValue(graphic, out var index))
+        {
+            index = _forms.Count;
+            _formIndices.Add(graphic, index);
+            _forms.Add(graphic);
+        }
+
+        return index;
+    }
+
+    /// <summary>Returns the graphic and name of a form that <see cref="AddForm"/> added.</summary>
+    internal (CosName ResourceName, IVectorGraphic Graphic) Form(int index) => (FormName(index), _forms[index]);
+
     internal CosRevision Write(DocumentSettings settings)
     {
         var transform = Encryption is null ? null : new CosEncryptionTransform(Encryption);
@@ -90,6 +111,7 @@ internal sealed class DocumentBuilder
         CosIndirectReference[] pages = [.. _pages.Select(_ => writer.Reserve())];
         CosIndirectReference[] fonts = [.. _fonts.Select(_ => writer.Reserve())];
         CosIndirectReference[] images = [.. _images.Select(_ => writer.Reserve())];
+        CosIndirectReference[] forms = [.. _forms.Select(_ => writer.Reserve())];
         var tagged = settings.PdfUA || Structure.Kids.Count > 0;
         CosIndirectReference[][] annotations = [.. _pages.Select(p => p.Annotations.Select(_ => writer.Reserve()).ToArray())];
 
@@ -102,7 +124,7 @@ internal sealed class DocumentBuilder
         var internalLinks = new List<(LinkAnnotation Link, CosIndirectReference Reference, int? StructParent)>();
         for (var i = 0; i < _pages.Count; i++)
         {
-            WritePage(writer, _pages[i], pages[i], pageTree, fonts, images, annotations[i], tagged);
+            WritePage(writer, _pages[i], pages[i], pageTree, fonts, images, forms, annotations[i], tagged);
             for (var a = 0; a < _pages[i].Annotations.Count; a++)
             {
                 int? structParent = tagged ? annotationKey++ : null;
@@ -130,6 +152,11 @@ internal sealed class DocumentBuilder
         for (var i = 0; i < _images.Count; i++)
         {
             ImageXObject.Write(writer, images[i], _images[i]);
+        }
+
+        for (var i = 0; i < _forms.Count; i++)
+        {
+            _forms[i].WriteFormXObject(writer, forms[i]);
         }
 
         // Uncompressed, so that tools can find the metadata without a PDF parser.
@@ -206,6 +233,8 @@ internal sealed class DocumentBuilder
 
     private static CosName ImageName(int index) => new($"Im{index + 1}");
 
+    private static CosName FormName(int index) => new($"Fm{index + 1}");
+
     private static void WritePage(
         CosWriter writer,
         DocumentPage page,
@@ -213,6 +242,7 @@ internal sealed class DocumentBuilder
         CosIndirectReference pageTree,
         CosIndirectReference[] fonts,
         CosIndirectReference[] images,
+        CosIndirectReference[] forms,
         CosIndirectReference[] annotations,
         bool tagged)
     {
@@ -228,12 +258,17 @@ internal sealed class DocumentBuilder
             resources["Font"] = used;
         }
 
-        if (page.ImageIndices.Count > 0)
+        if (page.ImageIndices.Count > 0 || page.FormIndices.Count > 0)
         {
             var used = new CosDictionary();
             foreach (var index in page.ImageIndices)
             {
                 used[ImageName(index)] = images[index];
+            }
+
+            foreach (var index in page.FormIndices)
+            {
+                used[FormName(index)] = forms[index];
             }
 
             resources["XObject"] = used;

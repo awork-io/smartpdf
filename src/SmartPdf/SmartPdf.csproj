@@ -1,9 +1,10 @@
 <Project Sdk="Microsoft.NET.Sdk">
   <PropertyGroup>
-    <Description>Create PDFs from C# or JSON with no setup: the SmartPdf engine with default fonts.</Description>
+    <Description>Create PDFs from C# or JSON with no setup: the SmartPdf engine with default fonts and SVG images.</Description>
   </PropertyGroup>
   <ItemGroup>
     <ProjectReference Include="..\SmartPdf.Core\SmartPdf.Core.csproj" />
     <ProjectReference Include="..\SmartPdf.Fonts.Default\SmartPdf.Fonts.Default.csproj" />
+    <ProjectReference Include="..\SmartPdf.Svg\SmartPdf.Svg.csproj" />
   </ItemGroup>
 </Project>

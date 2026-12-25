@@ -15,6 +15,7 @@ internal sealed class DocumentPage
     private readonly List<StructureElement> _elements = [];
     private readonly SortedSet<int> _fonts = [];
     private readonly SortedSet<int> _images = [];
+    private readonly SortedSet<int> _forms = [];
     private readonly List<PageAnnotation> _annotations = [];
 
     internal DocumentPage(DocumentBuilder document, int index, double width, double height)
@@ -43,6 +44,9 @@ internal sealed class DocumentPage
 
     /// <summary>Gets the indices of the document images drawn on this page.</summary>
     internal IReadOnlyCollection<int> ImageIndices => _images;
+
+    /// <summary>Gets the indices of the document form XObjects drawn on this page.</summary>
+    internal IReadOnlyCollection<int> FormIndices => _forms;
 
     /// <summary>Gets the links and form fields of this page, in the order of <c>/Annots</c>.</summary>
     internal IReadOnlyList<PageAnnotation> Annotations => _annotations;
@@ -84,6 +88,17 @@ internal sealed class DocumentPage
         var (index, name) = _document.Image(image);
         _images.Add(index);
         _content.DrawImage(image, name, x, y, width, height);
+    }
+
+    /// <summary>
+    /// Draws a vector graphic, added with <see cref="DocumentBuilder.AddForm"/>, into a box given by its lower left
+    /// corner and size.
+    /// </summary>
+    internal void DrawForm(int formIndex, double x, double y, double width, double height)
+    {
+        var (name, graphic) = _document.Form(formIndex);
+        _forms.Add(formIndex);
+        _content.DrawForm(name, x, y, width / graphic.Width, height / graphic.Height);
     }
 
     internal void FillRectangle(double x, double y, double width, double height) => _content.FillRectangle(x, y, width, height);

@@ -1,4 +1,5 @@
 using System.Globalization;
+using SmartPdf.Core.Diagnostics;
 using SmartPdf.Core.Document;
 using SmartPdf.Core.Fonts;
 using SmartPdf.Core.Model;
@@ -13,9 +14,6 @@ internal sealed class BlockMeasurer(PdfDocument document, RenderOptions options,
     internal const double Limit = 14_400;
 
     internal const int MaximumDepth = 64;
-
-    // CSS pixels: 96 per inch.
-    private const double PointsPerPixel = 0.75;
 
     private static readonly Color DividerColor = Color.Rgb(191, 191, 191);
 
@@ -285,7 +283,7 @@ internal sealed class BlockMeasurer(PdfDocument document, RenderOptions options,
             return width.Points;
         }
 
-        return resources.Image(node.ResourceName ?? string.Empty, out _) is { } image ? image.DisplayWidth * PointsPerPixel : 0;
+        return resources.Image(node.ResourceName ?? string.Empty, out _, out _)?.Width ?? 0;
     }
 
     // The text of a heading for its bookmark, on one line.
@@ -737,16 +735,33 @@ internal sealed class BlockMeasurer(PdfDocument document, RenderOptions options,
 
     private MeasuredImage? Image(Image node, string path, double width, double maxHeight)
     {
-        var image = resources.Image(node.ResourceName ?? string.Empty, out var error);
+        var name = node.ResourceName ?? string.Empty;
+        var image = resources.Image(name, out var error, out var problems);
+
+        // The decoder names places inside the graphic; the document path is that of the image.
+        foreach (var problem in problems)
+        {
+            var place = problem.Path.Length == 0 ? string.Empty : $" at {problem.Path}";
+            diagnostics.Add(problem with { Path = path + "/resourceName", Message = $"Image '{name}'{place}: {problem.Message}" });
+        }
+
         if (image is null)
         {
-            diagnostics.Error("SPDF-IMG-003", path + "/resourceName", error, "Add a JPEG or PNG with this name to Resources.");
+            if (!problems.Any(static p => p.Severity == DiagnosticSeverity.Error))
+            {
+                diagnostics.Error(
+                    "SPDF-IMG-003", path + "/resourceName", error,
+                    options.VectorDecoder is null
+                        ? "Add a JPEG or PNG with this name to Resources. SVG needs RenderOptions.VectorDecoder."
+                        : "Add a JPEG, PNG or SVG with this name to Resources.");
+            }
+
             return null;
         }
 
         var requestedWidth = node.Width is { } w ? Size(w, path + "/width") : (double?)null;
         var requestedHeight = node.Height is { } h ? Size(h, path + "/height") : (double?)null;
-        var (naturalWidth, naturalHeight) = (image.DisplayWidth * PointsPerPixel, image.DisplayHeight * PointsPerPixel);
+        var (naturalWidth, naturalHeight) = (image.Width, image.Height);
 
         // The largest scale that honours the requested sides, then shrunk until the image fits the page.
         var scale = (requestedWidth, requestedHeight) switch

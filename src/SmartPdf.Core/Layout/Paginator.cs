@@ -10,7 +10,7 @@ internal static class Paginator
 
     internal static DocumentFragment Layout(PdfDocument document, RenderOptions options, DiagnosticBag diagnostics)
     {
-        var resources = new ResourceLibrary(document, options.ResourceResolver);
+        var resources = new ResourceLibrary(document, options.ResourceResolver, options.VectorDecoder);
         var ids = DocumentIds.Collect(document, diagnostics);
         var pageCount = 1;
         IReadOnlyDictionary<string, int> pageNumbers = new Dictionary<string, int>();

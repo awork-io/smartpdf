@@ -63,11 +63,11 @@ doc.Save("hello.pdf"); // or: var result = doc.Render(); result.WriteTo(stream);
 
 | Package | License | Purpose | AOT / WASM |
 |---|---|---|---|
-| **`SmartPdf`** | Apache-2.0 | Zero-config entry point (`doc.Save`, `doc.Render`, `Pdf.RenderJson`) bundling Core + Default Fonts | AOT + WASM |
+| **`SmartPdf`** | Apache-2.0 | Zero-config entry point (`doc.Save`, `doc.Render`, `Pdf.RenderJson`) bundling Core + Default Fonts + SVG; `Image` takes JPEG, PNG and SVG | AOT + WASM |
 | **`SmartPdf.Core`** | Apache-2.0 | Pure BCL PDF engine: COS, TTF/CFF subsetting, OpenType/BiDi shaping, PNG/JPEG, layout, PDF/A, PDF/UA, AcroForms, AES-256 | AOT + WASM |
 | **`SmartPdf.Fonts.Default`** | Apache-2.0 + OFL-1.1 | Bundled Noto Sans Regular, Bold & Italic (`DefaultFonts`) | AOT + WASM |
 | **`SmartPdf.EInvoice`** | Apache-2.0 | ZUGFeRD 2.3 / Factur-X 1.0 (EN 16931) & XRechnung 3.0 UN/CEFACT CII XML + `doc.WithEInvoice(invoice)` | AOT + WASM |
-| **`SmartPdf.Svg`** | Apache-2.0 | Pure-C# SVG-to-vector PDF Form XObject importer (`SvgDocument.Parse` → `SvgPdfWriter.Write`) | AOT + WASM |
+| **`SmartPdf.Svg`** | Apache-2.0 | Pure-C# SVG-to-vector PDF Form XObject importer. Part of `SmartPdf`; with `SmartPdf.Core` use `RenderOptions.WithSvg()` | AOT + WASM |
 | **`SmartPdf.Signatures`** | Apache-2.0 | PAdES B-B detached CMS digital signatures via incremental updates (`PdfSigner.Sign`) | AOT *(non-WASM)* |
 
 ---
@@ -81,7 +81,7 @@ doc.Save("hello.pdf"); // or: var result = doc.Render(); result.WriteTo(stream);
 | **E-Invoicing** | `SmartPdf.EInvoice` generates **ZUGFeRD 2.3 / Factur-X 1.0** CII XML (`Minimum`, `BasicWL`, `Basic`, `EN16931`) and **XRechnung 3.0**, Mustang-validated. `SmartPdf.Core` writes the `/AF` embedded file, `fx:` XMP and PDF/A-3b for these and also for `Extended` XML that you supply yourself |
 | **Typography & Text** | Pure-C# TrueType (`glyf`) & CFF/OTF (`CIDFontType0`) parsing & subsetting, Type0/`Identity-H` + `ToUnicode` + `/ActualText`, OpenType `GDEF`/`GSUB`/`GPOS` (kerning, ligatures, mark attachment, contextual lookups), Unicode 18 UAX #14 line break, UAX #29 graphemes, UAX #9 BiDi (Hebrew & Arabic) |
 | **Layout & Rich Docs** | Immutable Fragment Tree, multi-pass pagination (`PageNumber`/`PageCount`, `KeepTogether`, `KeepWithNext`, `BreakBefore`, `PageBreak`), `Theme.Styles` + `FontWeight`, rounded cards/borders/opacity, multi-page `Table`s with repeating `HeaderRows` & `TH` scope, `List`s, clickable `Link`s, automatic `Outline` bookmarks |
-| **Forms, Images & Vector** | Accessible **AcroForms** (`TextField`, `CheckBox`, `Dropdown` with `/AP` appearance streams), pure-C# **JPEG** passthrough (EXIF, CMYK, ICC) & **PNG** (`/SMask` alpha, 16-bit, `tRNS`), pure-C# **SVG** vector Form XObjects |
+| **Forms, Images & Vector** | Accessible **AcroForms** (`TextField`, `CheckBox`, `Dropdown` with `/AP` appearance streams), pure-C# **JPEG** passthrough (EXIF, CMYK, ICC) & **PNG** (`/SMask` alpha, 16-bit, `tRNS`), pure-C# **SVG** images (`new Image("logo")`) as crisp vector Form XObjects |
 | **Digital Signatures** | **PAdES B-B** (`ETSI.CAdES.detached`, ESSCertIDv2, RSA & ECDSA, multi-signature incremental updates) |
 
 ---

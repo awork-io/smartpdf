@@ -30,6 +30,12 @@ public sealed record RenderOptions
     public ITextShaper TextShaper { get; init; } = new OpenTypeTextShaper();
 
     /// <summary>
+    /// Reads image resources that are neither JPEG nor PNG, such as SVG; none by default. The <c>SmartPdf</c> package
+    /// sets the SVG decoder.
+    /// </summary>
+    public IVectorGraphicDecoder? VectorDecoder { get; init; }
+
+    /// <summary>
     /// Password encryption of the file; none by default. The file is then PDF 2.0. It cannot be combined with a
     /// PDF/A profile or with PDF/UA-1.
     /// </summary>

@@ -112,16 +112,40 @@ var signed = PdfSigner.Sign(
 File.WriteAllBytes("signed.pdf", signed.Bytes.ToArray());
 ```
 
-## 5. Pure C# SVG Vector Import (`SmartPdf.Svg`)
+## 5. SVG Logo as a Vector Image
+
+The `SmartPdf` package takes SVG resources in `Image` with no setup.
 
 ```csharp
-using SmartPdf.Core.Cos;
+using System.Text;
+using SmartPdf;
+using SmartPdf.Core.Model;
+
+var doc = new PdfDocument
+{
+    Title = "Letterhead",
+    Language = "en-US",
+    Resources = [new("logo", ResourceSource.Inline(Encoding.UTF8.GetBytes(svgXml)))],
+    Sections =
+    [
+        new Section
+        {
+            Header = new Image("logo") { Alt = AltText.Decorative, Width = Length.Mm(30) },
+            Content = [new Image("logo") { Alt = "Company logo", Width = Length.Mm(60) }],
+        },
+    ],
+};
+
+var result = doc.Render(); // SVG features that are dropped show up as SPDF-SVG-* warnings
+```
+
+With `SmartPdf.Core` only, reference `SmartPdf.Svg` and allow SVG in the options:
+
+```csharp
+using SmartPdf.Core.Layout;
 using SmartPdf.Svg;
 
-var parsed = SvgDocument.Parse(svgXml); // inspect parsed.Diagnostics for any dropped features
-
-// A low-level writer: the layout engine does not place forms yet. Reference `form` in the /XObject
-// resources of a page you write and paint it with `Do`.
-var writer = new CosWriter();
-var form = SvgPdfWriter.Write(writer, parsed);
+// Add a font: DefaultFont = ...
+var options = new RenderOptions().WithSvg();
+var result = SmartPdfRenderer.Render(doc, options);
 ```

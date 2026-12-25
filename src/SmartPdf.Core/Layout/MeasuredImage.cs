@@ -1,11 +1,9 @@
-using SmartPdf.Core.Imaging;
-
 namespace SmartPdf.Core.Layout;
 
 /// <summary>An image with its final size.</summary>
 internal sealed record MeasuredImage : MeasuredBlock
 {
-    internal required RasterImage Image { get; init; }
+    internal required LoadedImage Image { get; init; }
 
     internal required double ImageHeight { get; init; }
 

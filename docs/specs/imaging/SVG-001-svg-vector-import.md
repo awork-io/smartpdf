@@ -2,7 +2,7 @@
 
 - **Status:** verified
 - **Milestone:** M6
-- **Dependencies:** COS-001, CNF-001
+- **Dependencies:** COS-001, CNF-001, LAY-001
 - **Normative References:** SVG 1.1 (Second Edition) §7–§9, §11, §13.2, §14.5, Appendix F.6; ISO 32000-2 §7.10 (functions), §8.7.4.5 (axial and radial shadings), §8.10 (form XObjects), §11.6.5 (soft masks), §11.6.6 (transparency groups)
 
 ## Summary
@@ -18,6 +18,7 @@ XObject. It has no native dependencies and runs on NativeAOT and `browser-wasm`.
 - **SVG-001/R4** *(validator:mupdf)*: `mutool draw` shall render artwork with arcs, rounded rectangles, transforms, `use`, translucent shapes and groups and strokes without warnings, with the expected colours at sampled points and the right way up.
 - **SVG-001/R5** *(unit)*: A `fill` of `url(#id)` that names a `linearGradient` or `radialGradient` shall become an `SvgGradient` of the path, with `x1 y1 x2 y2` or `cx cy r fx fy`, `gradientUnits`, `gradientTransform`, `spreadMethod`, the stops and what `href` inherits. `objectBoundingBox` units shall use the geometry bounding box of the path. Degenerate gradients shall follow SVG 1.1 §13.2.
 - **SVG-001/R6** *(unit, validator:qpdf, validator:verapdf, validator:mupdf)*: `SvgPdfWriter` shall paint a gradient as an axial (type 2) or radial (type 3) shading with exponential and stitching functions, clipped to the path, without rasterising. `reflect` and `repeat` shall repeat the functions over the area of the path, and differing stop opacities shall become a luminosity soft mask. The output shall pass `qpdf --check` and veraPDF `2b` and `ua1`, and `mutool draw` shall show the colour progression.
+- **SVG-001/R7** *(unit, validator:qpdf, validator:verapdf, validator:mupdf)*: An `Image` whose resource is SVG shall be painted as a vector form XObject by `Pdf.Render`, `Pdf.RenderJson` and any host that sets `RenderOptions.VectorDecoder`, wherever an image may stand. It shall be sized like a raster image, be a `/Figure` with `/Alt` or an artifact, be written once per resource, and report SVG diagnostics at the path of the `Image`. C# and JSON documents shall give identical bytes. The output shall pass `qpdf --check` and veraPDF `2b` and `ua1`, and `mutool draw` shall show the artwork.
 
 ## Supported Input
 
@@ -40,12 +41,26 @@ XObject. It has no native dependencies and runs on NativeAOT and `browser-wasm`.
 - Elements and attributes of other namespaces (editor data), `title`, `desc` and `metadata` are ignored.
 - Invalid path data is drawn up to the first error, as SVG requires.
 
+## Images in Documents
+
+`Image` takes an SVG resource like a JPEG or PNG. The `SmartPdf` package needs no setup; with `SmartPdf.Core`, use
+`options.WithSvg()`, which sets `RenderOptions.VectorDecoder`.
+
+```csharp
+new Image("logo") { Alt = "Company logo", Width = Length.Mm(40) }
+```
+
+- The bytes are UTF-8, or UTF-16 with a byte order mark. They are read as SVG when they are neither JPEG nor PNG and
+  start with `<`.
+- The natural size is `WidthInPoints` × `HeightInPoints`. `Width` and `Height` work as for raster images.
+- A diagnostic keeps its code and severity. Its `Path` is the `resourceName` of the `Image`; the message names the
+  resource and the place in the SVG. With an Error the image is left out.
+
 ## Using the Form
 
 The natural size is `WidthInPoints` × `HeightInPoints` with the lower left corner at the origin. The form is not
 tagged: paint it with `Do` inside a `/Figure` that has `/Alt`, or inside an artifact. It uses DeviceRGB, so PDF/A
-needs an sRGB output intent. The layout engine and `DocumentBuilder` do not place forms yet; the conformance test
-replaces a placeholder image through an incremental update.
+needs an sRGB output intent.
 
 ## Diagnostics
 
@@ -72,4 +87,3 @@ listed once.
 - Text, fonts, raster images, gradient strokes, focal radius (`fr`), patterns, clipping, masks, filters, markers and blend modes.
 - CSS `style` elements and selectors, animation and scripts.
 - Loading anything outside the SVG string.
-- Integration with `PdfDocument`, JSON and layout.
