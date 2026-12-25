@@ -4,6 +4,7 @@ using SmartPdf.Core.Content;
 using SmartPdf.Core.Diagnostics;
 using SmartPdf.Core.Layout;
 using SmartPdf.Core.Model;
+using SmartPdf.Svg.Writing;
 
 namespace SmartPdf.Svg;
 
@@ -17,15 +18,31 @@ public sealed class SvgVectorDecoder : IVectorGraphicDecoder
     /// <summary>Gets the decoder. It has no state.</summary>
     public static SvgVectorDecoder Instance { get; } = new();
 
-    /// <summary>Reads SVG markup. It does not throw for bad markup.</summary>
+    /// <summary>Reads SVG markup. It does not throw for bad markup. Without render options, <c>text</c> has no font.</summary>
     /// <param name="data">The bytes of the resource.</param>
     /// <param name="graphic">The graphic, when the result is <see langword="true"/>.</param>
     /// <param name="diagnostics">
-    /// The diagnostics of <see cref="SvgDocument.TryParse"/>; empty when the data does not start like XML.
+    /// The diagnostics of <see cref="SvgDocument.TryParse"/> and of the text; empty when the data does not start like XML.
     /// </param>
     /// <returns><see langword="false"/> when the data is not SVG or has an error.</returns>
-    public bool TryDecode(ReadOnlySpan<byte> data, [NotNullWhen(true)] out IVectorGraphic? graphic, out NodeList<Diagnostic> diagnostics)
+    public bool TryDecode(ReadOnlySpan<byte> data, [NotNullWhen(true)] out IVectorGraphic? graphic, out NodeList<Diagnostic> diagnostics) =>
+        TryDecode(data, new RenderOptions(), out graphic, out diagnostics);
+
+    /// <summary>Reads SVG markup whose <c>text</c> is painted in the default fonts of the render options.</summary>
+    /// <param name="data">The bytes of the resource.</param>
+    /// <param name="options">The host settings: fonts and text shaper.</param>
+    /// <param name="graphic">The graphic, when the result is <see langword="true"/>.</param>
+    /// <param name="diagnostics">
+    /// The diagnostics of <see cref="SvgDocument.TryParse"/> and of the text; empty when the data does not start like XML.
+    /// </param>
+    /// <returns><see langword="false"/> when the data is not SVG or has an error.</returns>
+    public bool TryDecode(
+        ReadOnlySpan<byte> data,
+        RenderOptions options,
+        [NotNullWhen(true)] out IVectorGraphic? graphic,
+        out NodeList<Diagnostic> diagnostics)
     {
+        ArgumentNullException.ThrowIfNull(options);
         graphic = null;
         diagnostics = [];
 
@@ -40,7 +57,15 @@ public sealed class SvgVectorDecoder : IVectorGraphicDecoder
         diagnostics = svg.Diagnostics;
         if (usable)
         {
-            graphic = new SvgVectorGraphic(svg);
+            var text = SvgTextLayout.Create(svg.Commands, new SvgWriteOptions
+            {
+                Font = options.DefaultFont,
+                BoldFont = options.DefaultBoldFont,
+                ItalicFont = options.DefaultItalicFont,
+                TextShaper = options.TextShaper,
+            });
+            diagnostics = [.. diagnostics, .. text.Diagnostics];
+            graphic = new SvgVectorGraphic(svg, text);
         }
 
         return usable;

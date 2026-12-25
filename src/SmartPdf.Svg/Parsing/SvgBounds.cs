@@ -3,7 +3,7 @@ namespace SmartPdf.Svg.Parsing;
 /// <summary>An axis-aligned rectangle.</summary>
 internal readonly record struct SvgBounds(double MinX, double MinY, double MaxX, double MaxY)
 {
-    private static SvgBounds Empty => new(
+    internal static SvgBounds Empty => new(
         double.PositiveInfinity, double.PositiveInfinity, double.NegativeInfinity, double.NegativeInfinity);
 
     internal double Width => MaxX - MinX;
@@ -13,12 +13,17 @@ internal readonly record struct SvgBounds(double MinX, double MinY, double MaxX,
     internal IEnumerable<SvgPoint> Corners => [new(MinX, MinY), new(MaxX, MinY), new(MaxX, MaxY), new(MinX, MaxY)];
 
     /// <summary>The tight box of the drawn segments: the SVG geometry bounding box.</summary>
-    internal static SvgBounds Of(IReadOnlyList<SvgPathSegment> segments)
+    internal static SvgBounds Of(IReadOnlyList<SvgPathSegment> segments) => Of(segments, SvgMatrix.Identity);
+
+    /// <summary>The tight box of the drawn segments after a transform.</summary>
+    internal static SvgBounds Of(IReadOnlyList<SvgPathSegment> segments, SvgMatrix transform)
     {
         var bounds = Empty;
         var current = default(SvgPoint);
-        foreach (var segment in segments)
+        foreach (var own in segments)
         {
+            // A transformed Bézier curve is the curve of the transformed points.
+            var segment = new SvgPathSegment(own.Verb, transform.Apply(own.End), transform.Apply(own.Control1), transform.Apply(own.Control2));
             if (segment.Verb is SvgPathVerb.LineTo or SvgPathVerb.CubicTo)
             {
                 bounds = bounds.With(current).With(segment.End);
@@ -33,6 +38,10 @@ internal readonly record struct SvgBounds(double MinX, double MinY, double MaxX,
 
         return bounds;
     }
+
+    /// <summary>The box around this one and another.</summary>
+    internal SvgBounds Union(SvgBounds other) => new(
+        Math.Min(MinX, other.MinX), Math.Min(MinY, other.MinY), Math.Max(MaxX, other.MaxX), Math.Max(MaxY, other.MaxY));
 
     /// <summary>The box around this one after a transform.</summary>
     internal SvgBounds Transform(SvgMatrix matrix) =>

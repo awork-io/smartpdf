@@ -19,7 +19,7 @@ internal static class Paginator
             return new DocumentFragment([]);
         }
 
-        var resources = new ResourceLibrary(document, options.ResourceResolver, options.VectorDecoder);
+        var resources = new ResourceLibrary(document, options.ResourceResolver, options);
         var ids = DocumentIds.Collect(document, diagnostics);
         var pageCount = 1;
         IReadOnlyDictionary<string, int> pageNumbers = new Dictionary<string, int>();

@@ -145,7 +145,7 @@ public sealed partial class SvgImageTests
     [Spec("SVG-001/R7")]
     public void DroppedParts_AreWarningsAtTheImage()
     {
-        var svg = """<svg viewBox="0 0 10 10"><rect width="5" height="5"/><text>Hi</text></svg>""";
+        var svg = """<svg viewBox="0 0 10 10"><rect width="5" height="5"/><image href="a.png"/></svg>""";
 
         var result = Pdf.Render(Document(svg, new Image("logo") { Alt = "Logo" }));
 
@@ -154,7 +154,7 @@ public sealed partial class SvgImageTests
         Assert.Equal(
             ("SPDF-SVG-010", DiagnosticSeverity.Warning, FirstImage + "/resourceName", "SVG-001/R2"),
             (warning.Code, warning.Severity, warning.Path, warning.RequirementId));
-        Assert.StartsWith("Image 'logo' at /svg/text[1]: ", warning.Message, StringComparison.Ordinal);
+        Assert.StartsWith("Image 'logo' at /svg/image[1]: ", warning.Message, StringComparison.Ordinal);
         Assert.Contains("/Fm1 Do", Content(result), StringComparison.Ordinal);
     }
 

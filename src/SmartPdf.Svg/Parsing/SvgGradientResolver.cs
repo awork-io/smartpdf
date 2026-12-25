@@ -30,6 +30,18 @@ internal sealed class SvgGradientResolver(
 
     internal static bool IsGradient(XElement element) => element.Name.LocalName is "linearGradient" or "radialGradient";
 
+    /// <summary>The first stop of a gradient, for what cannot be filled with it, or <see langword="null"/>.</summary>
+    internal SvgGradientStop? FirstStop(XElement element)
+    {
+        if (!_definitions.TryGetValue(element, out var definition))
+        {
+            definition = Read(element);
+            _definitions.Add(element, definition);
+        }
+
+        return definition is { Stops.Count: > 0 } ? definition.Stops[0] : null;
+    }
+
     /// <summary>Applies a gradient to a path.</summary>
     /// <param name="element">The <c>linearGradient</c> or <c>radialGradient</c>.</param>
     /// <param name="segments">The path.</param>

@@ -104,6 +104,12 @@ internal sealed class DocumentBuilder
             index = _forms.Count;
             _formIndices.Add(graphic, index);
             _forms.Add(graphic);
+
+            // Its fonts need their objects before the form is written.
+            foreach (var run in (graphic as ITextVectorGraphic)?.Runs ?? [])
+            {
+                Font(run.Font);
+            }
         }
 
         return index;
@@ -156,6 +162,23 @@ internal sealed class DocumentBuilder
             }
         }
 
+        // Forms come before fonts: their text adds to the glyphs to embed.
+        for (var i = 0; i < _forms.Count; i++)
+        {
+            if (_forms[i] is ITextVectorGraphic text)
+            {
+                text.WriteFormXObject(writer, forms[i], font =>
+                {
+                    var (index, name, embedded) = Font(font);
+                    return (name, fonts[index], embedded);
+                });
+            }
+            else
+            {
+                _forms[i].WriteFormXObject(writer, forms[i]);
+            }
+        }
+
         for (var i = 0; i < _fonts.Count; i++)
         {
             CancellationToken.ThrowIfCancellationRequested();
@@ -166,11 +189,6 @@ internal sealed class DocumentBuilder
         {
             CancellationToken.ThrowIfCancellationRequested();
             ImageXObject.Write(writer, images[i], _images[i]);
-        }
-
-        for (var i = 0; i < _forms.Count; i++)
-        {
-            _forms[i].WriteFormXObject(writer, forms[i]);
         }
 
         // Uncompressed, so that tools can find the metadata without a PDF parser.

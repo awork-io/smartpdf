@@ -24,6 +24,16 @@ public sealed record Edges
     public static Edges All(Length length) => new() { Top = length, Right = length, Bottom = length, Left = length };
 
     /// <summary>
+    /// Creates edges from the sides that are named; the others are zero.
+    /// </summary>
+    /// <param name="top">Top side.</param>
+    /// <param name="right">Right side.</param>
+    /// <param name="bottom">Bottom side.</param>
+    /// <param name="left">Left side.</param>
+    public static Edges Only(Length? top = null, Length? right = null, Length? bottom = null, Length? left = null) =>
+        new() { Top = top ?? default, Right = right ?? default, Bottom = bottom ?? default, Left = left ?? default };
+
+    /// <summary>
     /// Creates edges with one length for top and bottom and one for left and right.
     /// </summary>
     /// <param name="vertical">Top and bottom.</param>

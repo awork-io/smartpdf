@@ -19,4 +19,19 @@ public interface IVectorGraphicDecoder
     /// </param>
     /// <returns>Whether the graphic can be used.</returns>
     bool TryDecode(ReadOnlySpan<byte> data, [NotNullWhen(true)] out IVectorGraphic? graphic, out NodeList<Diagnostic> diagnostics);
+
+    /// <summary>
+    /// Reads a graphic during a render. Override it to use the host settings, such as the default fonts for text; by
+    /// default they are not used.
+    /// </summary>
+    /// <param name="data">The bytes of the resource.</param>
+    /// <param name="options">The settings of the render.</param>
+    /// <param name="graphic">The graphic, when the result is <see langword="true"/>.</param>
+    /// <param name="diagnostics">Problems in the data; the layout adds the path of the image to each.</param>
+    /// <returns><see langword="false"/> when the graphic cannot be used.</returns>
+    bool TryDecode(
+        ReadOnlySpan<byte> data,
+        RenderOptions options,
+        [NotNullWhen(true)] out IVectorGraphic? graphic,
+        out NodeList<Diagnostic> diagnostics) => TryDecode(data, out graphic, out diagnostics);
 }

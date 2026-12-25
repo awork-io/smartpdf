@@ -129,7 +129,7 @@ JSON: `"background"` / `"foreground"` on a section; `{"type":"positioned","ancho
 
 - `Paragraph.MaxLines = 1` (JSON `"maxLines"`) cuts text to that many lines and ends it with `…`. `Table.Caption` takes it too. The removed text is not in the PDF; `LayoutBox.Text` shows what was painted. A `Link` keeps its full text as the annotation description.
 - `BoxStyle.Clip = true` (JSON `"style": {"clip": true}`) paints children only inside the border, following `CornerRadius`. It gives progress bars in pills and round avatars. It only hides: clipped text is still extracted and read aloud, and cut-off content is not reported as overflow. Never use it to redact.
-- For a chart, draw grid, markers and connectors as one SVG without `<text>`, make it the `Primary` of a `LayerStack`, and put bars and labels on top with `Positioned`. See [`samples/gallery/TimelineGanttSample.cs`](https://github.com/awork-io/smartpdf/blob/main/samples/gallery/TimelineGanttSample.cs).
+- For a chart, draw it as one SVG (`<text>` and `<clipPath>` work). When labels need wrapping or `MaxLines`, make the SVG the `Primary` of a `LayerStack` and put them on top with `Positioned`. See [`samples/gallery/TimelineGanttSample.cs`](https://github.com/awork-io/smartpdf/blob/main/samples/gallery/TimelineGanttSample.cs).
 
 ```csharp
 using SmartPdf.Core.Model;
@@ -159,7 +159,25 @@ Rendering untrusted or data-driven documents: set `new RenderOptions { MaxPages 
 ```
 
 - `data` is base64. In C#: `ResourceSource.Inline(bytes)`; `ResourceSource.External(location)` needs a `ResourceResolver`.
-- SVG `<text>`, `<image>`, filters, masks, clip paths, patterns and CSS `<style>` are **not supported**. They are dropped with an `SPDF-SVG-*` warning at the image's path. Convert text to paths and use presentation attributes.
+- SVG `<text>`/`<tspan>` is real, searchable PDF text in `RenderOptions.DefaultFont`/`DefaultBoldFont`/`DefaultItalicFont` (Noto Sans with the `SmartPdf` package). `x`, `y`, `dx`, `dy`, `font-size`, `font-weight`, `font-style`, `fill`, `text-anchor`, opacity and `transform` work. Do not set `font-family` (ignored, with a warning); center vertically with `y`/`dy`, not `dominant-baseline`.
+- SVG `<clipPath>` works (`userSpaceOnUse` and `objectBoundingBox`; `rect`, `circle`, `ellipse`, `polygon`, `path` inside).
+- SVG `<image>`, `textPath`, filters, masks, patterns, strokes or gradients on text, and CSS `<style>` are **not supported**. They give an `SPDF-SVG-*` warning at the image's path. Use presentation attributes.
+
+## Brand fonts and page helpers
+
+Using your own brand font (e.g. Sofia Pro):
+
+```csharp
+using SmartPdf;
+using SmartPdf.Core.Fonts;
+using SmartPdf.Core.Layout;
+
+TrueTypeFont Font(string file) => TrueTypeFont.TryParse(File.ReadAllBytes(file), out var font, out var error) ? font : throw new InvalidOperationException(error);
+var options = new RenderOptions().WithFonts(Font("SofiaPro-Regular.otf"), Font("SofiaPro-Bold.otf"), Font("SofiaPro-Italic.otf"));
+doc.Save("branded.pdf", options);
+```
+
+`WithFonts(regular, bold, italic)` replaces all three default fonts; a missing face is painted in `regular`, never in Noto. It also covers SVG text. Helpers for C#: `PageSize.A4.Landscape()`, `Edges.Only(bottom: 8)`, `Border.All(1, Color.Parse("#E2E8F0"))`.
 
 ## 6. Existing PDFs (merge, split, reorder, stamp)
 

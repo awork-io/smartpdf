@@ -23,6 +23,20 @@ public sealed record RenderOptions
     /// </summary>
     public TrueTypeFont? DefaultItalicFont { get; init; }
 
+    /// <summary>
+    /// Returns options whose text without a font family uses your own typeface, such as a brand font. All three default
+    /// fonts are replaced, so that two typefaces are never mixed by accident.
+    /// </summary>
+    /// <param name="regular">The font for normal text.</param>
+    /// <param name="bold">The font for bold text; <paramref name="regular"/> if not set.</param>
+    /// <param name="italic">The font for italic text; <paramref name="regular"/> if not set.</param>
+    /// <returns>A copy of these options.</returns>
+    public RenderOptions WithFonts(TrueTypeFont regular, TrueTypeFont? bold = null, TrueTypeFont? italic = null)
+    {
+        ArgumentNullException.ThrowIfNull(regular);
+        return this with { DefaultFont = regular, DefaultBoldFont = bold, DefaultItalicFont = italic };
+    }
+
     /// <summary>Reads external resources. By default nothing is read.</summary>
     public IResourceResolver ResourceResolver { get; init; } = DenyAllResourceResolver.Instance;
 

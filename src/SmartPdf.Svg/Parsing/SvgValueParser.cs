@@ -10,7 +10,8 @@ internal static class SvgValueParser
     /// <param name="text">The attribute value.</param>
     /// <param name="percentOf">What 100 % stands for.</param>
     /// <param name="value">The length in pixels.</param>
-    internal static bool TryLength(string text, double percentOf, out double value)
+    /// <param name="em">What 1 em stands for; shapes use the CSS initial font size.</param>
+    internal static bool TryLength(string text, double percentOf, out double value, double em = 16)
     {
         var scanner = new SvgNumberScanner(text);
         if (!scanner.TryReadNumber(out value))
@@ -18,7 +19,6 @@ internal static class SvgValueParser
             return false;
         }
 
-        // Fonts are not supported, so em and ex use the CSS initial font size of 16 px.
         double? factor = scanner.Rest.Trim().ToString().ToLowerInvariant() switch
         {
             "" or "px" => 1,
@@ -28,8 +28,8 @@ internal static class SvgValueParser
             "cm" => 96 / 2.54,
             "mm" => 96 / 25.4,
             "q" => 96 / 101.6,
-            "em" => 16,
-            "ex" => 8,
+            "em" => em,
+            "ex" => em / 2,
             "%" => percentOf / 100,
             _ => null,
         };

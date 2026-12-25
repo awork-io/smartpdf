@@ -6,7 +6,7 @@ using SmartPdf.Core.Model;
 namespace SmartPdf.Core.Layout;
 
 /// <summary>Loads the named fonts, images and attached files of a document.</summary>
-internal sealed class ResourceLibrary(PdfDocument document, IResourceResolver resolver, IVectorGraphicDecoder? vectorDecoder = null)
+internal sealed class ResourceLibrary(PdfDocument document, IResourceResolver resolver, RenderOptions? options = null)
 {
     private readonly Dictionary<string, (TrueTypeFont? Font, string Error)> _fonts = new(StringComparer.Ordinal);
     private readonly Dictionary<string, (LoadedImage? Image, string Error, NodeList<Diagnostic> Problems)> _images = new(StringComparer.Ordinal);
@@ -62,7 +62,7 @@ internal sealed class ResourceLibrary(PdfDocument document, IResourceResolver re
                 return (new LoadedImage(raster!), string.Empty, problems);
             }
 
-            if (vectorDecoder is not null && vectorDecoder.TryDecode(data.Span, out var graphic, out problems))
+            if (options?.VectorDecoder is { } decoder && decoder.TryDecode(data.Span, options, out var graphic, out problems))
             {
                 if (double.IsFinite(graphic.Width) && double.IsFinite(graphic.Height) && graphic.Width > 0 && graphic.Height > 0)
                 {

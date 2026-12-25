@@ -1,3 +1,4 @@
+using System.Globalization;
 using System.Xml;
 using System.Xml.Linq;
 using SmartPdf.Core.Model;
@@ -23,7 +24,14 @@ internal sealed class SvgParser
 
     // Properties that change the picture but are not supported.
     private static readonly string[] UnsupportedProperties =
-        ["filter", "mask", "clip-path", "marker", "marker-start", "marker-mid", "marker-end", "vector-effect", "mix-blend-mode", "paint-order"];
+        ["filter", "mask", "marker", "marker-start", "marker-mid", "marker-end", "vector-effect", "mix-blend-mode", "paint-order"];
+
+    // Text properties that are not supported. Their initial values change nothing.
+    private static readonly string[] UnsupportedTextProperties =
+    [
+        "letter-spacing", "word-spacing", "text-decoration", "dominant-baseline", "alignment-baseline", "baseline-shift",
+        "writing-mode", "textLength", "rotate", "font", "font-variant", "font-stretch",
+    ];
 
     private readonly SvgDiagnosticCollector _diagnostics = new();
     private readonly Dictionary<string, XElement> _ids = new(StringComparer.Ordinal);
@@ -37,10 +45,20 @@ internal sealed class SvgParser
     private double _viewWidth;
     private double _viewHeight;
 
+    // The bounding boxes being measured, one per element with an objectBoundingBox clip path.
+    private readonly List<SvgBoundsFrame> _frames = [];
+
     // Created once the viewport is known.
     private SvgGradientResolver _gradients = null!;
+    private SvgClipResolver _clips = null!;
 
     private double Diagonal => Math.Sqrt(((_viewWidth * _viewWidth) + (_viewHeight * _viewHeight)) / 2);
+
+    /// <summary>What horizontal percentages refer to.</summary>
+    internal double ViewWidth => _viewWidth;
+
+    /// <summary>What vertical percentages refer to.</summary>
+    internal double ViewHeight => _viewHeight;
 
     internal static SvgGraphic Parse(string svg) => new SvgParser().Run(svg);
 
@@ -97,14 +115,20 @@ internal sealed class SvgParser
         }
 
         _gradients = new SvgGradientResolver(_ids, _diagnostics, Properties, _viewWidth, _viewHeight);
+        _clips = new SvgClipResolver(this, _diagnostics);
         var properties = Properties(root, path);
         List<SvgCommand> commands = [];
         if (properties.GetValueOrDefault("display") != "none")
         {
             var style = Resolve(new SvgStyle(), properties, path);
-            List<SvgCommand> children = [];
-            Children(root, style, viewport, path, 0, children);
-            Composite(children, Opacity(properties, "opacity", 1, path), path, commands);
+            var opacity = Opacity(properties, "opacity", 1, path);
+            Clipped(
+                properties,
+                viewport,
+                opacity,
+                path,
+                commands,
+                painted => Children(root, style, viewport, path, 0, painted));
         }
 
         return new SvgGraphic(width, height, [.. commands], _diagnostics.ToList());
@@ -138,7 +162,9 @@ internal sealed class SvgParser
         return true;
     }
 
-    private static bool IsSvg(XElement element) => element.Name.NamespaceName is SvgNamespace or "";
+    internal static bool IsSvg(XElement element) => element.Name.NamespaceName is SvgNamespace or "";
+
+    internal XElement? ElementById(string id) => _ids.TryGetValue(id, out var element) && IsSvg(element) ? element : null;
 
     // The size of the graphic, and the transform from the viewBox onto it (SVG 1.1 §7).
     private bool TryViewport(XElement root, string path, out double width, out double height, out SvgMatrix viewport)
@@ -263,24 +289,21 @@ internal sealed class SvgParser
 
     private void Element(XElement element, SvgStyle parent, SvgMatrix transform, string path, int depth, List<SvgCommand> output)
     {
-        // Attributes are read again for every use, so their total length is bounded too.
-        _characters += element.Attributes().Sum(static attribute => (long)attribute.Value.Length);
-        if (++_elements > MaximumElements || _characters > MaximumCharacters || depth > MaximumDepth)
+        if (!TryCountElement(element, path, depth))
         {
-            Stop(path);
             return;
         }
 
         var name = element.Name.LocalName;
         switch (name)
         {
-            // Gradients paint nothing by themselves; they are read when a fill refers to them.
-            case "title" or "desc" or "metadata" or "linearGradient" or "radialGradient":
+            // Gradients and clip paths paint nothing by themselves; they are read when something refers to them.
+            case "title" or "desc" or "metadata" or "linearGradient" or "radialGradient" or "clipPath":
                 return;
             case "defs":
                 Definitions(element, path);
                 return;
-            case "g" or "a" or "use" or "path" or "rect" or "circle" or "ellipse" or "line" or "polyline" or "polygon":
+            case "g" or "a" or "use" or "path" or "rect" or "circle" or "ellipse" or "line" or "polyline" or "polygon" or "text":
                 break;
             default:
                 Dropped(name, path);
@@ -307,21 +330,98 @@ internal sealed class SvgParser
             }
         }
 
-        List<SvgCommand> painted = [];
-        switch (name)
+        // The x and y of a use element are part of its own coordinates (SVG 1.1 §5.6).
+        var space = name == "use"
+            ? transform.Multiply(new SvgMatrix(1, 0, 0, 1, Length(element, "x", _viewWidth, path) ?? 0, Length(element, "y", _viewHeight, path) ?? 0))
+            : transform;
+        Clipped(properties, space, opacity, path, output, painted =>
         {
-            case "g" or "a":
-                Children(element, style, transform, path, depth, painted);
-                break;
-            case "use":
-                Use(element, style, transform, path, depth, painted);
-                break;
-            default:
-                Shape(element, style, transform, path, painted);
-                break;
+            switch (name)
+            {
+                case "g" or "a":
+                    Children(element, style, space, path, depth, painted);
+                    break;
+                case "use":
+                    Use(element, style, space, path, depth, painted);
+                    break;
+                case "text":
+                    Text(element, style, space, path, depth, painted);
+                    break;
+                default:
+                    Shape(element, style, space, path, painted);
+                    break;
+            }
+        });
+    }
+
+    // Paints an element, applies its opacity and limits it to its clip path.
+    private void Clipped(
+        Dictionary<string, string> properties,
+        SvgMatrix space,
+        double opacity,
+        string path,
+        List<SvgCommand> output,
+        Action<List<SvgCommand>> paint)
+    {
+        var clip = _clips.Find(properties, path);
+        SvgBoundsFrame? frame = null;
+        var determinant = (space.A * space.D) - (space.B * space.C);
+        if (clip is { BoundingBox: true } && Math.Abs(determinant) >= 1e-12)
+        {
+            frame = new SvgBoundsFrame(Invert(space, determinant));
+            _frames.Add(frame);
         }
 
-        Composite(painted, opacity, path, output);
+        List<SvgCommand> painted = [];
+        paint(painted);
+        if (frame is not null)
+        {
+            _frames.Remove(frame);
+        }
+
+        if (clip is null)
+        {
+            Composite(painted, opacity, path, output);
+            return;
+        }
+
+        List<SvgCommand> composed = [];
+        Composite(painted, opacity, path, composed);
+        output.AddRange(_clips.Apply(clip, space, frame, composed, path));
+    }
+
+    private static SvgMatrix Invert(SvgMatrix matrix, double determinant) => new(
+        matrix.D / determinant,
+        -matrix.B / determinant,
+        -matrix.C / determinant,
+        matrix.A / determinant,
+        ((matrix.C * matrix.F) - (matrix.D * matrix.E)) / determinant,
+        ((matrix.B * matrix.E) - (matrix.A * matrix.F)) / determinant);
+
+    private void Text(XElement element, SvgStyle style, SvgMatrix transform, string path, int depth, List<SvgCommand> output)
+    {
+        var spans = new SvgTextReader(this, _diagnostics).Read(element, style, path, depth);
+        var determinant = (transform.A * transform.D) - (transform.B * transform.C);
+        if (spans.Count == 0 || Math.Abs(determinant) < 1e-12)
+        {
+            return;
+        }
+
+        if (!IsInRange(transform))
+        {
+            _diagnostics.Warning(SvgDiagnosticCollector.InvalidValue, path, "The coordinates are out of range; the text is not drawn.", "Use smaller coordinates and scales.");
+            return;
+        }
+
+        foreach (var frame in _frames)
+        {
+            frame.HasText = true;
+        }
+
+        if (spans.Any(static span => span.Fill is not null))
+        {
+            output.Add(new SvgTextCommand(path, spans, transform));
+        }
     }
 
     // Opacity applies to the element as a whole. One single paint can take it directly; anything else needs a group.
@@ -351,7 +451,7 @@ internal sealed class SvgParser
         foreach (var element in definitions.Descendants().Where(IsSvg).Take(MaximumElements))
         {
             var name = element.Name.LocalName;
-            if (name is "filter" or "mask" or "clipPath" or "pattern" or "marker" or "style" or "script" or "foreignObject" or "symbol")
+            if (name is "filter" or "mask" or "pattern" or "marker" or "style" or "script" or "foreignObject" or "symbol")
             {
                 Dropped(name, $"{path}/{name}");
             }
@@ -360,7 +460,7 @@ internal sealed class SvgParser
 
     private void Use(XElement element, SvgStyle style, SvgMatrix transform, string path, int depth, List<SvgCommand> output)
     {
-        var href = (string?)element.Attribute("href") ?? (string?)element.Attribute(XName.Get("href", XLinkNamespace));
+        var href = Href(element);
         if (href is null || !href.StartsWith('#') || !_ids.TryGetValue(href[1..], out var target) || !IsSvg(target))
         {
             _diagnostics.Warning(SvgDiagnosticCollector.BrokenReference, path, $"<use> cannot find \"{href}\"; only elements of this document can be used.", "Reference an existing id as \"#id\".");
@@ -374,15 +474,60 @@ internal sealed class SvgParser
             return;
         }
 
-        var x = Length(element, "x", _viewWidth, path) ?? 0;
-        var y = Length(element, "y", _viewHeight, path) ?? 0;
-        var placed = transform.Multiply(new SvgMatrix(1, 0, 0, 1, x, y));
-        Element(target, style, placed, $"{path}/{target.Name.LocalName}", depth + 1, output);
+        Element(target, style, transform, $"{path}/{target.Name.LocalName}", depth + 1, output);
         _used.Remove(target);
     }
 
+    internal static string? Href(XElement element) =>
+        (string?)element.Attribute("href") ?? (string?)element.Attribute(XName.Get("href", XLinkNamespace));
+
     private void Shape(XElement element, SvgStyle style, SvgMatrix transform, string path, List<SvgCommand> output)
     {
+        var name = element.Name.LocalName;
+        if (Outline(element, path, boundingBox: false) is not { } outline)
+        {
+            return;
+        }
+
+        // Shapes without paint count for the bounding box too.
+        if (outline.DrawsSomething && outline.IsInRange && IsInRange(transform))
+        {
+            foreach (var frame in _frames)
+            {
+                frame.Add(outline.Segments, transform);
+            }
+        }
+
+        // A line encloses nothing, so it has no fill. A transform that flattens everything draws nothing.
+        var fill = name == "line" ? null : Fill(style, outline.Segments);
+        var stroke = Stroke(style);
+        var determinant = (transform.A * transform.D) - (transform.B * transform.C);
+        if (!style.Visible || (fill is null && stroke is null) || !outline.DrawsSomething || Math.Abs(determinant) < 1e-12)
+        {
+            return;
+        }
+
+        if (!outline.IsInRange || !IsInRange(transform))
+        {
+            _diagnostics.Warning(SvgDiagnosticCollector.InvalidValue, path, "The coordinates are out of range; the shape is not drawn.", "Use smaller coordinates and scales.");
+            return;
+        }
+
+        output.Add(new SvgPathCommand(path, [.. outline.Segments], transform, fill, stroke));
+    }
+
+    /// <summary>
+    /// The path of a shape element, or <see langword="null"/> when a limit is reached. With
+    /// <paramref name="boundingBox"/>, percentages refer to a box of size 1.
+    /// </summary>
+    internal SvgPathBuilder? Outline(XElement element, string path, bool boundingBox)
+    {
+        var (width, height) = (_viewWidth, _viewHeight);
+        if (boundingBox)
+        {
+            (_viewWidth, _viewHeight) = (1, 1);
+        }
+
         var outline = new SvgPathBuilder();
         var name = element.Name.LocalName;
         switch (name)
@@ -432,29 +577,8 @@ internal sealed class SvgParser
                 break;
         }
 
-        _segments += outline.Segments.Count;
-        if (_segments >= MaximumSegments)
-        {
-            Stop(path);
-            return;
-        }
-
-        // A line encloses nothing, so it has no fill. A transform that flattens everything draws nothing.
-        var fill = name == "line" ? null : Fill(style, outline.Segments);
-        var stroke = Stroke(style);
-        var determinant = (transform.A * transform.D) - (transform.B * transform.C);
-        if (!style.Visible || (fill is null && stroke is null) || !outline.DrawsSomething || Math.Abs(determinant) < 1e-12)
-        {
-            return;
-        }
-
-        if (!outline.IsInRange || !IsInRange(transform))
-        {
-            _diagnostics.Warning(SvgDiagnosticCollector.InvalidValue, path, "The coordinates are out of range; the shape is not drawn.", "Use smaller coordinates and scales.");
-            return;
-        }
-
-        output.Add(new SvgPathCommand(path, [.. outline.Segments], transform, fill, stroke));
+        (_viewWidth, _viewHeight) = (width, height);
+        return TryCountSegments(outline.Segments.Count, path) ? outline : null;
     }
 
     private static bool IsInRange(SvgMatrix matrix)
@@ -567,7 +691,7 @@ internal sealed class SvgParser
     }
 
     // Presentation attributes, overridden by the declarations of the style attribute.
-    private Dictionary<string, string> Properties(XElement element, string path)
+    internal Dictionary<string, string> Properties(XElement element, string path)
     {
         var properties = new Dictionary<string, string>(StringComparer.Ordinal);
         foreach (var attribute in element.Attributes())
@@ -602,7 +726,7 @@ internal sealed class SvgParser
         return properties;
     }
 
-    private SvgStyle Resolve(SvgStyle style, Dictionary<string, string> properties, string path)
+    internal SvgStyle Resolve(SvgStyle style, Dictionary<string, string> properties, string path)
     {
         foreach (var (name, value) in properties)
         {
@@ -668,10 +792,82 @@ internal sealed class SvgParser
                 case "visibility":
                     style = style with { Visible = value == "visible" };
                     break;
+                case "font-size":
+                    style = style with { FontSize = FontSize(value, style.FontSize, path) };
+                    break;
+                case "font-weight":
+                    style = style with { Bold = Bold(value, style.Bold, path) };
+                    break;
+                case "font-style":
+                    style = style with { Italic = value is "italic" or "oblique" };
+                    break;
+                case "text-anchor":
+                    style = style with { Anchor = Keyword<SvgTextAnchor>(value, name, path) ?? style.Anchor };
+                    break;
+                case "font-family":
+                    style = style with { FontFamily = value };
+                    break;
+                default:
+                    if (UnsupportedTextProperties.Contains(name) && value is not ("normal" or "none" or "auto" or "baseline" or "0") && !style.TextEffects.Contains(name))
+                    {
+                        style = style with { TextEffects = [.. style.TextEffects, name] };
+                    }
+
+                    break;
             }
         }
 
         return style;
+    }
+
+    private double FontSize(string value, double parent, string path)
+    {
+        if (SvgValueParser.TryLength(value, parent, out var size, parent) && size >= 0)
+        {
+            return size;
+        }
+
+        Invalid(path, "font-size", value);
+        return parent;
+    }
+
+    private bool Bold(string value, bool parent, string path)
+    {
+        switch (value)
+        {
+            case "bold" or "bolder":
+                return true;
+            case "normal" or "lighter":
+                return false;
+        }
+
+        if (int.TryParse(value, NumberStyles.None, CultureInfo.InvariantCulture, out var weight) && weight is >= 1 and <= 1000)
+        {
+            return weight >= 600;
+        }
+
+        Invalid(path, "font-weight", value);
+        return parent;
+    }
+
+    /// <summary>The paint of text. A gradient cannot fill text here, so it becomes one color.</summary>
+    internal SvgFill? TextFill(SvgStyle style, string path)
+    {
+        if (style.Stroke.Color is not null || style.Stroke.IsCurrentColor)
+        {
+            _diagnostics.Warning(SvgDiagnosticCollector.DroppedFeature, path, "A stroke on text is not painted.", "Remove the stroke, or convert the text to paths.");
+        }
+
+        if (style.Fill.Gradient is { } gradient)
+        {
+            _diagnostics.Warning(SvgDiagnosticCollector.DroppedFeature, path, "A gradient cannot fill text; one color is used.", "Use a solid fill, or convert the text to paths.");
+            if (style.Fill.Color is null && _gradients.FirstStop(gradient) is { } stop)
+            {
+                return new SvgFill(stop.Color, stop.Opacity * style.FillOpacity, SvgFillRule.NonZero);
+            }
+        }
+
+        return Fill(style with { Fill = style.Fill with { Gradient = null } }, []);
     }
 
     private SvgPaint? Paint(string value, string name, string path)
@@ -725,7 +921,7 @@ internal sealed class SvgParser
         return fallback;
     }
 
-    private double Opacity(Dictionary<string, string> properties, string name, double fallback, string path)
+    internal double Opacity(Dictionary<string, string> properties, string name, double fallback, string path)
     {
         if (!properties.TryGetValue(name, out var value) || value is "inherit" or "")
         {
@@ -787,7 +983,7 @@ internal sealed class SvgParser
         return null;
     }
 
-    private double? Length(XElement element, string name, double percentOf, string path)
+    internal double? Length(XElement element, string name, double percentOf, string path)
     {
         var text = ((string?)element.Attribute(name))?.Trim();
         if (text is null or "auto")
@@ -817,17 +1013,53 @@ internal sealed class SvgParser
         return value;
     }
 
-    private void Invalid(string path, string name, string value)
+    internal void Invalid(string path, string name, string value)
     {
         var shown = value.Length > 40 ? value[..40] + "…" : value;
         _diagnostics.Warning(SvgDiagnosticCollector.InvalidValue, path, $"{name} \"{shown}\" is invalid and ignored.", $"Use a valid {name} value.");
     }
 
-    private void Dropped(string name, string path) => _diagnostics.Warning(
+    internal void Dropped(string name, string path) => _diagnostics.Warning(
         SvgDiagnosticCollector.DroppedElement,
         path,
         $"<{name}> is not supported and was dropped.",
         "Convert it to paths and basic shapes before import.");
+
+    // Attributes are read again for every use, so their total length is bounded too.
+    internal bool TryCountElement(XElement element, string path, int depth)
+    {
+        if (_stopped)
+        {
+            return false;
+        }
+
+        _characters += element.Attributes().Sum(static attribute => (long)attribute.Value.Length);
+        if (++_elements > MaximumElements || _characters > MaximumCharacters || depth > MaximumDepth)
+        {
+            Stop(path);
+            return false;
+        }
+
+        return true;
+    }
+
+    // Characters of text count like path segments.
+    internal bool TryCountSegments(int count, string path)
+    {
+        if (_stopped)
+        {
+            return false;
+        }
+
+        _segments += count;
+        if (_segments >= MaximumSegments)
+        {
+            Stop(path);
+            return false;
+        }
+
+        return true;
+    }
 
     private void Stop(string path)
     {

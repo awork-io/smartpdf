@@ -32,4 +32,18 @@ internal sealed record SvgStyle
     internal SvgFillRule FillRule { get; init; }
 
     internal bool Visible { get; init; } = true;
+
+    internal double FontSize { get; init; } = 16;
+
+    internal bool Bold { get; init; }
+
+    internal bool Italic { get; init; }
+
+    internal SvgTextAnchor Anchor { get; init; }
+
+    /// <summary>The <c>font-family</c> in effect; it is reported, because text takes the document's font.</summary>
+    internal string? FontFamily { get; init; }
+
+    /// <summary>The text properties in effect that are not supported.</summary>
+    internal NodeList<string> TextEffects { get; init; } = [];
 }

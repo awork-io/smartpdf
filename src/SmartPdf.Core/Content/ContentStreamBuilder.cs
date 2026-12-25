@@ -374,12 +374,18 @@ internal sealed class ContentStreamBuilder
 
     /// <summary>
     /// Draws a form XObject, scaled from its own coordinates, with its origin at (<paramref name="x"/>,
-    /// <paramref name="y"/>).
+    /// <paramref name="y"/>). The <paramref name="text"/> of the form counts as painted here too.
     /// </summary>
-    internal void DrawForm(CosName resourceName, double x, double y, double scaleX, double scaleY)
+    internal void DrawForm(
+        CosName resourceName, double x, double y, double scaleX, double scaleY, IReadOnlyList<GlyphRun>? text = null)
     {
         ThrowIfNegativeSize(scaleX, scaleY);
         RecordPaint();
+        foreach (var run in text ?? [])
+        {
+            _painted.Add(new PaintedContent(run, _marked));
+        }
+
         _buffer.Write("q\n"u8);
 
         // The scale of a large drawing is small, so it needs more digits than a coordinate.

@@ -59,12 +59,17 @@
 - [x] **M11 — Truncation, Clipping & Render Limits (`LAY-005`)**
   - `LAY-005` (`verified`): `Paragraph.MaxLines` with ellipsis, `BoxStyle.Clip` following `CornerRadius`, `RenderOptions.MaxPages` and `CancellationToken`, plus the `07-project-timeline-gantt` gallery sample, verified with `qpdf`, `veraPDF 2b + ua1`, `pdftotext` and `mutool` pixel checks.
 
+- [x] **M12 — v0.3.0: SVG Clip Paths & Text, Brand Fonts (`SVG-001/R8–R9`, `API-003`)**
+  - `SVG-001` (`verified`): `<clipPath>` as real PDF clip paths, `<text>`/`<tspan>` as searchable PDF text in the document's fonts (`SvgWriteOptions` for `SvgPdfWriter`), verified with `qpdf`, `veraPDF 2b + ua1` (and `4 + ua2` for text), `pdftotext` and `mutool` pixel checks.
+  - `API-003` (`verified`): `Border.All`, `Edges.Only`, `PageSize.Landscape()`, `RenderOptions.WithFonts`.
+
 ## Next Up (Active Queue)
 
 Nothing is scheduled. Pick from the backlog.
 
 ## Backlog & Polish Notes
 
+- SVG text: `dominant-baseline`, strokes and gradients on text, and `font-family` mapped to `Resources` are not supported. A `clipPath` of several shapes cannot mix in `evenodd`.
 - `AttachFacturX`: not yet tried on a real billing-provider invoice; only on SmartPdf and Chromium output.
 - `CheckPdfA3b`: not checked are font programs (widths, encodings, `/CIDSet`), blending spaces and XMP extension schemas.
 - Operations: merge tag trees, AcroForm fields, attachments and page labels instead of dropping or flattening them.

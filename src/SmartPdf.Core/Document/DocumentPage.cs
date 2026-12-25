@@ -98,7 +98,7 @@ internal sealed class DocumentPage
     {
         var (name, graphic) = _document.Form(formIndex);
         _forms.Add(formIndex);
-        _content.DrawForm(name, x, y, width / graphic.Width, height / graphic.Height);
+        _content.DrawForm(name, x, y, width / graphic.Width, height / graphic.Height, (graphic as ITextVectorGraphic)?.Runs);
     }
 
     internal void FillRectangle(double x, double y, double width, double height) => _content.FillRectangle(x, y, width, height);

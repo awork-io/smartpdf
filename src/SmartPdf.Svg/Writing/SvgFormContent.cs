@@ -1,5 +1,6 @@
 using System.Buffers;
 using System.Globalization;
+using SmartPdf.Core.Content;
 using SmartPdf.Core.Cos;
 using SmartPdf.Core.Model;
 
@@ -10,34 +11,27 @@ namespace SmartPdf.Svg.Writing;
 /// </summary>
 internal sealed class SvgFormContent
 {
-    private readonly CosWriter _writer;
-    private readonly double _width;
-    private readonly double _height;
+    // PDF/A allows 28 nested q operators (ISO 19005-2 §6.1.13); deeper groups continue in forms of their own.
+    private const int MaximumInlineDepth = 20;
+
+    private readonly SvgWriteContext _context;
     private readonly ArrayBufferWriter<byte> _buffer = new();
     private readonly Dictionary<(double Fill, double Stroke), CosName> _opacities = [];
     private readonly CosDictionary _graphicsStates = [];
     private readonly CosDictionary _forms = [];
     private readonly CosDictionary _shadingResources = [];
-    private readonly SvgShadings _shadings;
+    private readonly CosDictionary _fonts = [];
     private int _softMasks;
+    private int _depth;
 
-    private SvgFormContent(CosWriter writer, SvgShadings shadings, double width, double height)
-    {
-        _writer = writer;
-        _shadings = shadings;
-        _width = width;
-        _height = height;
-    }
+    private SvgFormContent(SvgWriteContext context) => _context = context;
 
     /// <summary>
     /// Returns the form for the commands, not yet written. Forms of nested groups are written to the file.
     /// </summary>
-    internal static CosStream Build(CosWriter writer, NodeList<SvgCommand> commands, double width, double height) =>
-        Build(writer, new SvgShadings(writer), commands, width, height);
-
-    private static CosStream Build(CosWriter writer, SvgShadings shadings, NodeList<SvgCommand> commands, double width, double height)
+    internal static CosStream Build(SvgWriteContext context, NodeList<SvgCommand> commands)
     {
-        var content = new SvgFormContent(writer, shadings, width, height);
+        var content = new SvgFormContent(context);
         foreach (var command in commands)
         {
             content.Add(command);
@@ -51,7 +45,7 @@ internal sealed class SvgFormContent
         var form = new CosStream(_buffer.WrittenSpan.ToArray(), CosStreamCompression.Flate);
         form.Dictionary["Type"] = new CosName("XObject");
         form.Dictionary["Subtype"] = new CosName("Form");
-        form.Dictionary["BBox"] = new CosArray { new CosInteger(0), new CosInteger(0), new CosReal(_width), new CosReal(_height) };
+        form.Dictionary["BBox"] = new CosArray { new CosInteger(0), new CosInteger(0), new CosReal(_context.Width), new CosReal(_context.Height) };
 
         var resources = new CosDictionary();
         if (_graphicsStates.Count > 0)
@@ -69,6 +63,11 @@ internal sealed class SvgFormContent
             resources["Shading"] = _shadingResources;
         }
 
+        if (_fonts.Count > 0)
+        {
+            resources["Font"] = _fonts;
+        }
+
         form.Dictionary["Resources"] = resources;
         return form;
     }
@@ -76,29 +75,179 @@ internal sealed class SvgFormContent
     private void Add(SvgCommand command)
     {
         _buffer.Write("q\n"u8);
-        if (command is SvgPathCommand path)
+        _depth++;
+        if (command.Clip is { } clip)
         {
-            AddPath(path);
-        }
-        else
-        {
-            AddGroup((SvgGroupCommand)command);
+            ClipTo(clip);
         }
 
+        switch (command)
+        {
+            case SvgPathCommand path:
+                AddPath(path);
+                break;
+            case SvgTextCommand text:
+                AddText(text);
+                break;
+            default:
+                AddGroup((SvgGroupCommand)command);
+                break;
+        }
+
+        _depth--;
         _buffer.Write("Q\n"u8);
     }
 
     // A transparency group composites its content before the opacity applies.
     private void AddGroup(SvgGroupCommand group)
     {
-        var form = Build(_writer, _shadings, group.Commands, _width, _height);
-        form.Dictionary["Group"] = new CosDictionary { ["S"] = new CosName("Transparency") };
+        var translucent = group.Opacity < 1;
+        if (!translucent && _depth < MaximumInlineDepth)
+        {
+            foreach (var command in group.Commands)
+            {
+                Add(command);
+            }
+
+            return;
+        }
+
+        var form = Build(_context, group.Commands);
+        if (translucent)
+        {
+            form.Dictionary["Group"] = new CosDictionary { ["S"] = new CosName("Transparency") };
+        }
 
         var name = new CosName($"G{_forms.Count + 1}");
-        _forms[name] = _writer.WriteObject(form);
+        _forms[name] = _context.Writer.WriteObject(form);
         SetOpacity(group.Opacity, group.Opacity);
         Name(name);
         _buffer.Write(" Do\n"u8);
+    }
+
+    // Each run is flipped upright again: the form has y pointing down, and so would the glyphs.
+    private void AddText(SvgTextCommand text)
+    {
+        Transform(text.Transform);
+        foreach (var run in _context.Text.RunsOf(text))
+        {
+            var (name, reference, font) = _context.Fonts(run.Run.Font);
+            _fonts[name] = reference;
+
+            _buffer.Write("q\n"u8);
+            SetOpacity(run.Fill.Opacity, 1);
+            SetColor("rg"u8, run.Fill.Color);
+            Operator("cm"u8, 1, 0, 0, -1, run.X, run.Y);
+            var glyphs = new ContentStreamBuilder();
+            glyphs.ShowGlyphRun(run.Run, font, name, run.FontSize, 0, 0);
+            _buffer.Write(glyphs.ToStream().Data.Span);
+            _buffer.Write("Q\n"u8);
+        }
+    }
+
+    // The clip path stays until the graphics state of the command is restored.
+    private void ClipTo(SvgClipPath clip)
+    {
+        var shapes = clip.Shapes;
+        foreach (var shape in shapes)
+        {
+            // Shapes are added up with the nonzero rule, so all of them must run the same way round.
+            Outline(shape, reverse: shapes.Count > 1 && SignedArea(shape) < 0);
+        }
+
+        _buffer.Write(shapes is [{ Rule: SvgFillRule.EvenOdd }] ? "W* n\n"u8 : "W n\n"u8);
+    }
+
+    // The points are transformed here, because cm is not allowed within a path.
+    private void Outline(SvgClipShape shape, bool reverse)
+    {
+        var transform = shape.Transform;
+        List<(SvgPoint Start, List<SvgPathSegment> Segments)> subpaths = [];
+        foreach (var segment in shape.Segments)
+        {
+            var end = transform.Apply(segment.End);
+            if (segment.Verb == SvgPathVerb.MoveTo)
+            {
+                subpaths.Add((end, []));
+            }
+            else if (segment.Verb != SvgPathVerb.Close && subpaths.Count > 0)
+            {
+                subpaths[^1].Segments.Add(new SvgPathSegment(segment.Verb, end, transform.Apply(segment.Control1), transform.Apply(segment.Control2)));
+            }
+        }
+
+        foreach (var (start, segments) in subpaths)
+        {
+            if (segments.Count == 0)
+            {
+                continue;
+            }
+
+            // A clip path closes every subpath, so both directions cover the same area.
+            var first = reverse ? segments[^1].End : start;
+            Operator("m"u8, first.X, first.Y);
+            for (var i = 0; i < segments.Count; i++)
+            {
+                var segment = segments[reverse ? segments.Count - 1 - i : i];
+                var to = segment.End;
+                if (reverse)
+                {
+                    var index = segments.Count - 1 - i;
+                    to = index > 0 ? segments[index - 1].End : start;
+                }
+
+                if (segment.Verb == SvgPathVerb.LineTo)
+                {
+                    Operator("l"u8, to.X, to.Y);
+                }
+                else
+                {
+                    var (one, two) = reverse ? (segment.Control2, segment.Control1) : (segment.Control1, segment.Control2);
+                    Operator("c"u8, one.X, one.Y, two.X, two.Y, to.X, to.Y);
+                }
+            }
+
+            _buffer.Write("h\n"u8);
+        }
+    }
+
+    // Twice the area of the control polygon after the transform; its sign is the direction of the outline.
+    private static double SignedArea(SvgClipShape shape)
+    {
+        var area = 0.0;
+        var (start, current) = (default(SvgPoint), default(SvgPoint));
+        foreach (var segment in shape.Segments)
+        {
+            switch (segment.Verb)
+            {
+                case SvgPathVerb.MoveTo:
+                    Edge(current, start);
+                    start = current = shape.Transform.Apply(segment.End);
+                    break;
+                case SvgPathVerb.LineTo:
+                    To(shape.Transform.Apply(segment.End));
+                    break;
+                case SvgPathVerb.CubicTo:
+                    To(shape.Transform.Apply(segment.Control1));
+                    To(shape.Transform.Apply(segment.Control2));
+                    To(shape.Transform.Apply(segment.End));
+                    break;
+                default:
+                    To(start);
+                    break;
+            }
+        }
+
+        Edge(current, start);
+        return area;
+
+        void To(SvgPoint point)
+        {
+            Edge(current, point);
+            current = point;
+        }
+
+        void Edge(SvgPoint from, SvgPoint to) => area += (from.X * to.Y) - (to.X * from.Y);
     }
 
     private void AddPath(SvgPathCommand path)
@@ -176,7 +325,7 @@ internal sealed class SvgFormContent
         }
 
         var name = new CosName($"Sh{_shadingResources.Count + 1}");
-        _shadingResources[name] = _shadings.Shading(gradient, alpha: false);
+        _shadingResources[name] = _context.Shadings.Shading(gradient, alpha: false);
         Name(name);
         _buffer.Write(" sh\nQ\n"u8);
     }
@@ -196,7 +345,7 @@ internal sealed class SvgFormContent
         form.Dictionary["Group"] = new CosDictionary { ["S"] = new CosName("Transparency"), ["CS"] = new CosName("DeviceGray") };
         form.Dictionary["Resources"] = new CosDictionary
         {
-            ["Shading"] = new CosDictionary { ["Sh1"] = _shadings.Shading(gradient, alpha: true) },
+            ["Shading"] = new CosDictionary { ["Sh1"] = _context.Shadings.Shading(gradient, alpha: true) },
         };
 
         var name = new CosName($"SM{++_softMasks}");
@@ -207,7 +356,7 @@ internal sealed class SvgFormContent
             {
                 ["Type"] = new CosName("Mask"),
                 ["S"] = new CosName("Luminosity"),
-                ["G"] = _writer.WriteObject(form),
+                ["G"] = _context.Writer.WriteObject(form),
             },
         };
         return name;

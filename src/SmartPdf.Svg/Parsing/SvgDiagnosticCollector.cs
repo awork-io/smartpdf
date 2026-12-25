@@ -18,6 +18,8 @@ internal sealed class SvgDiagnosticCollector
     internal const string InvalidPath = "SPDF-SVG-013";
     internal const string BrokenReference = "SPDF-SVG-014";
     internal const string LimitExceeded = "SPDF-SVG-015";
+    internal const string NoTextFont = "SPDF-SVG-016";
+    internal const string MissingGlyph = "SPDF-SVG-017";
 
     private const int Maximum = 200;
 

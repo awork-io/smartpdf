@@ -71,6 +71,30 @@ doc.Save("hello.pdf"); // or: var result = doc.Render(); result.WriteTo(stream);
 
 ---
 
+### Using your own brand font (e.g. Sofia Pro)
+
+Load the faces once and pass them to every render. TrueType (`.ttf`) and OpenType CFF (`.otf`) both work and are embedded as subsets; check that your licence allows that.
+
+```csharp
+using SmartPdf;
+using SmartPdf.Core.Fonts;
+using SmartPdf.Core.Layout;
+
+TrueTypeFont Font(string file) => TrueTypeFont.TryParse(File.ReadAllBytes(file), out var font, out var error) ? font : throw new InvalidOperationException(error);
+var options = new RenderOptions().WithFonts(Font("SofiaPro-Regular.otf"), Font("SofiaPro-Bold.otf"), Font("SofiaPro-Italic.otf"));
+doc.Save("branded.pdf", options);
+```
+
+Text without a `FontFamily`, headings, strong and emphasised text and `<text>` in SVG images use them. Leave `bold` or `italic` out to paint it in the regular face; SmartPdf never mixes in Noto. For landscape pages use `PageSize.A4.Landscape()`.
+
+---
+
+### SVG Images
+
+`new Image("chart") { Alt = "Revenue" }` paints an SVG resource as vectors, including `<clipPath>` and `<text>`/`<tspan>` (searchable PDF text in your default fonts, not the SVG's `font-family`). What is not supported, such as filters, masks, patterns and CSS `<style>`, is reported as an `SPDF-SVG-*` warning. See [SVG-001](docs/specs/imaging/SVG-001-svg-vector-import.md).
+
+---
+
 ### Existing PDFs: Merge, Split, Extract & Stamp
 
 ```csharp
@@ -147,7 +171,7 @@ var problems = Pdf.CheckPdfA3b(original);  // why a file is not PDF/A-3b, withou
 | **E-Invoicing** | `SmartPdf.EInvoice` generates **ZUGFeRD 2.3 / Factur-X 1.0** CII XML (`Minimum`, `BasicWL`, `Basic`, `EN16931`) and **XRechnung 3.0**, Mustang-validated. `SmartPdf.Core` writes the `/AF` embedded file, `fx:` XMP and PDF/A-3b for these and also for `Extended` XML that you supply yourself |
 | **Typography & Text** | Pure-C# TrueType (`glyf`) & CFF/OTF (`CIDFontType0`) parsing & subsetting, Type0/`Identity-H` + `ToUnicode` + `/ActualText`, OpenType `GDEF`/`GSUB`/`GPOS` (kerning, ligatures, mark attachment, contextual lookups), Unicode 18 UAX #14 line break, UAX #29 graphemes, UAX #9 BiDi (Hebrew & Arabic) |
 | **Layout & Rich Docs** | Immutable Fragment Tree, multi-pass pagination (`PageNumber`/`PageCount`, `KeepTogether`, `KeepWithNext`, `BreakBefore`, `PageBreak`), `Theme.Styles` + `FontWeight`, rounded cards/borders/opacity, multi-page `Table`s with repeating `HeaderRows` & `TH` scope, `List`s, clickable `Link`s, automatic `Outline` bookmarks, `Positioned` / `LayerStack` layers, `Paragraph.MaxLines` with ellipsis, rounded `Box.Style.Clip`, server guardrails (`RenderOptions.MaxPages`, `CancellationToken`) |
-| **Forms, Images & Vector** | Accessible **AcroForms** (`TextField`, `CheckBox`, `Dropdown` with `/AP` appearance streams), pure-C# **JPEG** passthrough (EXIF, CMYK, ICC) & **PNG** (`/SMask` alpha, 16-bit, `tRNS`), pure-C# **SVG** images (`new Image("logo")`) as crisp vector Form XObjects |
+| **Forms, Images & Vector** | Accessible **AcroForms** (`TextField`, `CheckBox`, `Dropdown` with `/AP` appearance streams), pure-C# **JPEG** passthrough (EXIF, CMYK, ICC) & **PNG** (`/SMask` alpha, 16-bit, `tRNS`), pure-C# **SVG** images (`new Image("logo")`) as crisp vector Form XObjects with gradients, clip paths and searchable `<text>` |
 | **Digital Signatures** | **PAdES B-B** (`ETSI.CAdES.detached`, ESSCertIDv2, RSA & ECDSA, multi-signature incremental updates) |
 
 ---

@@ -5,10 +5,12 @@ using System.Runtime.CompilerServices;
 using System.Text;
 using SmartPdf;
 using SmartPdf.Core.Conformance;
+using SmartPdf.Core.Cos;
 using SmartPdf.Core.Diagnostics;
 using SmartPdf.Core.Json;
 using SmartPdf.Core.Model;
 using SmartPdf.EInvoice;
+using SmartPdf.Fonts;
 using SmartPdf.Svg;
 
 const string logo = """
@@ -17,6 +19,9 @@ const string logo = """
       <rect width="40" height="40" rx="10" fill="url(#g)"/>
       <path d="M10 28 L18 18 L24 23 L32 12" fill="none" stroke="#a5b4fc" stroke-width="3" stroke-linecap="round"/>
       <circle cx="80" cy="20" r="14" fill="teal" fill-opacity="0.6"/>
+      <clipPath id="c" clipPathUnits="objectBoundingBox"><circle cx="0.5" cy="0.5" r="0.5"/></clipPath>
+      <rect x="98" y="10" width="20" height="20" fill="#4f46e5" clip-path="url(#c)"/>
+      <text x="80" y="37" font-size="6" font-weight="bold" text-anchor="middle">Nordlicht</text>
     </svg>
     """;
 
@@ -86,6 +91,13 @@ Check(result.Pdf.Span.StartsWith("%PDF-"u8), "The output has no %PDF- header.");
 Check(result.Pdf.Span.SequenceEqual(fromJson.Pdf.Span), "The JSON round trip rendered different bytes.");
 Check(result.Pdf.Span.IndexOf("/Fm1 "u8) > 0, "The SVG logo was not painted.");
 Check(graphic.Diagnostics.Count == 0 && graphic.Commands.Count > 0, "SVG import reported: " + Describe(graphic.Diagnostics));
+Check(graphic.Commands.Any(static command => command.Clip is not null), "The SVG clip path was not read.");
+Check(graphic.Commands.OfType<SvgTextCommand>().Count() == 1, "The SVG text was not read.");
+
+// The writer on its own embeds the font for SVG text.
+var writer = new CosWriter();
+SvgPdfWriter.Write(writer, graphic, new SvgWriteOptions { Font = DefaultFonts.Regular, BoldFont = DefaultFonts.Bold }, out var textProblems);
+Check(textProblems.Count == 0, "SVG text reported: " + Describe(textProblems));
 
 // An invoice from another system becomes Factur-X: rewrite, XMP read with XML, PDF/A check.
 var plain = (document with { Conformance = [], FacturX = null, Attachments = [] }).Render();

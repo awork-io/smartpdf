@@ -11,5 +11,7 @@
     <InternalsVisibleTo Include="SmartPdf.Conformance" />
     <!-- Reports invoice problems through PdfDocument.AttachedDiagnostics. -->
     <InternalsVisibleTo Include="SmartPdf.EInvoice" />
+    <!-- Puts the text of SVG images into the fonts of the document. -->
+    <InternalsVisibleTo Include="SmartPdf.Svg" />
   </ItemGroup>
 </Project>

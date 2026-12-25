@@ -3,8 +3,8 @@ using SmartPdf.Core.Model;
 namespace SmartPdf.Svg;
 
 /// <summary>
-/// Commands that are painted together first and then made translucent as a whole, so that overlapping shapes
-/// inside the group do not show through each other.
+/// Commands that belong together. A translucent group is painted first and then made translucent as a whole, so
+/// that overlapping shapes inside it do not show through each other. An opaque group only shares a clip path.
 /// </summary>
 public sealed record SvgGroupCommand : SvgCommand
 {
@@ -15,7 +15,7 @@ public sealed record SvgGroupCommand : SvgCommand
         Commands = commands;
     }
 
-    /// <summary>Gets the opacity of the group, above 0 and below 1.</summary>
+    /// <summary>Gets the opacity of the group, above 0; 1 for a group that only clips.</summary>
     public double Opacity { get; }
 
     /// <summary>Gets what the group paints, back to front.</summary>
