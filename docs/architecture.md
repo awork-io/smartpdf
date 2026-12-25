@@ -37,7 +37,7 @@ Model / Json / Diagnostics   (Public immutable AST, JSON Schema/serializer, diag
        Content               (Content-stream builder, graphics state, color spaces, XObjects, shadings, BDC/EMC)
       ╱   │   ╲
      ▼    ▼    ▼
-    Cos  Text  Imaging       (Cos: PDF objects/serializer/xref/filters/encryption seam)
+    Cos  Text  Imaging       (Cos: PDF objects/serializer/reader/filters/encryption seam)
           │                  (Text: UAX #14/#29/#9, GSUB/GPOS shaping; Fonts: OpenType parse/subset)
           ▼                  (Imaging: JPEG/PNG header & stream parsing — no pixel rasterizer)
         Fonts
@@ -45,7 +45,7 @@ Model / Json / Diagnostics   (Public immutable AST, JSON Schema/serializer, diag
 
 Key boundary rules:
 - `Fonts`, `Text`, and `Imaging` **know nothing about PDF** (`Cos`, `Content`, `Document`).
-- `Cos` separates the **object model** (`PdfObject` hierarchy with byte strings) from the **serializer** (`CosWriter`), keeping a future reader cheap.
+- `Cos` separates the **object model** (`CosObject` hierarchy with byte strings) from the **serializer** (`CosWriter`) and the **reader** (`CosReader`, COS-003), which share it. The reader treats input as untrusted and bounds all work.
 - `Cos` supports **placeholder reservation + patching** and **incremental updates** (needed for PAdES signatures) plus a **per-object transform seam** (needed for AES-256 encryption).
 
 ## Rendering Pipeline

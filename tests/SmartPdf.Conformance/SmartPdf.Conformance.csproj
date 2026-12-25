@@ -26,6 +26,7 @@
     <Compile Include="..\SmartPdf.Tests\Imaging\TestPng.cs" Link="Shared\TestPng.cs" />
     <Compile Include="..\SmartPdf.Tests\Showcase\InvoiceShowcase.cs" Link="Shared\InvoiceShowcase.cs" />
     <Compile Include="..\SmartPdf.Tests\EInvoicing\EInvoiceSamples.cs" Link="Shared\EInvoiceSamples.cs" />
+    <Compile Include="..\SmartPdf.Tests\Signatures\TestCertificates.cs" Link="Shared\TestCertificates.cs" />
   </ItemGroup>
   <ItemGroup>
     <PackageReference Include="Microsoft.NET.Test.Sdk" />

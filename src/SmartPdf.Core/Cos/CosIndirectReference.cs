@@ -6,7 +6,7 @@ namespace SmartPdf.Core.Cos;
 public sealed class CosIndirectReference : CosObject, IEquatable<CosIndirectReference>
 {
     // ISO 32000-1 Annex C implementation limit.
-    private const int MaxObjectNumber = 8_388_607;
+    internal const int MaxObjectNumber = 8_388_607;
 
     /// <summary>Creates a reference.</summary>
     /// <param name="objectNumber">Object number from 1 to 8,388,607.</param>

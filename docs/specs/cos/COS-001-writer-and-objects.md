@@ -20,5 +20,5 @@ Defines the pure managed COS object model (`SmartPdf.Core.Cos`) and deterministi
 
 ## Non-Goals
 
-- Reading or parsing existing PDFs (deferred past v1.0).
+- Reading existing PDFs (see [COS-003](COS-003-cos-reader.md)).
 - Object streams (`/ObjStm`), cross-reference streams, and linearization.

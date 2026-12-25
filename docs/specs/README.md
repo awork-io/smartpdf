@@ -6,7 +6,7 @@ Every feature in SmartPdf starts as a concise Markdown specification in `docs/sp
 
 | Area | Prefix | Scope |
 |---|---|---|
-| `cos/` | `COS` | PDF object model, serialization, xref/object streams, filters, encryption, incremental updates |
+| `cos/` | `COS` | PDF object model, serialization, reading, xref/object streams, filters, encryption, incremental updates |
 | `fonts/` | `FNT` | OpenType parsing, subsetting, Type0/Identity-H embedding, `ToUnicode` CMaps |
 | `text/` | `TXT` | Shaping contract (`ITextShaper`), UAX #14/#29/#9, GSUB/GPOS |
 | `imaging/` | `IMG` | JPEG passthrough, PNG parsing/soft masks, SVG display list |

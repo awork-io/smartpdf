@@ -25,3 +25,4 @@
 | [EINV-001](einvoice/EINV-001-zugferd-facturx-xrechnung.md) | M7 | verified | `EINV-001/R1` – `EINV-001/R5` |
 | [LAY-003](layout/LAY-003-full-tables-and-complex-layout.md) | M8 | verified | `LAY-003/R1` – `LAY-003/R5` |
 | [LAY-004](layout/LAY-004-layers-and-positioning.md) | M9 | verified | `LAY-004/R1` – `LAY-004/R4` |
+| [COS-003](cos/COS-003-cos-reader.md) | M8 | verified | `COS-003/R1` – `COS-003/R5` |

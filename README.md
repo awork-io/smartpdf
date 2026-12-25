@@ -77,6 +77,7 @@ doc.Save("hello.pdf"); // or: var result = doc.Render(); result.WriteTo(stream);
 | Area | Capabilities |
 |---|---|
 | **PDF Core** | PDF 1.7 & 2.0, deterministic byte output, Flate streams, placeholder patching, incremental updates, pure-C# AES-256 encryption (V=5 / R=6) |
+| **Reading** | `CosReader` opens existing unencrypted PDFs (classic and compressed cross-references, object streams, incremental updates) and lists pages, boxes, resources and content streams. Objects only; no text extraction or editing |
 | **Archival & Accessibility** | **PDF/A-2b, PDF/A-3b, PDF/A-4**, **PDF/UA-1, PDF/UA-2** (automatic semantic `StructTreeRoot`, `ParentTree`, `BDC`/`EMC`, `/Artifact` headers/footers, CC0 sRGB ICC `OutputIntent`, XMP + extension schemas) |
 | **E-Invoicing** | `SmartPdf.EInvoice` generates **ZUGFeRD 2.3 / Factur-X 1.0** CII XML (`Minimum`, `BasicWL`, `Basic`, `EN16931`) and **XRechnung 3.0**, Mustang-validated. `SmartPdf.Core` writes the `/AF` embedded file, `fx:` XMP and PDF/A-3b for these and also for `Extended` XML that you supply yourself |
 | **Typography & Text** | Pure-C# TrueType (`glyf`) & CFF/OTF (`CIDFontType0`) parsing & subsetting, Type0/`Identity-H` + `ToUnicode` + `/ActualText`, OpenType `GDEF`/`GSUB`/`GPOS` (kerning, ligatures, mark attachment, contextual lookups), Unicode 18 UAX #14 line break, UAX #29 graphemes, UAX #9 BiDi (Hebrew & Arabic) |

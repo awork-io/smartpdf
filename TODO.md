@@ -47,12 +47,17 @@
 - [x] **M9 — Layers and Positioning (`LAY-004`)** *(this commit)*
   - `LAY-004` (`verified`): full-page `Section.Background`/`Foreground` (artifacts), `Positioned` (`Anchor`, offsets, size, clockwise `Rotation`) and `Stack` overlays, verified with `qpdf`, `veraPDF 2b + ua1` and `mutool` pixel checks on a DIN 5008 letterhead.
 
+- [x] **M8-A — Reading Existing PDFs (`COS-003`)**
+  - `COS-003` (`verified`): Pure-C# `CosReader.TryOpen` → `CosDocument`/`CosPage` (classic, stream and hybrid cross-references, object streams, predictors, flattened page tree, bounded for untrusted input), verified against `qpdf` object by object on its own rewrites of signed and updated SmartPdf files.
+
 ## Next Up (Active Queue)
 
 Nothing is scheduled. Pick from the backlog.
 
 ## Backlog & Polish Notes
 
+- Reader: `SmartPdf.Signatures` still has its own small `CosParser`/`PdfRevisionReader`; move it to `CosReader`.
+- Reader: no repair of damaged files (wrong `/Length` or offsets) and only `/FlateDecode`; widen if real files need it.
 - E-invoicing: invoice period, preceding invoice reference (corrections), prepaid amount, line-level allowances, seller tax number without VAT ID, VAT categories `K`/`G`/`O`.
 - Wire `PdfEncryption` into `RenderOptions` / `DocumentBuilder` (selecting PDF 2.0 and rejecting PDF/A + encryption).
 - Fix empty compressed `CosStream` writing 0 bytes (so `mutool` accepts empty Flate streams).
